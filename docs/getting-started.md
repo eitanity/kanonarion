@@ -374,12 +374,11 @@ kanonarion interface-show github.com/spf13/cobra@v1.8.1
 Use any coordinate from the `audit` table in step 4.
 
 ```bash
-kanonarion dependents github.com/spf13/pflag@v1.0.10
+kanonarion dependents github.com/spf13/pflag@v1.1.0
 ```
 
 ```
-notice: ./go.mod names the build, so the answer below is walk 01M4DN1KPYJM458G55MJEGK9NV (code scope, frame linux/amd64) rooted at code.eitanity.com/kanonarion@local; ./go.mod was not re-resolved for this read, so an edit made to it since that walk is not reflected — kanonarion walk --gomod ./go.mod records the current resolution
-1 module(s) in walk 01M4DN1KPYJM458G55MJEGK9NV (frame linux/amd64) depend on github.com/spf13/pflag@v1.0.10 (the walk root does; it is excluded by default — pass --include-root):
+1 module(s) in walk 01M9A09JPVPEN8X4S6CAXYCASR (frame linux/amd64) depend on github.com/spf13/pflag@v1.1.0 (the walk root does; it is excluded by default — pass --include-root):
   github.com/spf13/cobra@v1.10.2  [direct]
 ```
 
