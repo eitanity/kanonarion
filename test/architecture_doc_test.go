@@ -526,7 +526,7 @@ func TestEveryShippedCommandIsDocumented(t *testing.T) {
 // name a coordinate this go.mod resolves. Every other example must survive a
 // bump, which is why this is a list of decisions and not a rule.
 var pinnedExampleByDecision = map[string]string{
-	"../docs/getting-started.md github.com/spf13/pflag@v1.0.10": "`dependents` is answered from the build you are in, and the output recorded beneath it is this repository's own walk",
+	"../docs/getting-started.md github.com/spf13/pflag@v1.1.0": "`dependents` is answered from the build you are in, and the output recorded beneath it is this repository's own walk",
 }
 
 // TestOnboardingExampleCoordinatesAreNotThisModulesOwnPins fails when a teaching

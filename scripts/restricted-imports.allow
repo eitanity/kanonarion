@@ -43,6 +43,7 @@ golang.org/x/tools/internal/event/label unsafe
 golang.org/x/tools/internal/gcimporter os/exec
 golang.org/x/tools/internal/gocommand os/exec
 golang.org/x/tools/internal/gocommand syscall
+golang.org/x/tools/internal/typeparams unsafe
 modernc.org/libc os/exec
 modernc.org/libc unsafe
 modernc.org/libc/errno unsafe
