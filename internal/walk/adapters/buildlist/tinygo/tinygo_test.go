@@ -300,3 +300,42 @@ func TestProbe_ReportsADirectoryItCannotCreate(t *testing.T) {
 		t.Fatalf("Probe = %v", err)
 	}
 }
+
+// TestProbe_ATinyGoReplacedInPlaceIsAskedAgain: the frame is held per binary as
+// it stands on disk, so a tinygo replaced at the same path answers with its own
+// version. The replacement is a different size, so the test does not depend on
+// the filesystem's modification-time granularity.
+func TestProbe_ATinyGoReplacedInPlaceIsAskedAgain(t *testing.T) {
+	fake := tinygotest.Install(t, map[string]tinygotest.Target{"pico": tinygotest.Pico()})
+	ctx := context.Background()
+	tc := toolchain(t)
+	probes := tinygo.NewProbes()
+	bin := filepath.Join(t.TempDir(), "tinygo")
+	place := func(body string) {
+		t.Helper()
+		if err := os.WriteFile(bin+".new", []byte("#!/bin/sh\n"+body+"\n"), 0o700); err != nil { // #nosec G306 -- an executable test fixture
+			t.Fatal(err)
+		}
+		if err := os.Rename(bin+".new", bin); err != nil {
+			t.Fatal(err)
+		}
+	}
+	place(`exec "` + fake.Bin + `" "$@"`)
+	f, err := probes.Probe(ctx, bin, "pico", tc)
+	if err != nil {
+		t.Fatalf("Probe: %v", err)
+	}
+	if f.Version() != "0.42.0" {
+		t.Fatalf("version = %s before the replacement", f.Version())
+	}
+
+	place(`if [ "$1" = version ]; then echo "tinygo version 0.43.0 linux/amd64 (using go version go1.27.3 and LLVM version 22.1.4)"; exit 0; fi
+exec "` + fake.Bin + `" "$@"`)
+	f, err = probes.Probe(ctx, bin, "pico", tc)
+	if err != nil {
+		t.Fatalf("Probe: %v", err)
+	}
+	if f.Version() != "0.43.0" || f.GoVersion() != "go1.27.3" {
+		t.Errorf("after the replacement the frame is TinyGo %s on %s, want the new binary's 0.43.0 on go1.27.3", f.Version(), f.GoVersion())
+	}
+}

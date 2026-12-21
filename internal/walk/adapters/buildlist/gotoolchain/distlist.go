@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/exec"
 	"strings"
 	"sync"
 
@@ -25,8 +26,11 @@ import (
 // host, and the host needs no validating.
 func (r *Resolver) SupportedTargets(ctx context.Context) ([]goenv.Target, error) {
 	bin := r.goBin()
-	if cached, ok := r.distLists.load(bin); ok {
-		return cached, nil
+	key, cacheable := binaryKey(bin)
+	if cacheable {
+		if cached, ok := r.distLists.load(key); ok {
+			return cached, nil
+		}
 	}
 	// The environment is deliberately NOT this resolver's target: `go tool dist
 	// list` reports what the toolchain can build for, and a GOOS in its own
@@ -56,8 +60,26 @@ func (r *Resolver) SupportedTargets(ctx context.Context) ([]goenv.Target, error)
 		// against, and answering "unsupported" from it would refuse every pair.
 		return nil, fmt.Errorf("go tool dist list named no platform; this toolchain cannot say what it builds for")
 	}
-	r.distLists.store(bin, targets)
+	if cacheable {
+		r.distLists.store(key, targets)
+	}
 	return targets, nil
+}
+
+// binaryKey names the go binary bin runs as its resolved path, size and
+// modification time, so a toolchain replaced or repointed at the same name is
+// asked again. A binary that cannot be resolved or stat'd is not cached, and the
+// command's own error speaks for it.
+func binaryKey(bin string) (string, bool) {
+	path, err := exec.LookPath(bin)
+	if err != nil {
+		return "", false
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return "", false
+	}
+	return fmt.Sprintf("%s\x00%d\x00%d", path, info.Size(), info.ModTime().UnixNano()), true
 }
 
 // Supports reports whether this resolver's toolchain builds for t, and the list
@@ -81,9 +103,9 @@ func (r *Resolver) Supports(ctx context.Context, t goenv.Target) (bool, []goenv.
 	return false, targets, nil
 }
 
-// DistLists memoises `go tool dist list` per go binary, which is what "queried
-// once from the toolchain in hand" means when one composition runs several
-// children under one toolchain. Only successes are stored: a failed probe is a
+// DistLists memoises `go tool dist list` per go binary as it stands on disk,
+// which is what "queried once from the toolchain in hand" means when one
+// composition runs several children under one toolchain. Only successes are stored: a failed probe is a
 // fact about this moment rather than about the toolchain, and caching it would
 // make one stumble answer for the rest of the run.
 type DistLists struct {

@@ -116,8 +116,8 @@ func TestConsumer_ANotFetchedPrivateModuleNamesTheProjectRoute(t *testing.T) {
 }
 
 // Two drivers in one process read the Go environment through their own
-// caches: one opened after the env file changed reads it as it stands, and the
-// one that read it first keeps what it read.
+// caches, and each answers from the env file as it stands: one opened after the
+// file changed reads the change, and so does the one that read it first.
 func TestConsumer_TwoDriversShareNoGoEnvironment(t *testing.T) {
 	envFile := filepath.Join(t.TempDir(), "env")
 	offlineGoEnv(t, envFile)
@@ -139,7 +139,7 @@ func TestConsumer_TwoDriversShareNoGoEnvironment(t *testing.T) {
 	if got := licenceRemedy(t, second, privateModule, privateVersion); strings.Contains(got, privateRemedy) {
 		t.Errorf("the second driver answers from the first driver's read of the env file:\n%s", got)
 	}
-	if got := licenceRemedy(t, first, privateModule, privateVersion); !strings.Contains(got, privateRemedy) {
-		t.Errorf("the first driver's answer changed with the second's read:\n%s", got)
+	if got := licenceRemedy(t, first, privateModule, privateVersion); strings.Contains(got, privateRemedy) {
+		t.Errorf("the first driver still answers from the env file as it first read it:\n%s", got)
 	}
 }

@@ -46,6 +46,7 @@ var ErrNetworkForbidden = errors.New("GOPROXY=off")
 type Env struct {
 	fileMu     sync.Mutex
 	filePath   string
+	fileStamp  fileStamp
 	fileVals   map[string]string
 	fileRead   bool
 	patternMu  sync.Mutex
@@ -164,23 +165,44 @@ func envFilePath() string {
 	return filepath.Join(dir, "go", "env")
 }
 
-// fileValues returns the parsed env file, reading it at most once per path.
-//
-// The cache is keyed on the resolved path rather than being a plain sync.Once
-// so that a process which changes $GOENV — a test pointing at a fixture, an
-// embedding that switches configuration — reads the file it now names rather
-// than replaying the first one. Within one path the file is read once: this is
-// consulted on every egress decision, and a per-decision stat/read would be a
-// syscall added to paths that make no I/O at all.
+// fileValues returns the parsed env file, parsed again whenever its path, size
+// or modification time differs from the last read. The stat on every call is
+// what lets a long-running process see a `go env -w` made after it started.
 func (e *Env) fileValues() map[string]string {
 	path := envFilePath()
+	stamp, readable := statEnvFile(path)
 	e.fileMu.Lock()
 	defer e.fileMu.Unlock()
-	if e.fileRead && e.filePath == path {
+	if e.fileRead && e.filePath == path && e.fileStamp == stamp {
 		return e.fileVals
 	}
-	e.filePath, e.fileVals, e.fileRead = path, parseEnvFile(path), true
+	vals := map[string]string{}
+	if readable {
+		vals = parseEnvFile(path)
+	}
+	e.filePath, e.fileStamp, e.fileVals, e.fileRead = path, stamp, vals, true
 	return e.fileVals
+}
+
+// fileStamp is what a stat says about the env file; the zero value is a file
+// that is absent or cannot be stat'd.
+type fileStamp struct {
+	size    int64
+	modTime int64
+}
+
+// statEnvFile stats the env file before it is read, so a write landing between
+// the two leaves a stamp that differs from the next one. A file that cannot be
+// stat'd is not readable: the empty set, as parseEnvFile answers for it.
+func statEnvFile(path string) (fileStamp, bool) {
+	if path == "" {
+		return fileStamp{}, false
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return fileStamp{}, false
+	}
+	return fileStamp{size: info.Size(), modTime: info.ModTime().UnixNano()}, true
 }
 
 // parseEnvFile reads and parses Go's env file. An absent or unreadable file is

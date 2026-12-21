@@ -317,3 +317,106 @@ func loggingFakeGo(t *testing.T) (bin, log string) {
 	}
 	return bin, log
 }
+
+// placeGo writes a stand-in go printing platforms at path by renaming it into
+// place, as a toolchain upgrade replaces its binary.
+func placeGo(t *testing.T, path string, platforms ...string) {
+	t.Helper()
+	tmp := path + ".new"
+	script := "#!/bin/sh\nprintf '" + strings.Join(platforms, "\\n") + "\\n'\n"
+	if err := os.WriteFile(tmp, []byte(script), 0o700); err != nil { // #nosec G306 -- a test stand-in that must be executable
+		t.Fatalf("writing the stand-in go: %v", err)
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		t.Fatalf("placing the stand-in go: %v", err)
+	}
+}
+
+func supportedTargets(t *testing.T, bin string, lists *gotoolchain.DistLists) []string {
+	t.Helper()
+	got, err := gotoolchain.New(bin, lists, nil).SupportedTargets(context.Background())
+	if err != nil {
+		t.Fatalf("SupportedTargets: %v", err)
+	}
+	out := make([]string, len(got))
+	for i, target := range got {
+		out[i] = target.String()
+	}
+	return out
+}
+
+// TestSupportedTargets_AToolchainReplacedInPlaceIsAskedAgain: the list is held
+// per binary as it stands on disk, so a go replaced at the same path or behind
+// a link, or a link repointed at another, answers with its own list. Each replacement
+// changes the script's size, so the test does not depend on the filesystem's
+// modification-time granularity.
+func TestSupportedTargets_AToolchainReplacedInPlaceIsAskedAgain(t *testing.T) {
+	dir := t.TempDir()
+	lists := gotoolchain.NewDistLists()
+
+	bin := filepath.Join(dir, "go")
+	placeGo(t, bin, "linux/amd64")
+	if got := supportedTargets(t, bin, lists); strings.Join(got, " ") != "linux/amd64" {
+		t.Fatalf("first list = %v", got)
+	}
+	placeGo(t, bin, "linux/amd64", "linux/riscv64")
+	if got := supportedTargets(t, bin, lists); strings.Join(got, " ") != "linux/amd64 linux/riscv64" {
+		t.Errorf("after the replacement the list is %v, want both platforms", got)
+	}
+
+	a, b, link := filepath.Join(dir, "go-a"), filepath.Join(dir, "go-b"), filepath.Join(dir, "go-link")
+	placeGo(t, a, "linux/amd64")
+	placeGo(t, b, "linux/amd64", "windows/amd64")
+	if err := os.Symlink(a, link); err != nil {
+		t.Fatalf("linking the stand-in go: %v", err)
+	}
+	if got := supportedTargets(t, link, lists); strings.Join(got, " ") != "linux/amd64" {
+		t.Fatalf("list through the link = %v", got)
+	}
+	placeGo(t, a, "linux/amd64", "linux/arm64")
+	if got := supportedTargets(t, link, lists); strings.Join(got, " ") != "linux/amd64 linux/arm64" {
+		t.Errorf("after the link's target was replaced the list is %v, want the new one", got)
+	}
+	if err := os.Remove(link); err != nil {
+		t.Fatalf("removing the link: %v", err)
+	}
+	if err := os.Symlink(b, link); err != nil {
+		t.Fatalf("repointing the link: %v", err)
+	}
+	if got := supportedTargets(t, link, lists); strings.Join(got, " ") != "linux/amd64 windows/amd64" {
+		t.Errorf("after the link was repointed the list is %v, want b's", got)
+	}
+}
+
+// TestSupportedTargets_FollowsPATH: a go named by PATH is held by the binary
+// PATH resolves it to, so a changed PATH asks the go it now leads to.
+func TestSupportedTargets_FollowsPATH(t *testing.T) {
+	a, b := t.TempDir(), t.TempDir()
+	placeGo(t, filepath.Join(a, "go"), "linux/amd64")
+	placeGo(t, filepath.Join(b, "go"), "linux/amd64", "windows/amd64")
+	lists := gotoolchain.NewDistLists()
+	t.Setenv("PATH", a)
+	if got := supportedTargets(t, "", lists); strings.Join(got, " ") != "linux/amd64" {
+		t.Fatalf("list from the first PATH = %v", got)
+	}
+	t.Setenv("PATH", b)
+	if got := supportedTargets(t, "", lists); strings.Join(got, " ") != "linux/amd64 windows/amd64" {
+		t.Errorf("list after PATH changed = %v, want the second go's", got)
+	}
+}
+
+// TestSupportedTargets_AnUnresolvableBinaryIsNotCached: a go that cannot be
+// resolved is asked uncached and refuses with its own error; once it exists it
+// is asked and answers.
+func TestSupportedTargets_AnUnresolvableBinaryIsNotCached(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "go")
+	lists := gotoolchain.NewDistLists()
+	if _, err := gotoolchain.New(bin, lists, nil).SupportedTargets(context.Background()); err == nil ||
+		!strings.Contains(err.Error(), "go tool dist list") {
+		t.Fatalf("an absent go answered %v, want the command's own error", err)
+	}
+	placeGo(t, bin, "linux/amd64")
+	if got := supportedTargets(t, bin, lists); strings.Join(got, " ") != "linux/amd64" {
+		t.Errorf("list once the go exists = %v", got)
+	}
+}
