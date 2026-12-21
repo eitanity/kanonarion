@@ -9,6 +9,8 @@ kanonarion vuln-scan-list [walk-id] [flags]
 kanonarion vuln-scan-show <run-id> [flags]
 kanonarion vuln-show <module>@<version> [flags]
 kanonarion vuln-by-id <finding-id> [flags]
+kanonarion vuln-advisory-list [flags]
+kanonarion vuln-advisory-show <id> [flags]
 kanonarion vuln-snapshot-list [flags]
 kanonarion vuln-snapshot-show <source> <version> [flags]
 ```
@@ -485,7 +487,10 @@ A stored run is served only when the walk, the advisory snapshot (source,
 version and seal) and the scan pipeline version all match, **and** the stored
 run's coverage is complete — a partial or failed run is never served. The
 snapshot's retrieval time is not compared: two downloads of one generation with
-one seal are one advisory database. `--force` re-measures. `--fresh` refreshes the advisory database and re-measures
+one seal are one advisory database. A run judged against an older stored
+snapshot is also served when the newest stored snapshot lists identical
+advisories for every module in the walk; the line then names both snapshots and
+the module count, and `--json` carries it as `reuse.current_against`. `--force` re-measures. `--fresh` refreshes the advisory database and re-measures
 only when the refresh changes an advisory listed for a module in this walk.
 
 For a walk of a project, one further condition applies: the project directory
@@ -1894,6 +1899,68 @@ rooting.
 
 ---
 
+### `vuln-advisory-list`
+
+List the advisories in one stored snapshot (the newest by default), newest
+publication first.
+
+```
+kanonarion vuln-advisory-list [flags]
+```
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--module` | *(none)* | Only advisories affecting this module path (exact) |
+| `--symbol` | *(none)* | Only advisories naming this function, bare (`Parse`) or package-qualified (`golang.org/x/net/html.Parse`) |
+| `--state` | *(none)* | `live` or `withdrawn` |
+| `--since` | *(none)* | Only advisories modified at or after this time: RFC3339, or a date read as midnight UTC |
+| `--fresh` | `false` | Bring the stored database up to date first |
+| `--snapshot-source`, `--snapshot-version` | *(newest)* | Read this stored snapshot; both or neither |
+| `--limit`, `--offset` | `20`, `0` | Paging; `--limit 0` lists every match |
+
+```
+$ kanonarion vuln-advisory-list --since 2026-12-04
+snapshot vuln.go.dev@2026-12-11T21:51:05Z holds 4960 advisories; 132 match (modified at or after 2026-12-04T00:00:00Z)
+GO-2026-7043   live       new       no CVE  github.com/blakesmith/ar  names no function
+GO-2026-6278   withdrawn  withdrawn no CVE  github.com/gorilla/websocket  34 functions
+GO-2026-6964   live       changed   CVE-2026-102943  github.com/dagucloud/dagu  names no function
+```
+
+Under `--since` each row says whether the advisory is `new`, `changed` or
+`withdrawn` in the window. A snapshot published before `--since` cannot cover
+it, and the listing says so and names `--fresh`. `--symbol` states how many of
+the advisories it was compared with name no function at all.
+
+Without `--fresh` nothing is fetched. `--fresh` reads the published generation
+and downloads the database only when it differs from the newest stored one; it
+is refused under `GOPROXY=off` and with a pinned snapshot, and a failed refresh
+exits `2` and lists nothing.
+
+`--json` rows carry the aliases, `withdrawn_at`, `review_status`, each module's
+`ranges` and `custom_ranges`, and the functions grouped by package with their
+`goos`/`goarch`.
+
+### `vuln-advisory-show`
+
+Show one advisory from a stored snapshot by its Go id, CVE or GHSA.
+
+```
+kanonarion vuln-advisory-show <id> [--snapshot-source S --snapshot-version V] [flags]
+```
+
+```
+$ kanonarion vuln-advisory-show CVE-2026-33817
+GO-2026-4923  withdrawn 2026-04-08T13:33:56Z
+snapshot:   vuln.go.dev@2026-12-11T21:51:05Z
+...
+```
+
+An id the snapshot does not hold exits `4`, naming the snapshot searched and
+`vuln-advisory-list --fresh`. Function names are as the advisory writes them
+(`Tx.Check`), so they are not a `callers` argument for a method.
+
+---
+
 ### `vuln-snapshot-list`
 
 List all stored vulnerability database snapshots.
@@ -1929,8 +1996,7 @@ the store holds no vulnerability database snapshot at all
   to produce one: kanonarion vuln-scan <walk-id>
 ```
 
-A snapshot is pinned by the scan that judged a walk against it; no command
-fetches one on its own.
+`vuln-advisory-list --fresh` also stores one.
 
 ---
 

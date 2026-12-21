@@ -228,6 +228,7 @@ type Queries struct {
 	Extraction *extractapp.QueryExtractionUseCase
 	Vuln       *vulnapp.QueryVulnUseCase
 	ScanRuns   *vulnapp.QueryScanRunsUseCase
+	Advisories *vulnapp.QueryAdvisoriesUseCase
 	SBOM       *sbomapp.QuerySBOMUseCase
 	Directives *dirapp.QueryDirectivesUseCase
 	GoDebug    *gdapp.QueryGoDebugUseCase
@@ -277,6 +278,8 @@ func NewQueriesFrom(st *storage.Storage) (*Queries, func() error, error) {
 		Extraction: extractapp.NewQueryExtractionUseCase(st.Extractions),
 		Vuln:       vulnapp.NewQueryVulnUseCase(st.Vulnerabilities),
 		ScanRuns:   vulnapp.NewQueryScanRunsUseCase(st.Vulnerabilities, st.WalkPresence),
+		// The reader opens stored snapshots only; it is never asked to download.
+		Advisories: vulnapp.NewQueryAdvisoriesUseCase(st.Vulnerabilities, osvdb.New(nil, st.Vulnerabilities, clock.System{})),
 		SBOM:       sbomapp.NewQuerySBOMUseCase(st.SBOMs),
 		Directives: dirapp.NewQueryDirectivesUseCase(st.Directives),
 		GoDebug:    gdapp.NewQueryGoDebugUseCase(st.GoDebug),
@@ -318,6 +321,9 @@ type Driver struct {
 	// CallGraphBuild builds and stores one module version's call graph in the
 	// call-graph child, as `callgraph <module>@<version>` does.
 	CallGraphBuild *driver.CallGraphBuildUseCase
+	// AdvisoryRefresh brings the stored advisory database up to date with no
+	// walk to scope it, as `vuln-advisory-list --fresh` does.
+	AdvisoryRefresh *vulnapp.RefreshAdvisoriesUseCase
 	// ValidateIngest is the verified-fact boundary: it validates imported records
 	// against the same invariants extracted ones satisfy before persisting them
 	// (Ingest), and re-verifies records fail-closed on read (ReadVerified). Powers
@@ -435,6 +441,8 @@ func newDriverFrom(st *storage.Storage, storeRoot string, cfg configdomain.Confi
 		return nil, nil, errors.Join(err, closeStorage(st))
 	}
 	scanWalk, rescanWalk := newScanPipeline(st, fetchUC, clk, logger, storeRoot, cfg.VulnDB.Mirror())
+	advisoryRefresh := vulnapp.NewRefreshAdvisoriesUseCase(st.Vulnerabilities,
+		osvdb.New(nil, st.Vulnerabilities, clk).WithLogger(logger).WithBase(cfg.VulnDB.Mirror()), st.Audit, logger)
 
 	d := &Driver{
 		FetchServe: fetchapp.NewServeModuleUseCase(fetchUC, st.Blobs).WithAudit(st.Audit),
@@ -443,6 +451,7 @@ func newDriverFrom(st *storage.Storage, storeRoot string, cfg configdomain.Confi
 		CoordinateAnalysis: driver.NewCoordinateAnalysisUseCase(pipeline.walk, pipeline.extract, scanWalk, pipeline.stages, privateModulePath),
 		Rescan:             driver.NewRescanUseCase(rescanWalk),
 		CallGraphBuild:     driver.NewCallGraphBuildUseCase(pipeline.stageRunner, st.CallGraphOutcomes, cgapp.PipelineVersion),
+		AdvisoryRefresh:    advisoryRefresh,
 		ValidateIngest:     fetchapp.NewValidateAndIngestUseCase(st.Facts).WithAudit(st.Audit),
 		staleness:          st.Staleness,
 		stalenessTTL:       cfg.Staleness.TTL,

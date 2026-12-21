@@ -115,7 +115,8 @@ func TestReusableRun_ADivergedProjectDirectoryIsRefusedWhateverTheCacheHolds(t *
 					// Control: while the tree agrees, this run is servable. Without it a
 					// refusal below would prove nothing about the divergence.
 					writeManifest(t, dir, walkedVersion)
-					got, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, asked)
+					gotReused, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, asked)
+					got := gotReused.Run
 					if err != nil || !ok {
 						t.Fatalf("control: ReusableRun = (%v, %v), want the stored run served", ok, err)
 					}
@@ -124,7 +125,8 @@ func TestReusableRun_ADivergedProjectDirectoryIsRefusedWhateverTheCacheHolds(t *
 					}
 
 					writeManifest(t, dir, tc.required)
-					run, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, asked)
+					runReused, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, asked)
+					run := runReused.Run
 					if err != nil {
 						t.Fatalf("ReusableRun: %v", err)
 					}
@@ -145,7 +147,9 @@ func TestReusableRun_ServesAnAgreeingProjectDirectory(t *testing.T) {
 	uc, dir, want := divergenceFixture(t, true)
 	writeManifest(t, dir, walkedVersion)
 
-	got, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, "")
+	gotReused, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, "")
+
+	got := gotReused.Run
 	if err != nil {
 		t.Fatalf("ReusableRun: %v", err)
 	}
@@ -174,7 +178,9 @@ func TestReusableRun_ServesAWalkThatNamesNoProjectDirectory(t *testing.T) {
 	seedSnapshot(t, store, snap)
 	want := seedRun(t, store, "vscan-1", reuseWalkID, snap, "v1", domain.CoverageComplete)
 
-	got, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, "")
+	gotReused, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, "")
+
+	got := gotReused.Run
 	if err != nil {
 		t.Fatalf("ReusableRun: %v", err)
 	}
@@ -194,7 +200,9 @@ func TestReusableRun_ServesAWalkWhoseProjectDirectoryIsGone(t *testing.T) {
 		t.Fatalf("removing the project directory: %v", err)
 	}
 
-	got, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, "")
+	gotReused, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, "")
+
+	got := gotReused.Run
 	if err != nil {
 		t.Fatalf("ReusableRun: %v", err)
 	}
@@ -210,7 +218,9 @@ func TestReusableRun_ServesAWalkWhoseProjectDirectoryIsGone(t *testing.T) {
 func TestReusableRun_ServesADirectoryItCannotCompare(t *testing.T) {
 	uc, _, want := divergenceFixture(t, true)
 
-	got, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, "")
+	gotReused, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, "")
+
+	got := gotReused.Run
 	if err != nil {
 		t.Fatalf("ReusableRun: %v", err)
 	}

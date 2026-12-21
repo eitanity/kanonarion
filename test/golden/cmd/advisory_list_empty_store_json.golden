@@ -1,0 +1,32 @@
+# a store with no snapshot says so and names --fresh
+$ kanonarion vuln-advisory-list --json
+exit 0
+--- stdout ---
+{
+  "records": [],
+  "truncated": false,
+  "limit": 20,
+  "subject": "advisories",
+  "remedy": "--limit 0",
+  "offset": 0,
+  "next_offset": 20,
+  "zero_result": {
+    "subject": "advisory database snapshot",
+    "records_considered": 0,
+    "store_empty": true,
+    "paged_past": false,
+    "superseded": null,
+    "superseded_generations": null,
+    "remedy": [
+      "kanonarion vuln-advisory-list --fresh"
+    ]
+  },
+  "snapshot": null,
+  "advisories_in_snapshot": 0,
+  "matched": 0,
+  "since": null,
+  "symbol": null,
+  "refresh": null
+}
+--- stderr ---
+(empty)

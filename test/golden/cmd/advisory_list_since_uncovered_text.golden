@@ -1,0 +1,9 @@
+# a window the newest snapshot was published before: stated, with --fresh
+$ kanonarion vuln-advisory-list --since 2026-12-12
+exit 0
+--- stdout ---
+snapshot vuln.go.dev@2026-12-11T21:51:05Z holds 4 advisories; 0 match (modified at or after 2026-12-12T00:00:00Z)
+snapshot vuln.go.dev@2026-12-11T21:51:05Z was published before 2026-12-12T00:00:00Z, so it does not cover the window
+  to bring in a newer snapshot: kanonarion vuln-advisory-list --fresh --since 2026-12-12T00:00:00Z
+--- stderr ---
+(empty)

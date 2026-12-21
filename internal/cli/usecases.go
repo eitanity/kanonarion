@@ -249,7 +249,7 @@ type ScanWalkUseCase interface {
 	// the decision, not to the answer: a stored run may only be served while
 	// that directory still requires the module versions the walk resolved, so
 	// the caller must hand over the same directory it would have scanned.
-	ReusableRun(ctx context.Context, walkID, projectDir string) (vulndomain.WalkScanRun, bool, error)
+	ReusableRun(ctx context.Context, walkID, projectDir string) (vulnapp.ReusedRun, bool, error)
 
 	// ServeReusableRun witnesses in the assurance log that a stored run was
 	// handed back instead of measured. It is separate from ReusableRun because

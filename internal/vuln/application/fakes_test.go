@@ -818,6 +818,9 @@ type fakeDatabase struct {
 	// indexCalls counts index reads, so a test can prove the comparison was made
 	// — or, on the unchanged-generation path, that it never had to be.
 	indexCalls atomic.Int64
+	// indexBySnapshot is a stored snapshot's own index, by version; a nil
+	// entry is an index that cannot be read.
+	indexBySnapshot map[string]ports.AdvisoryIndex
 
 	// lookupSnapshots records the snapshot identity every coordinate-match read
 	// was asked for. The defect it exists to catch is invisible to a findings
@@ -862,10 +865,21 @@ func (f *fakeDatabase) SnapshotToolchainAdvisories(_ context.Context, _ domain.D
 	return f.toolchainSet, nil
 }
 
-func (f *fakeDatabase) SnapshotAdvisoryIndex(_ context.Context, _ domain.DatabaseSnapshot) (ports.AdvisoryIndex, error) {
+func (f *fakeDatabase) SnapshotAdvisoryIndex(_ context.Context, identity domain.DatabaseSnapshot) (ports.AdvisoryIndex, error) {
 	f.indexCalls.Add(1)
 	if f.indexErr != nil {
 		return nil, f.indexErr
+	}
+	if idx, ok := f.indexBySnapshot[identity.Version()]; ok {
+		if idx == nil {
+			return nil, errors.New("index unreadable")
+		}
+		return idx, nil
+	}
+	// The snapshot the database serves, once stored, carries the index it
+	// publishes.
+	if identity.Version() == f.snapshot.Version() && f.publishedIndex != nil {
+		return f.publishedIndex, nil
 	}
 	return f.storedIndex, nil
 }

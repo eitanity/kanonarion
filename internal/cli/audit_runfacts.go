@@ -94,6 +94,9 @@ type auditScanJSON struct {
 	// Snapshot is the advisory database generation the verdicts were judged
 	// against — the fact that dates the answer, in the shape vuln-scan publishes.
 	Snapshot vulnScanSnapshotJSON `json:"snapshot"`
+	// CurrentAgainst is the newer snapshot a reused run was found current
+	// against, as vuln-scan publishes it; null otherwise.
+	CurrentAgainst *reuseAcrossJSON `json:"current_against"`
 }
 
 // auditVulnScanJSON states what the derivation's scan line states: derived,
@@ -221,10 +224,11 @@ func auditWalkOf(d auditDerivation) auditWalkJSON {
 func auditScanOf(d auditDerivation) auditScanJSON {
 	if d.scanReused && d.scanErr == nil {
 		return auditScanJSON{
-			Answered: true,
-			RunID:    d.scanRun.ID,
-			Reused:   true,
-			Snapshot: vulnScanSnapshotOf(d.scanRun.Snapshot),
+			Answered:       true,
+			RunID:          d.scanRun.ID,
+			Reused:         true,
+			Snapshot:       vulnScanSnapshotOf(d.scanRun.Snapshot),
+			CurrentAgainst: reuseAcrossOf(d.scanAcross),
 		}
 	}
 	if d.scanFacts.RunID == "" {

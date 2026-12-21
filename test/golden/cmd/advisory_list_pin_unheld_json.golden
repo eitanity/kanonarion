@@ -1,0 +1,9 @@
+# a pin the store does not hold is exit 4 naming what it holds
+$ kanonarion vuln-advisory-list --snapshot-source vuln.go.dev --snapshot-version 2020-01-01T00:00:00Z --json
+exit 4
+--- error ---
+execute root command: no vulnerability database snapshot matched source and version "vuln.go.dev@2020-01-01T00:00:00Z" — the value is compared for exact equality against the source and version of all 2 vulnerability database snapshot(s) in the store (e.g. vuln.go.dev@2026-12-11T21:51:05Z); to list every vulnerability database snapshot: kanonarion vuln-snapshot-list
+--- stdout ---
+(empty)
+--- stderr ---
+{"subject":"vulnerability database snapshot","filter":{"name":"source and version","value":"vuln.go.dev@2020-01-01T00:00:00Z","compared_against":"source and version","match":"for exact equality"},"records_considered":2,"store_empty":false,"paged_past":false,"superseded":null,"superseded_generations":null,"remedy":["kanonarion vuln-snapshot-list"]}

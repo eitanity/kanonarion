@@ -38,9 +38,9 @@ func (f *fakeScanner) RefreshSnapshot(context.Context, string) (vulnapp.Snapshot
 	return f.refresh, f.refreshErr
 }
 
-func (f *fakeScanner) ReusableRun(_ context.Context, _, projectDir string) (vulndomain.WalkScanRun, bool, error) {
+func (f *fakeScanner) ReusableRun(_ context.Context, _, projectDir string) (vulnapp.ReusedRun, bool, error) {
 	f.reuseDir = projectDir
-	return f.prior, f.reusable, f.reuseErr
+	return vulnapp.ReusedRun{Run: f.prior}, f.reusable, f.reuseErr
 }
 
 func (f *fakeScanner) ServeReusableRun(run vulndomain.WalkScanRun, surface string) error {

@@ -1,0 +1,9 @@
+# --fresh under GOPROXY=off is refused before anything is read
+$ kanonarion vuln-advisory-list --fresh
+exit 20
+--- error ---
+execute root command: --fresh downloads the advisory database, and the environment declares no network (GOPROXY=off); drop --fresh to list the newest stored snapshot
+--- stdout ---
+(empty)
+--- stderr ---
+(empty)

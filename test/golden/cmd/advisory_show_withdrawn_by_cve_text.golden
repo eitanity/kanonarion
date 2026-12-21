@@ -1,0 +1,18 @@
+# an alias reaches the advisory; the withdrawal date is stated
+$ kanonarion vuln-advisory-show CVE-2026-1102
+exit 0
+--- stdout ---
+GO-2026-0102  withdrawn 2026-12-06T00:00:00Z
+snapshot:   vuln.go.dev@2026-12-11T21:51:05Z
+aliases:    CVE-2026-1102
+published:  2026-04-06T17:49:14Z
+modified:   2026-12-06T00:00:00Z
+summary:    WITHDRAWN: out-of-range index in example.com/db
+functions:  1
+
+module example.com/db
+  range (SEMVER): introduced 1.4.0, no fixed version in this range
+  package example.com/db
+    Tx.Check
+--- stderr ---
+(empty)

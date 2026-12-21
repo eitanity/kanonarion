@@ -321,7 +321,8 @@ func TestRefreshSnapshot_UnchangedDatabaseLeavesTheStoredRunReusable(t *testing.
 	if _, err := uc.RefreshSnapshot(context.Background(), "walk-1"); err != nil {
 		t.Fatalf("RefreshSnapshot: %v", err)
 	}
-	got, ok, err := uc.ReusableRun(context.Background(), "walk-1", "")
+	gotReused, ok, err := uc.ReusableRun(context.Background(), "walk-1", "")
+	got := gotReused.Run
 	if err != nil {
 		t.Fatalf("ReusableRun: %v", err)
 	}
@@ -362,7 +363,8 @@ func TestRefreshSnapshot_IrrelevantlyAdvancedDatabaseLeavesTheStoredRunReusable(
 	if refresh.Outcome != application.RefreshIndexUnchanged {
 		t.Fatalf("Outcome = %q, want %q", refresh.Outcome, application.RefreshIndexUnchanged)
 	}
-	got, ok, err := uc.ReusableRun(context.Background(), "walk-1", "")
+	gotReused, ok, err := uc.ReusableRun(context.Background(), "walk-1", "")
+	got := gotReused.Run
 	if err != nil {
 		t.Fatalf("ReusableRun: %v", err)
 	}

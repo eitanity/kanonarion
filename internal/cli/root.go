@@ -154,6 +154,8 @@ func newRootCmd(stdout, stderr io.Writer) *cobra.Command {
 		newVulnByIDCmd(stdout, stderr),
 		newVulnSnapshotListCmd(stdout, stderr),
 		newVulnSnapshotShowCmd(stdout, stderr),
+		newVulnAdvisoryListCmd(stdout, stderr),
+		newVulnAdvisoryShowCmd(stdout, stderr),
 		newVulnScanRescanCmd(stdout, stderr),
 		newVulnScanHistoryCmd(stdout, stderr),
 		newVulnScanDiffCmd(stdout, stderr),

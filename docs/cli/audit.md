@@ -285,7 +285,7 @@ kanonarion audit --gomod ./go.mod --json
 | `dependency_scope` | The go.mod dependency scope that resolved the rows (`code`, `tool` or `complete`) and the test axis it applied (`included`, `excluded` or `unavailable`). Never null on `audit`, which always resolves a scope. |
 | `module_count` | How many modules that scope resolved. It is the number the `notice:` line on stderr states. A module that failed to render is missing from `modules`, named on stderr, and the run exits non-zero. |
 | `walk` | Which walk fixed the dependency set: `id`, `completed_at` (the record's date, RFC 3339), and `reused` - true when this run re-resolved the go.mod, found the resolution identical to a stored walk, and served that record. `resolved` is false when no walk was taken at all. |
-| `scan` | Which vulnerability scan run filled the `vuln_status` column: `run_id`, `reused`, and the advisory `snapshot` it was judged against. `answered` is false when no run answered - an empty scope, or a failed scan leg. |
+| `scan` | Which vulnerability scan run filled the `vuln_status` column: `run_id`, `reused`, and the advisory `snapshot` it was judged against; `current_against` names the newer stored snapshot a reused run was found current against (null otherwise). `answered` is false when no run answered - an empty scope, or a failed scan leg. |
 | `vulnerability_scan` | `{"status": "derived"}`, `{"status": "reused", "run": …}`, `{"status": "failed", "reason": …}`, or `{"status": "not_run", "reason": …}` when no dependency was audited; `partial: {analysed, modules}` on a partial run. See [Reuse and re-derivation](#reuse-and-re-derivation). |
 | `reachability_basis` | How much of the answer depends on the project's own source: `answers` counts the findings carrying a reachability answer, and `source_read_by_this_run` is false on a served run, whose reachability answers came from source this invocation did not re-read. The same object `vuln-scan --json` publishes under the same key. |
 | `toolchain` | The toolchain axis, in the shape [`vuln-scan --json`](vuln.md#vuln-scan) publishes: `judged`, `status`, the `version` judged, the `snapshot` it was judged against, `reason` when nothing was judged, the `covering` advisory ids, and `statement`, the sentence stderr shows, verbatim. The toolchain is not a dependency of the artefact: it is no row and is counted in no roll-up. |
@@ -495,7 +495,7 @@ when **all** of these hold:
 | condition | |
 |---|---|
 | same walk | findings belong to the dependency set they were derived over |
-| same advisory snapshot (source, version, retrieval time and seal) | a newer advisory database re-scans |
+| same advisory snapshot (source, version and seal), or a newer one listing identical advisories for every module in the walk | a newer database that changed an advisory for the walk re-scans |
 | same scan pipeline version | a newer kanonarion re-scans |
 | the stored run's coverage is **complete** | a partial or failed run is never served |
 | the project directory still requires the versions the walk resolved | a moved `go.mod` re-derives |

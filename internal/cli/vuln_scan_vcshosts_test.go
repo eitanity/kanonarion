@@ -19,8 +19,8 @@ func (noHostScan) Scan(context.Context, vulnapp.ScanWalkParams) (vulndomain.Walk
 	return vulndomain.WalkScanRun{}, nil
 }
 
-func (noHostScan) ReusableRun(context.Context, string, string) (vulndomain.WalkScanRun, bool, error) {
-	return vulndomain.WalkScanRun{}, false, nil
+func (noHostScan) ReusableRun(context.Context, string, string) (vulnapp.ReusedRun, bool, error) {
+	return vulnapp.ReusedRun{}, false, nil
 }
 
 func (noHostScan) ServeReusableRun(vulndomain.WalkScanRun, string) error { return nil }

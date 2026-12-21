@@ -758,7 +758,6 @@ type ScannerMetadata struct {
 	Version string
 }
 
-// VulnerabilityDatabase defines the port for managing vulnerability database snapshots.
 // AdvisoryIndexEntry is one advisory as the database's module index lists it.
 //
 // All three fields are compared when two generations are diffed for a module,
@@ -780,6 +779,13 @@ type AdvisoryIndexEntry struct {
 // an empty slice and is compared as one.
 type AdvisoryIndex map[string][]AdvisoryIndexEntry
 
+// AdvisoryReader reads every advisory a stored snapshot holds. It reads the
+// store's integrity-checked bytes and never the network.
+type AdvisoryReader interface {
+	SnapshotAdvisories(ctx context.Context, identity domain.DatabaseSnapshot) ([]domain.Advisory, error)
+}
+
+// VulnerabilityDatabase defines the port for managing vulnerability database snapshots.
 type VulnerabilityDatabase interface {
 	// Snapshot returns a pinned snapshot of the database at this point.
 	// Subsequent calls may return different snapshots; the snapshot

@@ -64,7 +64,9 @@ func TestReusableRun_RefusesARunWhoseWalkIsGone(t *testing.T) {
 
 	walks.forget(reuseWalkID)
 
-	run, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, "")
+	runReused, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, "")
+
+	run := runReused.Run
 	if err != nil {
 		t.Fatalf("ReusableRun: %v", err)
 	}
@@ -132,7 +134,9 @@ func TestReusableRun_ServesACompletedRunAgainstTheSameSnapshot(t *testing.T) {
 	seedSnapshot(t, store, snap)
 	want := seedRun(t, store, "vscan-1", reuseWalkID, snap, "v1", domain.CoverageComplete)
 
-	got, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, "")
+	gotReused, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, "")
+
+	got := gotReused.Run
 	if err != nil {
 		t.Fatalf("ReusableRun: %v", err)
 	}
@@ -264,7 +268,8 @@ func TestReusableRun_SetAsideRunIsNotReusedAndIsNamed(t *testing.T) {
 		Reason: recordseal.Drift(errors.New("content hash mismatch")),
 	}}
 
-	if run, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, ""); err != nil || ok {
+	if reused, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, ""); err != nil || ok {
+		run := reused.Run
 		t.Fatalf("ReusableRun = (%q, %v, %v), want no reuse and no error", run.ID, ok, err)
 	}
 	if !strings.Contains(logged.String(), "sha256:d81f") {
@@ -272,7 +277,8 @@ func TestReusableRun_SetAsideRunIsNotReusedAndIsNamed(t *testing.T) {
 	}
 
 	seedRun(t, vulnStore, "vscan-1", reuseWalkID, snap, "v1", domain.CoverageComplete)
-	if run, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, ""); err != nil || !ok || run.ID != "vscan-1" {
+	if reused, ok, err := uc.ReusableRun(context.Background(), reuseWalkID, ""); err != nil || !ok || reused.Run.ID != "vscan-1" {
+		run := reused.Run
 		t.Errorf("ReusableRun = (%q, %v, %v), want the readable run reused", run.ID, ok, err)
 	}
 }

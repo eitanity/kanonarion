@@ -22,7 +22,8 @@ exit 0
     "snapshot": {
       "source": "vuln.go.dev",
       "version": "2026-02-14T00:00:00Z"
-    }
+    },
+    "current_against": null
   },
   "vulnerability_scan": {
     "status": "reused",

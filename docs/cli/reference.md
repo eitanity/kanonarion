@@ -44,7 +44,7 @@ depth policy, store layout, and exit codes - see
 
 ### Vulnerability & SBOM
 
-- [`vuln-scan`](vuln.md) - scan all modules in a walk for vulnerabilities (and all `vuln-*` companions)
+- [`vuln-scan`](vuln.md) - scan all modules in a walk for vulnerabilities (and all `vuln-*` companions, including `vuln-advisory-list`/`vuln-advisory-show` for the advisory database itself)
 - [`reachability`](reachability.md) - determine whether CVE-affected symbols are reachable in the shipped binary
 - [`capability`](capability.md) - report the sensitive capabilities a module's reachable code can use (also diffs two versions)
 - [`vuln-scan-rescan`](rescan.md) - re-scan an existing walk against a fresh vulnerability snapshot

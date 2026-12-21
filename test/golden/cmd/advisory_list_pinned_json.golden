@@ -1,0 +1,67 @@
+# a pinned older snapshot is read, not the newest
+$ kanonarion vuln-advisory-list --snapshot-source vuln.go.dev --snapshot-version 2026-12-01T00:00:00Z --json
+exit 0
+--- stdout ---
+{
+  "records": [
+    {
+      "id": "GO-2023-0103",
+      "aliases": [],
+      "state": "live",
+      "withdrawn_at": null,
+      "published": "2023-12-14T00:00:00Z",
+      "modified": "2025-08-18T00:00:00Z",
+      "review_status": "UNREVIEWED",
+      "summary": "pseudo-version fix in example.com/mod/v5",
+      "change": null,
+      "function_count": 0,
+      "names_no_function": true,
+      "affected": [
+        {
+          "module": "example.com/mod/v5",
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "0"
+                }
+              ]
+            }
+          ],
+          "custom_ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "5.0.4-0.20231016150651-428517fef5b9"
+                }
+              ]
+            }
+          ],
+          "packages": []
+        }
+      ]
+    }
+  ],
+  "truncated": false,
+  "limit": 20,
+  "subject": "advisories",
+  "remedy": "--limit 0",
+  "offset": 0,
+  "next_offset": 20,
+  "snapshot": {
+    "source": "vuln.go.dev",
+    "version": "2026-12-01T00:00:00Z"
+  },
+  "advisories_in_snapshot": 1,
+  "matched": 1,
+  "since": null,
+  "symbol": null,
+  "refresh": null
+}
+--- stderr ---
+(empty)

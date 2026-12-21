@@ -179,6 +179,8 @@ type Container struct {
 	RescanWalk          RescanWalkUseCase
 	QueryVuln           QueryVulnUseCase
 	QueryScanRuns       QueryScanRunsUseCase
+	QueryAdvisories     *vulnapp.QueryAdvisoriesUseCase
+	RefreshAdvisories   *vulnapp.RefreshAdvisoriesUseCase
 	DiffScanRuns        DiffScanRunsUseCase
 	VulnStore           vulnports.VulnerabilityStore
 	VulnPipelineVersion string
@@ -629,6 +631,8 @@ func NewContainerFrom(st *storage.Storage, storeRoot, goproxy, goBinary string, 
 		WithWalkModules(walkProjectDirs{walks: queryWalksUC})
 	queryVulnUC := newSearchedVulnQuery(vulnapp.NewQueryVulnUseCase(vulnStore), negSearcher)
 	queryScanRunsUC := vulnapp.NewQueryScanRunsUseCase(vulnStore, st.WalkPresence)
+	queryAdvisoriesUC := vulnapp.NewQueryAdvisoriesUseCase(vulnStore, database)
+	refreshAdvisoriesUC := vulnapp.NewRefreshAdvisoriesUseCase(vulnStore, database, auditSink, logger)
 	diffScanRunsUC := newSearchedDiffScanRuns(vulnapp.NewDiffScanRunsUseCase(vulnStore), negSearcher)
 
 	// ---- sbom use cases ----
@@ -762,6 +766,8 @@ func NewContainerFrom(st *storage.Storage, storeRoot, goproxy, goBinary string, 
 		RescanWalk:          rescanWalkUC,
 		QueryVuln:           queryVulnUC,
 		QueryScanRuns:       queryScanRunsUC,
+		QueryAdvisories:     queryAdvisoriesUC,
+		RefreshAdvisories:   refreshAdvisoriesUC,
 		DiffScanRuns:        diffScanRunsUC,
 		VulnStore:           vulnStore,
 		VulnPipelineVersion: vulnapp.PipelineVersion,

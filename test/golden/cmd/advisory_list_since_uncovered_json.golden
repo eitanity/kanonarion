@@ -1,0 +1,47 @@
+# a window the newest snapshot was published before: stated, with --fresh
+$ kanonarion vuln-advisory-list --since 2026-12-12 --json
+exit 0
+--- stdout ---
+{
+  "records": [],
+  "truncated": false,
+  "limit": 20,
+  "subject": "advisories",
+  "remedy": "--limit 0",
+  "offset": 0,
+  "next_offset": 20,
+  "zero_result": {
+    "subject": "advisory",
+    "filter": {
+      "name": "modified since",
+      "value": "2026-12-12T00:00:00Z",
+      "compared_against": "modification time",
+      "match": "as a lower bound"
+    },
+    "records_considered": 4,
+    "store_empty": false,
+    "paged_past": false,
+    "superseded": null,
+    "superseded_generations": null,
+    "remedy": [
+      "kanonarion vuln-advisory-list",
+      "kanonarion vuln-advisory-list --fresh --since 2026-12-12T00:00:00Z"
+    ]
+  },
+  "snapshot": {
+    "source": "vuln.go.dev",
+    "version": "2026-12-11T21:51:05Z"
+  },
+  "advisories_in_snapshot": 4,
+  "matched": 0,
+  "since": {
+    "requested": "2026-12-12",
+    "time": "2026-12-12T00:00:00Z",
+    "covered": false,
+    "remedy": "kanonarion vuln-advisory-list --fresh --since 2026-12-12T00:00:00Z"
+  },
+  "symbol": null,
+  "refresh": null
+}
+--- stderr ---
+(empty)

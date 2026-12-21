@@ -1,0 +1,9 @@
+# the filtered zero names the filter and the snapshot
+$ kanonarion vuln-advisory-list --module example.com/absent --state withdrawn
+exit 0
+--- stdout ---
+snapshot vuln.go.dev@2026-12-11T21:51:05Z holds 4 advisories; 0 match
+no advisory matched module and state "example.com/absent / withdrawn" — the value is compared for exact equality against the affected module paths, then the state of all 4 advisories in snapshot vuln.go.dev@2026-12-11T21:51:05Z in the store
+  to list every advisory: kanonarion vuln-advisory-list
+--- stderr ---
+(empty)

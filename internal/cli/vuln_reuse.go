@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 
+	vulnapp "code.eitanity.com/kanonarion/internal/vuln/application"
 	vulndomain "code.eitanity.com/kanonarion/internal/vuln/domain"
 )
 
@@ -59,9 +60,18 @@ func recordReachabilityVerdicts(rec vulndomain.VulnerabilityRecord) int {
 //
 // The clause is omitted entirely when the run answered no reachability question,
 // because there is then no answer for it to qualify.
-func reusedScanLine(run vulndomain.WalkScanRun, verdicts int) string {
+//
+// A run carried across a newer snapshot names that snapshot and how many of the
+// walk's modules were compared, so the claim is the size it was measured at.
+func reusedScanLine(reused vulnapp.ReusedRun, verdicts int) string {
+	run := reused.Run
 	line := fmt.Sprintf("vulnerability scan: reused run %s of %s against snapshot %s; nothing was re-scanned",
 		run.ID, ledgerStamp(run.CompletedAt), snapshotLabel(run.Snapshot))
+	if reused.AcrossSnapshots() {
+		line = fmt.Sprintf("vulnerability scan: reused run %s of %s against snapshot %s; the newer snapshot %s lists the same advisories for all %d module%s in this walk, so nothing was re-scanned",
+			run.ID, ledgerStamp(run.CompletedAt), snapshotLabel(run.Snapshot), snapshotLabel(reused.Newest),
+			reused.ModulesCompared, pluralise(reused.ModulesCompared, "", "s"))
+	}
 	if verdicts > 0 {
 		line += fmt.Sprintf(", and its %d reachability answer%s came from the source that run read, which this run did not re-read",
 			verdicts, pluralise(verdicts, "", "s"))
@@ -87,6 +97,25 @@ type vulnScanReachability struct {
 	// SourceReadByThisRun is false on a served run: the verdicts came from the
 	// source the named run read, and this invocation did not read it again.
 	SourceReadByThisRun bool `json:"source_read_by_this_run"`
+}
+
+// reuseAcrossJSON is the --json twin of the reuse line's newer-snapshot clause:
+// the snapshot a served run was found current against, and how many of the
+// walk's modules that comparison covered. Null when no such comparison served it.
+type reuseAcrossJSON struct {
+	Source          string `json:"source"`
+	Version         string `json:"version"`
+	Origin          string `json:"origin,omitempty"`
+	ModulesCompared int    `json:"modules_compared"`
+}
+
+// reuseAcrossOf projects a served run's basis; nil unless it crossed snapshots.
+func reuseAcrossOf(r vulnapp.ReusedRun) *reuseAcrossJSON {
+	if !r.AcrossSnapshots() {
+		return nil
+	}
+	return &reuseAcrossJSON{Source: r.Newest.Source(), Version: r.Newest.Version(), Origin: r.Newest.Origin(),
+		ModulesCompared: r.ModulesCompared}
 }
 
 // vulnScanDocument is `vuln-scan --json`: the run record, plus the basis of its

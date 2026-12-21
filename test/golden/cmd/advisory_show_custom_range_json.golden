@@ -1,0 +1,54 @@
+# a fix stated only in a custom range, and no function named
+$ kanonarion vuln-advisory-show GO-2023-0103 --json
+exit 0
+--- stdout ---
+{
+  "snapshot": {
+    "source": "vuln.go.dev",
+    "version": "2026-12-11T21:51:05Z"
+  },
+  "advisory": {
+    "id": "GO-2023-0103",
+    "aliases": [],
+    "state": "live",
+    "withdrawn_at": null,
+    "published": "2023-12-14T00:00:00Z",
+    "modified": "2025-08-18T00:00:00Z",
+    "review_status": "UNREVIEWED",
+    "summary": "pseudo-version fix in example.com/mod/v5",
+    "change": null,
+    "function_count": 0,
+    "names_no_function": true,
+    "affected": [
+      {
+        "module": "example.com/mod/v5",
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              }
+            ]
+          }
+        ],
+        "custom_ranges": [
+          {
+            "type": "ECOSYSTEM",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "5.0.4-0.20231016150651-428517fef5b9"
+              }
+            ]
+          }
+        ],
+        "packages": []
+      }
+    ]
+  }
+}
+--- stderr ---
+(empty)

@@ -35,7 +35,7 @@ func TestScanWalk_HooksSeeEachDecision(t *testing.T) {
 		"witness fails":     {WalkScan{}, func(s *fakeScanner, _ *ScanHooks) { s.reusable, s.serveErr = true, boom }, "witnessing the served scan run: boom", false, 0},
 		"serve hook replaces the witness": {WalkScan{}, func(s *fakeScanner, h *ScanHooks) {
 			s.reusable = true
-			h.Serve = func(vulndomain.WalkScanRun) error { return boom }
+			h.Serve = func(vulnapp.ReusedRun) error { return boom }
 		}, "boom", true, 0},
 		"force measures past a stored run": {WalkScan{Force: true}, func(s *fakeScanner, h *ScanHooks) {
 			s.reusable = true

@@ -1,0 +1,159 @@
+# a qualified --symbol, and how many advisories name no function to match
+$ kanonarion vuln-advisory-list --symbol example.com/net/html.Parse --json
+exit 0
+--- stdout ---
+{
+  "records": [
+    {
+      "id": "GO-2026-0101",
+      "aliases": [
+        "CVE-2026-1101",
+        "GHSA-aaaa-bbbb-cccc"
+      ],
+      "state": "live",
+      "withdrawn_at": null,
+      "published": "2026-12-05T00:00:00Z",
+      "modified": "2026-12-05T00:00:00Z",
+      "review_status": "REVIEWED",
+      "summary": "two packages of example.com/net",
+      "change": null,
+      "function_count": 3,
+      "names_no_function": false,
+      "affected": [
+        {
+          "module": "example.com/net",
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "0.9.0"
+                }
+              ]
+            }
+          ],
+          "custom_ranges": [],
+          "packages": [
+            {
+              "path": "example.com/net/http2",
+              "functions": [
+                "Framer.ReadFrame"
+              ],
+              "goos": [
+                "linux"
+              ],
+              "goarch": [
+                "amd64"
+              ]
+            },
+            {
+              "path": "example.com/net/html",
+              "functions": [
+                "Parse",
+                "Tokenizer.Next"
+              ],
+              "goos": [],
+              "goarch": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GO-2025-0104",
+      "aliases": [],
+      "state": "live",
+      "withdrawn_at": null,
+      "published": "2025-01-01T00:00:00Z",
+      "modified": "2026-12-08T00:00:00Z",
+      "review_status": "",
+      "summary": "no fixed version in example.com/net",
+      "change": null,
+      "function_count": 3,
+      "names_no_function": false,
+      "affected": [
+        {
+          "module": "example.com/net",
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "0.5.0"
+                }
+              ]
+            }
+          ],
+          "custom_ranges": [],
+          "packages": [
+            {
+              "path": "example.com/net/html",
+              "functions": [
+                "Parse",
+                "Render"
+              ],
+              "goos": [],
+              "goarch": []
+            }
+          ]
+        },
+        {
+          "module": "example.com/net",
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "0.5.0"
+                }
+              ]
+            }
+          ],
+          "custom_ranges": [],
+          "packages": [
+            {
+              "path": "example.com/net/idna",
+              "functions": [
+                "ToASCII"
+              ],
+              "goos": [],
+              "goarch": []
+            },
+            {
+              "path": "example.com/net/html",
+              "functions": [
+                "Parse"
+              ],
+              "goos": [],
+              "goarch": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "truncated": false,
+  "limit": 20,
+  "subject": "advisories",
+  "remedy": "--limit 0",
+  "offset": 0,
+  "next_offset": 20,
+  "snapshot": {
+    "source": "vuln.go.dev",
+    "version": "2026-12-11T21:51:05Z"
+  },
+  "advisories_in_snapshot": 4,
+  "matched": 2,
+  "since": null,
+  "symbol": {
+    "name": "example.com/net/html.Parse",
+    "considered": 4,
+    "names_no_function": 1
+  },
+  "refresh": null
+}
+--- stderr ---
+(empty)

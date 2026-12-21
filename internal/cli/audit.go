@@ -644,6 +644,9 @@ type auditDerivation struct {
 	walkRecord walkdomain.WalkRecord
 	scanReused bool
 	scanRun    vulndomain.WalkScanRun
+	// scanAcross is the newer snapshot a reused run was found current against;
+	// its zero value states none.
+	scanAcross vulnapp.ReusedRun
 	// scanReachabilityVerdicts is how many findings in the reused run carry a
 	// reachability answer. It is what decides whether the reuse statement says
 	// anything about source at all: reachability is the half of a scan computed
@@ -701,7 +704,9 @@ func writeAuditDerivation(w io.Writer, d auditDerivation) error {
 	case d.scanErr != nil:
 		scanLine = "vulnerability scan: failed — " + oneLine(d.scanErr.Error())
 	case d.scanReused:
-		scanLine = reusedScanLine(d.scanRun, d.scanReachabilityVerdicts)
+		reused := d.scanAcross
+		reused.Run = d.scanRun
+		scanLine = reusedScanLine(reused, d.scanReachabilityVerdicts)
 	}
 	if d.scanPartial {
 		scanLine += fmt.Sprintf("; it analysed %d of %d modules", scanAnalysed(d.scanFacts.Counts), d.scanFacts.Counts.Total)
@@ -1009,14 +1014,15 @@ func findReusableScan(ctx context.Context, ctr *Container, walkID string, f audi
 		_, _ = fmt.Fprintf(stderr, "vuln-scan: %v\n", rerr)
 	} else if ok && !f.force {
 		derivation.scanReused = true
-		derivation.scanRun = prior
+		derivation.scanRun = prior.Run
+		derivation.scanAcross = prior
 		// How much of the served answer is a function of source, counted from the
 		// records that run wrote. Asked on the reuse path only: a run that measures
 		// for itself pays nothing for it. A read that fails is reported rather than
 		// silently collapsing the count to nought, because nought is also the
 		// answer that removes the statement.
 		var aside setAsideRows
-		if recs, lerr := ctr.QueryVuln.ListRecordsForRun(ctx, prior.ID); aside.take(lerr) != nil {
+		if recs, lerr := ctr.QueryVuln.ListRecordsForRun(ctx, prior.Run.ID); aside.take(lerr) != nil {
 			_, _ = fmt.Fprintf(stderr, "vuln-scan: reading the reused run's records: %v\n", lerr)
 		} else {
 			aside.write(stderr)

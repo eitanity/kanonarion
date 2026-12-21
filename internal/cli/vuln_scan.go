@@ -575,6 +575,17 @@ func toolchainAdvisoryIDs(advs []vuldomain.ToolchainAdvisory) []string {
 type vulnScanRunDocument struct {
 	vulnScanDocument
 	Toolchain vulnScanToolchainJSON `json:"toolchain"`
+	// Reuse is what a served run rests on; null on a run this invocation
+	// measured.
+	Reuse *vulnScanReuseJSON `json:"reuse"`
+}
+
+// vulnScanReuseJSON is the --json twin of the reuse line: the newer snapshot
+// the run was found current against (null when it was judged against the
+// newest), and the flag that measures again.
+type vulnScanReuseJSON struct {
+	CurrentAgainst *reuseAcrossJSON `json:"current_against"`
+	Remedy         string           `json:"remedy"`
 }
 
 // narrateRun controls whether this run states the things it says about itself
@@ -690,7 +701,7 @@ func runVulnScanReporting(ctx context.Context, walkID string, force, fresh, enab
 			}
 			return nil
 		},
-		Serve: func(prior vuldomain.WalkScanRun) error {
+		Serve: func(prior application2.ReusedRun) error {
 			var serr error
 			served, serr = serveStoredScanRun(ctx, prior, ctr, jsonOut, narrateRun, wantRunFacts, surface, stdout, stderr)
 			return serr
@@ -870,11 +881,12 @@ func (r *vulnScanRollups) searchNegatives(ctx context.Context, searcher negative
 // The roll-ups are rebuilt from the records THAT RUN wrote, so the report is the
 // one that run produced rather than a fresh summary over whatever each module's
 // latest verdict has since become.
-func serveStoredScanRun(ctx context.Context, run vuldomain.WalkScanRun, ctr *Container, jsonOut, announce, wantRunFacts bool, surface string, stdout, stderr io.Writer) (vulnScanRunFacts, error) {
+func serveStoredScanRun(ctx context.Context, reused application2.ReusedRun, ctr *Container, jsonOut, announce, wantRunFacts bool, surface string, stdout, stderr io.Writer) (vulnScanRunFacts, error) {
 	// Witnessed before the answer is assembled, and never after: a serving that
 	// failed to report still happened, and the ledger's whole use here is that
 	// "when did we last check" survives a run that measured nothing. A failed
 	// append fails the serving rather than handing back an untraced answer.
+	run := reused.Run
 	if err := ctr.ScanWalk.ServeReusableRun(run, surface); err != nil {
 		return vulnScanRunFacts{}, fmt.Errorf("witnessing the served scan run: %w", err)
 	}
@@ -899,7 +911,7 @@ func serveStoredScanRun(ctx context.Context, run vuldomain.WalkScanRun, ctr *Con
 	reach := vulnScanReachability{Answers: reachabilityVerdicts(recs)}
 
 	if announce {
-		if _, werr := fmt.Fprintf(stderr, "%s\n", reusedScanLine(run, reach.Answers)); werr != nil {
+		if _, werr := fmt.Fprintf(stderr, "%s\n", reusedScanLine(reused, reach.Answers)); werr != nil {
 			return vulnScanRunFacts{}, fmt.Errorf("writing output: %w", werr)
 		}
 	}
@@ -912,7 +924,7 @@ func serveStoredScanRun(ctx context.Context, run vuldomain.WalkScanRun, ctr *Con
 		return vulnScanRunFacts{}, terr
 	}
 
-	if perr := printVulnScanResult(run, rollups.affected, rollups.withdrawn, rollups.inconclusive, rollups.failed, rollups.unscannable, reach, toolchain,
+	if perr := printVulnScanRun(run, &vulnScanReuseJSON{CurrentAgainst: reuseAcrossOf(reused), Remedy: "--force"}, rollups.affected, rollups.withdrawn, rollups.inconclusive, rollups.failed, rollups.unscannable, reach, toolchain,
 		withTinyGoCodeOf(ctx, ctr.QueryWalks, run.WalkID, nativeRollupOver(ctx, ctr.QueryNative, nativeWalkCoords(ctx, ctr.QueryWalks, run.WalkID))), jsonOut, stdout); perr != nil {
 		return vulnScanRunFacts{}, perr
 	}
@@ -1096,6 +1108,12 @@ func writeInconclusiveSection(w io.Writer, inconclusive []vulnScanAffected) {
 // consumer that cannot read the stderr statements still learns what the
 // reachability verdicts rest on and what the toolchain was judged to be.
 func printVulnScanResult(run vuldomain.WalkScanRun, affected, withdrawn, inconclusive []vulnScanAffected, failedCoords []string, unscannable *unscannableRollup, reach vulnScanReachability, toolchain vulnScanToolchainJSON, native *nativeWalkRollup, jsonOut bool, stdout io.Writer) error {
+	return printVulnScanRun(run, nil, affected, withdrawn, inconclusive, failedCoords, unscannable, reach, toolchain, native, jsonOut, stdout)
+}
+
+// printVulnScanRun is printVulnScanResult for a served run, whose document
+// also states what the serving rests on.
+func printVulnScanRun(run vuldomain.WalkScanRun, reuse *vulnScanReuseJSON, affected, withdrawn, inconclusive []vulnScanAffected, failedCoords []string, unscannable *unscannableRollup, reach vulnScanReachability, toolchain vulnScanToolchainJSON, native *nativeWalkRollup, jsonOut bool, stdout io.Writer) error {
 	if jsonOut {
 		enc := json.NewEncoder(stdout)
 		enc.SetIndent("", "  ")
@@ -1106,6 +1124,7 @@ func printVulnScanResult(run vuldomain.WalkScanRun, affected, withdrawn, inconcl
 				Native: native,
 			},
 			Toolchain: toolchain,
+			Reuse:     reuse,
 		}); err != nil {
 			return fmt.Errorf("encoding JSON output: %w", err)
 		}
