@@ -268,3 +268,10 @@ func (s *Store) SetForeignModulesColumnForTest(ctx context.Context, contentHash,
 	}
 	return nil
 }
+
+// SetProgressEveryForTest sets how many edges a record write inserts between
+// two progress reports, so a test record need not hold half a million.
+func (s *Store) SetProgressEveryForTest(n int) { s.progressEvery = n }
+
+// ProgressEveryForTest reports the interval a store was constructed with.
+func (s *Store) ProgressEveryForTest() int { return s.progressEvery }

@@ -184,6 +184,7 @@ func run(ctx context.Context, a Args, refused *refusals, stderr io.Writer) (retE
 			return &exitcode.Error{Code: exitcode.Config, Msg: werr.Error()}
 		}
 	}
+	NarrateStoreWrites(st.CallGraphs, narration)
 
 	clk, stopwatch := clock.System{}, clock.Monotonic{}
 	env := goenv.New()
@@ -229,6 +230,15 @@ func run(ctx context.Context, a Args, refused *refusals, stderr io.Writer) (retE
 		return err
 	}
 	return RecordExit(out.Result.Record)
+}
+
+// NarrateStoreWrites wires store's record write to narrate on w, which is the
+// writer the analyser narrates on: the write of a large graph can outlast the
+// parent's stall window. A store without the capability is left as it is.
+func NarrateStoreWrites(store cgports.CallGraphStore, w io.Writer) {
+	if r, ok := store.(cgports.CallGraphWriteReporter); ok {
+		r.ReportWriteProgress(cgports.NarrateWriteProgress(w))
+	}
 }
 
 // storeRoot is --store-root, else KANONARION_STORE, else ~/.kanonarion.

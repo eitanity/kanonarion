@@ -50,7 +50,16 @@ type Store struct {
 	// superseded names the artefacts a published coordinate's read leaves out;
 	// nil leaves every generation in. See WithSupersededArtefacts.
 	superseded fetchports.SupersededArtefacts
+	// writeProgress receives the record write's reports; nil reports none.
+	// progressEvery is how many edges are inserted between two reports: a count
+	// rather than a timer, so what a write reports does not depend on the clock.
+	writeProgress ports.WriteProgress
+	progressEvery int
 }
+
+// defaultProgressEvery is how many edges a record write inserts between two
+// progress reports.
+const defaultProgressEvery = 500_000
 
 // WithSupersededArtefacts makes the store's reads of a published coordinate
 // leave out generations derived from a directory read under it before local
@@ -65,7 +74,18 @@ const recordKind = "call graph record"
 
 // New returns a new Store using the provided database handle.
 func New(db sqlitestore.DB) *Store {
-	return &Store{db: db}
+	return &Store{db: db, progressEvery: defaultProgressEvery}
+}
+
+// ReportWriteProgress states where PutCallGraphRecord reports how far it has
+// got: when it begins, every progressEvery edges, and before it commits.
+func (s *Store) ReportWriteProgress(report ports.WriteProgress) { s.writeProgress = report }
+
+// reportWrite passes one write report on, when a reporter is wired.
+func (s *Store) reportWrite(coord coordinate.ModuleCoordinate, text string) {
+	if s.writeProgress != nil {
+		s.writeProgress(coord, text)
+	}
 }
 
 // PreferWorktree states which working tree the reader is standing in, so a query
@@ -916,7 +936,7 @@ func Open(dsn string) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("opening callgraph store: %w", err)
 	}
-	return &Store{db: db}, nil
+	return New(db), nil
 }
 
 // InternalDB returns the underlying sqlite.DB for testing purposes.
@@ -974,7 +994,10 @@ func (s *Store) PutCallGraphRecord(ctx context.Context, r domain2.CallGraphRecor
 
 	// Retried when another writer holds the single-writer lock: the condition is
 	// transient and what this carries is expensive to redo. See RetryOnBusy.
+	attempt := 0
 	if err := sqlitestore.RetryOnBusy(ctx, "callgraph record for "+r.Coordinate.String(), func(ctx context.Context) error {
+		attempt++
+		s.reportWriteBegins(r, attempt)
 		tx, err := s.db.DB().BeginTx(ctx, nil)
 		if err != nil {
 			return fmt.Errorf("beginning transaction: %w", err)
@@ -1019,7 +1042,40 @@ DO NOTHING`
 			return fmt.Errorf("inserting callgraph record: %w", err)
 		}
 
-		const qEdge = `
+		if err := s.insertEdges(ctx, tx, r); err != nil {
+			return err
+		}
+
+		if err := insertDependencyDispatch(ctx, tx, r); err != nil {
+			return err
+		}
+
+		s.reportWrite(r.Coordinate, fmt.Sprintf("committing the graph to the store (%d edges)", len(r.Edges)))
+		if err := tx.Commit(); err != nil {
+			return fmt.Errorf("committing callgraph record: %w", err)
+		}
+		return nil
+	}); err != nil {
+		return err //nolint:wrapcheck // RetryOnBusy already names the write and wraps the driver's error; wrapping again would say it twice
+	}
+	return nil
+}
+
+// reportWriteBegins reports that an attempt at writing r begins. A retried
+// attempt writes every edge again, so it reports from zero and says it is a
+// retry rather than repeating the first attempt's line.
+func (s *Store) reportWriteBegins(r domain2.CallGraphRecord, attempt int) {
+	if attempt == 1 {
+		s.reportWrite(r.Coordinate, fmt.Sprintf("writing the graph to the store (%d edges)", len(r.Edges)))
+		return
+	}
+	s.reportWrite(r.Coordinate, fmt.Sprintf(
+		"writing the graph to the store again after waiting for the store lock, attempt %d (%d edges)", attempt, len(r.Edges)))
+}
+
+// insertEdges writes r's edge rows in tx, reporting every progressEvery edges.
+func (s *Store) insertEdges(ctx context.Context, tx *sql.Tx, r domain2.CallGraphRecord) error {
+	const qEdge = `
 INSERT OR IGNORE INTO callgraph_edges (
     record_content_hash,
     from_module, from_version, pipeline_version,
@@ -1027,47 +1083,38 @@ INSERT OR IGNORE INTO callgraph_edges (
     call_site_file, call_site_line, reflect_dispatch, is_test, kind, lookup_name
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 
-		stmtEdge, err := tx.PrepareContext(ctx, qEdge)
-		if err != nil {
-			return fmt.Errorf("preparing callgraph edge statement: %w", err)
-		}
-		defer func() { _ = stmtEdge.Close() }()
+	stmtEdge, err := tx.PrepareContext(ctx, qEdge)
+	if err != nil {
+		return fmt.Errorf("preparing callgraph edge statement: %w", err)
+	}
+	defer func() { _ = stmtEdge.Close() }()
 
-		// An edge is test-scope when either end is: a production function calling a
-		// test fake, and a test calling production code, are both part of the test
-		// surface a query may want to set aside. The role is denormalised onto the
-		// edge because the edge queries are answered from this table alone — they
-		// never load the record the node roles live in.
-		testNode := make(map[string]bool, len(r.Nodes))
-		for _, n := range r.Nodes {
-			if n.IsTest {
-				testNode[n.ID] = true
-			}
+	// An edge is test-scope when either end is: a production function calling a
+	// test fake, and a test calling production code, are both part of the test
+	// surface a query may want to set aside. The role is denormalised onto the
+	// edge because the edge queries are answered from this table alone — they
+	// never load the record the node roles live in.
+	testNode := make(map[string]bool, len(r.Nodes))
+	for _, n := range r.Nodes {
+		if n.IsTest {
+			testNode[n.ID] = true
 		}
+	}
 
-		for _, e := range r.Edges {
-			if _, err := stmtEdge.ExecContext(ctx,
-				r.ContentHash,
-				r.Coordinate.Path(), r.Coordinate.Version(), r.PipelineVersion,
-				e.FromID, e.ToID, string(e.Confidence),
-				e.CallSite.File, e.CallSite.Line, e.ReflectDispatch,
-				testNode[e.FromID] || testNode[e.ToID],
-				string(e.Kind), e.LookupName,
-			); err != nil {
-				return fmt.Errorf("inserting callgraph edge %s→%s: %w", e.FromID, e.ToID, err)
-			}
+	for i, e := range r.Edges {
+		if _, err := stmtEdge.ExecContext(ctx,
+			r.ContentHash,
+			r.Coordinate.Path(), r.Coordinate.Version(), r.PipelineVersion,
+			e.FromID, e.ToID, string(e.Confidence),
+			e.CallSite.File, e.CallSite.Line, e.ReflectDispatch,
+			testNode[e.FromID] || testNode[e.ToID],
+			string(e.Kind), e.LookupName,
+		); err != nil {
+			return fmt.Errorf("inserting callgraph edge %s→%s: %w", e.FromID, e.ToID, err)
 		}
-
-		if err := insertDependencyDispatch(ctx, tx, r); err != nil {
-			return err
+		if written := i + 1; written%s.progressEvery == 0 {
+			s.reportWrite(r.Coordinate, fmt.Sprintf("written %d of %d edges to the store", written, len(r.Edges)))
 		}
-
-		if err := tx.Commit(); err != nil {
-			return fmt.Errorf("committing callgraph record: %w", err)
-		}
-		return nil
-	}); err != nil {
-		return err //nolint:wrapcheck // RetryOnBusy already names the write and wraps the driver's error; wrapping again would say it twice
 	}
 	return nil
 }
@@ -3250,4 +3297,5 @@ var (
 	_ ports.CallGraphFrontierFinder   = (*Store)(nil)
 	_ ports.CallGraphUnservedReader   = (*Store)(nil)
 	_ ports.CallGraphDispatchReader   = (*Store)(nil)
+	_ ports.CallGraphWriteReporter    = (*Store)(nil)
 )

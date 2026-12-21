@@ -160,6 +160,7 @@ var allowedPortAliases = map[string]bool{
 	"CallGraphCoordinateLister": true, "CallGraphForeignModuleReader": true, "CallGraphFrontierFinder": true,
 	"CallGraphRecordLister": true, "CallGraphSourceReader": true, "CallGraphUnservedReader": true,
 	"CallGraphWorktreeRouter": true, "CallGraphIdenticalGenerationReader": true, "CallGraphWorktreeGenerationReader": true,
+	"CallGraphWriteReporter": true, "CallGraphWriteProgress": true,
 	"InterfaceRecordLister": true, "InterfaceGenerationLister": true, "InterfaceIdenticalGenerationReader": true,
 	"ExampleRecordLister": true, "ExamplePipelinesHeldReader": true, "ExampleIdenticalGenerationReader": true,
 	"LicenseRecordLister": true, "LicensePipelinesHeldReader": true, "LicenseIdenticalGenerationReader": true,

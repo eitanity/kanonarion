@@ -451,6 +451,7 @@ func NewContainerFrom(st *storage.Storage, storeRoot, goproxy, goBinary string, 
 	// forwards what its children wrote.
 	cgAnalyser := cganalyser.New(runCaches.env, "0.1.0", goBinary, logger).WithProgress(callgraphNarration).
 		WithIgnoredFiles(reportIgnoredPackages)
+	cgchild.NarrateStoreWrites(cgStore, callgraphNarration)
 	// A module analysed in isolation is its own main module, and the load runs
 	// with the network off, so every go.mod minimal version selection reads and
 	// every dependency the type checker compiles has to be in a module cache

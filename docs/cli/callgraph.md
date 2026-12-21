@@ -107,10 +107,11 @@ Three practical consequences. A whole-walk run bounds this for you:
 memory ceiling derived from the host, so a module that will not fit records
 `OutOfMemory` and the run carries on. A single `callgraph` run has no such
 ceiling, so for an unfamiliar module on a small machine, run it on its own before
-running it beside anything you mind losing. And **storing a large graph costs far
-more than analysing it** — that 29.3M-edge record takes about a minute to analyse
-and around twenty-five to persist, occupying roughly 31 GB of store, because every
-edge is indexed by its endpoints.
+running it beside anything you mind losing. And **storing a large graph can cost
+far more than analysing it**, because every edge is indexed by its endpoints:
+`github.com/go-playground/locales@v0.14.1` resolves 24,061,648 edges in about a
+minute and a half, then takes about 21 minutes to write them, occupying about
+17.6 GB of store. The write reports its progress every 500,000 edges.
 
 The figures below come from one developer machine — 32 cores, 61 GiB of RAM —
 over this project's own dependency set, each module fetched first and then

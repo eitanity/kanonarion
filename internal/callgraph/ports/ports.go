@@ -3,6 +3,8 @@ package ports
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"time"
 
 	"code.eitanity.com/kanonarion/internal/coordinate"
@@ -659,6 +661,31 @@ type CallGraphSourceReader interface {
 // frame every composing read selects when its request names none.
 type CallGraphFrameSelector interface {
 	WithReadFrame(frame domain.BuildFrame)
+}
+
+// WriteProgress receives one report of how far a record write has got: the
+// coordinate being written and a phrase saying where the write is.
+type WriteProgress func(coord coordinate.ModuleCoordinate, text string)
+
+// CallGraphWriteReporter is the optional capability of reporting progress
+// while PutCallGraphRecord runs. A large graph's write can outlast the stall
+// window a call-graph child is bounded by, and a write that says nothing is
+// stopped as stalled while it works. A store without it writes as before and
+// reports nothing; a nil report reports nothing.
+type CallGraphWriteReporter interface {
+	ReportWriteProgress(report WriteProgress)
+}
+
+// NarrateWriteProgress returns the WriteProgress that writes each report to w
+// as a progress line, in the form the analyser's own steps take, or nil when w
+// is nil.
+func NarrateWriteProgress(w io.Writer) WriteProgress {
+	if w == nil {
+		return nil
+	}
+	return func(coord coordinate.ModuleCoordinate, text string) {
+		_, _ = fmt.Fprintf(w, "%s%s: %s\n", ProgressPrefix, coord, text)
+	}
 }
 
 // WorktreeGenerationReader is the optional tree-scoped read: the generation the
