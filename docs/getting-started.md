@@ -572,9 +572,9 @@ Then answer questions from these. All of them read the local store.
     kanonarion vuln-show <module>@<version> --json
     kanonarion interface-show <module>@<version> --json
     kanonarion dependents <module>@<version> --json   # what in this build requires it
-    kanonarion callers '<pkg.Symbol>' --json       # --exclude-tests for production only;
+    kanonarion callers '<pkg.Symbol>' --transitive --depth 1 --json  # read .answer;
                                                    # --gomod ./go.mod to stay in this build
-    kanonarion callees '<pkg.Symbol>' --json
+    kanonarion callees '<pkg.Symbol>' --transitive --depth 1 --json
     kanonarion implementers '<pkg/path.Interface>' --json  # also accepts
                                                    # '<pkg/path.(Interface).Method>'
     kanonarion local .                             # ingest the working tree so the three
@@ -613,13 +613,12 @@ Interpretation rules. These are load-bearing.
    generations, and prints "no callgraph records" for a module with none this
    build serves. Neither is a real zero. Otherwise an empty result with exit 0
    over analysed data is a real zero. Report it as one.
-3. Read the answer line on callers, callees and implementers, not just the
-   list. RESOLVED-ABSENT is a measurement and you may report it as "nothing
-   calls this". UNRESOLVED is not an answer: the graph could not decide, and
-   the line names what stopped it. Relay that. Never turn it into a confident
-   negative. Results tagged [test] come from test files. Pass --exclude-tests
-   when the question is about production code, and say that is what you
-   measured.
+3. Read the answer on callers, callees and implementers, not just the list.
+   RESOLVED-ABSENT is a measurement and you may report it as "nothing calls
+   this". UNRESOLVED is not an answer: the graph could not decide, and it
+   names what stopped it. Relay that. Never turn it into a confident negative.
+   Results tagged [test] come from test files. Pass --exclude-tests when the
+   question is about production code, and say what you measured.
 4. license-compat exit code 2 means licence pairs outside the modelled data
    set. Report "needs human review". Never report "compatible".
 5. kanonarion reports facts and labelled inferences, not verdicts. Relay its

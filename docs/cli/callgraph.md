@@ -67,9 +67,11 @@ Measured on a 32-core, 61 GiB host: go1.26.5, 362 packages, 23,404 nodes and
 
 ### What the answers claim
 
-Every query in this family reports a **three-valued answer**, printed on a
-`answer:` line, because an empty answer has two very different causes and
-conflating them is the failure mode the whole design exists to prevent:
+Every query in this family reports a **three-valued answer**, printed on an
+`answer:` line and carried by `--transitive --json` as `answer` and
+`answer_reason` (the text after the dash), because an empty answer has two very
+different causes and conflating them is the failure mode the whole design
+exists to prevent:
 
 | `answer:` | Meaning |
 |---|---|
@@ -244,10 +246,9 @@ scope: test callers omitted (--exclude-tests was given)
 ```
 
 `--transitive --json` carries the same statement in its `scope` field, which is
-always present and empty when you did not narrow the query. The single-hop
-`callers`/`callees` `--json` output is a bare array of edges with nowhere to put
-it: pass `--transitive` (with `--depth 1` for the single hop) when a consumer
-needs the narrowing in machine-readable form.
+always present and empty when you did not narrow the query. Single-hop `--json`
+is a bare array of edges with nowhere to put it: pass `--transitive --depth 1`
+when a consumer needs the narrowing or the answer in machine-readable form.
 
 A **test entry point** — `TestX`, `BenchmarkX`, `FuzzX`, `ExampleX`, `TestMain`
 — never has a caller in the graph, because the `go test` harness invokes it
@@ -311,8 +312,7 @@ record written before this axis existed also prints nothing: it makes no claim,
 and the query will not invent one by guessing from import paths.
 
 `implementers --json` carries the same statement as `answer_foreign_modules`,
-present only when non-empty. Single-hop `callers`/`callees` `--json` is a bare
-array of edges with nowhere to put it, and has never carried the answer line.
+present only when non-empty. Single-hop `--json` has nowhere to put it.
 
 ## Commands
 

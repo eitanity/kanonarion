@@ -190,21 +190,25 @@ func foreignDrawOfNodes(ctx context.Context, ix *foreignModuleIndex, edges []por
 	return d, nil
 }
 
-// writeForeignTransitiveAnswer is writeForeignEdgeAnswer for a transitive walk,
-// whose answer is a node list.
-func writeForeignTransitiveAnswer(ctx context.Context, ix *foreignModuleIndex, stdout io.Writer, kind, symbolID string, edges []ports.CallEdgeRef, nodes []string, callerSide bool, extra string) error {
+// presentAnswer is the answer line of a non-empty edge or transitive answer of
+// n rows. It is shown only when something qualifies the list: a draw from a
+// foreign module, or the extra clause.
+func presentAnswer(kind, symbolID string, n int, d foreignDraw, extra string) callAnswer {
+	return callAnswer{
+		outcome: domain.AnswerResolvedPresent,
+		reason:  countOf(n, kind) + " of " + symbolID + d.clause(kind) + extra,
+		shown:   d.drawn() || extra != "",
+	}
+}
+
+// foreignTransitiveAnswer is presentAnswer for a transitive walk, whose answer
+// is a node list.
+func foreignTransitiveAnswer(ctx context.Context, ix *foreignModuleIndex, kind, symbolID string, edges []ports.CallEdgeRef, nodes []string, callerSide bool, extra string) (callAnswer, error) {
 	d, err := foreignDrawOfNodes(ctx, ix, edges, nodes, callerSide)
 	if err != nil {
-		return err
+		return callAnswer{}, err
 	}
-	if !d.drawn() && extra == "" {
-		return nil
-	}
-	if _, werr := fmt.Fprintf(stdout, "answer: RESOLVED-PRESENT — %s of %s%s%s\n",
-		countOf(len(nodes), kind), symbolID, d.clause(kind), extra); werr != nil {
-		return fmt.Errorf("writing answer: %w", werr)
-	}
-	return nil
+	return presentAnswer(kind, symbolID, len(nodes), d, extra), nil
 }
 
 // sortedForeignModules is the deterministic rendering order for a set of
@@ -246,12 +250,5 @@ func writeForeignEdgeAnswer(ctx context.Context, ix *foreignModuleIndex, stdout 
 	if err != nil {
 		return err
 	}
-	if !d.drawn() && extra == "" {
-		return nil
-	}
-	if _, werr := fmt.Fprintf(stdout, "answer: RESOLVED-PRESENT — %s of %s%s%s\n",
-		countOf(len(refs), kind), symbolID, d.clause(kind), extra); werr != nil {
-		return fmt.Errorf("writing answer: %w", werr)
-	}
-	return nil
+	return presentAnswer(kind, symbolID, len(refs), d, extra).write(stdout)
 }
