@@ -1,6 +1,7 @@
 package staticcha_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"log/slog"
 	"path/filepath"
@@ -77,7 +78,7 @@ func TestArtifactKind_AFailedAnalysisEstablishesNothing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewModuleCoordinate: %v", err)
 	}
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	rec, err := a.Analyse(context.Background(), filepath.Join(t.TempDir(), "not-a.zip"), coord, domain.AnalysisInputs{})
 	if err != nil {
 		t.Fatalf("Analyse returned an infrastructure error: %v", err)

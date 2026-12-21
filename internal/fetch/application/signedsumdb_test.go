@@ -1,6 +1,7 @@
 package application_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"crypto/rand"
 	"net/http/httptest"
@@ -34,7 +35,7 @@ func signedSumDB(t *testing.T, record string) *gosum.Client {
 		t.Setenv(k, "")
 	}
 	t.Setenv("GOSUMDB", vkey+" "+ts.URL)
-	c, err := gosum.New(t.TempDir())
+	c, err := gosum.New(goenv.New(), t.TempDir())
 	if err != nil {
 		t.Fatalf("gosum.New: %v", err)
 	}

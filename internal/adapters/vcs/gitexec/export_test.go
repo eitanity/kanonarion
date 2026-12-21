@@ -1,13 +1,16 @@
 package gitexec
 
-import "time"
+import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
+	"time"
+)
 
 // NewWithProtocols is a test-only constructor that widens the git transport
 // allowlist. Production code must use New (https only); tests use this to drive
 // the checkout/resolve paths over the file:// transport without loosening the
 // default https-only policy. It exists only in test builds.
 func NewWithProtocols(protocols string) *Client {
-	c := New()
+	c := New(goenv.New())
 	c.allowedProtocols = protocols
 	return c
 }

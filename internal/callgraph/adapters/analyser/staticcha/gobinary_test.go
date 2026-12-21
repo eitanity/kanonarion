@@ -1,6 +1,7 @@
 package staticcha
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"io"
 	"log/slog"
@@ -51,7 +52,7 @@ func TestAnalyseDir_UnstageableGoBinaryFailsInsteadOfRunningAnotherToolchain(t *
 	if err != nil {
 		t.Fatalf("coordinate: %v", err)
 	}
-	a := New("0.0.0-test", chosen, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	a := New(goenv.New(), "0.0.0-test", chosen, slog.New(slog.NewTextHandler(io.Discard, nil)))
 
 	rec, err := a.AnalyseDir(context.Background(), dir, coord)
 	if err != nil {

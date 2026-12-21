@@ -26,7 +26,7 @@ import (
 func TestBatchRefusesWhenTheNetworkIsForbidden(t *testing.T) {
 	t.Setenv("GOPROXY", "off")
 
-	got, err := golist.New(t.TempDir(), "").LatestBatch(context.Background(), []string{"example.com/mod"})
+	got, err := golist.New(goenv.New(), t.TempDir(), "").LatestBatch(context.Background(), []string{"example.com/mod"})
 	if !errors.Is(err, golist.ErrNoUpdateCheck) {
 		t.Fatalf("LatestBatch under GOPROXY=off: err = %v, want ErrNoUpdateCheck", err)
 	}
@@ -43,7 +43,7 @@ func TestBatchRefusesWhenTheNetworkIsForbidden(t *testing.T) {
 func TestOffFirstInAChainRefuses(t *testing.T) {
 	t.Setenv("GOPROXY", "off,https://proxy.golang.org")
 
-	if _, err := golist.New(t.TempDir(), "").LatestBatch(context.Background(),
+	if _, err := golist.New(goenv.New(), t.TempDir(), "").LatestBatch(context.Background(),
 		[]string{"example.com/mod"}); !errors.Is(err, golist.ErrNoUpdateCheck) {
 		t.Fatalf("err = %v, want ErrNoUpdateCheck", err)
 	}
@@ -55,7 +55,7 @@ func TestOffFirstInAChainRefuses(t *testing.T) {
 func TestGoproxyOverrideRefuses(t *testing.T) {
 	t.Setenv("GOPROXY", "https://proxy.golang.org")
 
-	if _, err := golist.New(t.TempDir(), "off").LatestBatch(context.Background(),
+	if _, err := golist.New(goenv.New(), t.TempDir(), "off").LatestBatch(context.Background(),
 		[]string{"example.com/mod"}); !errors.Is(err, golist.ErrNoUpdateCheck) {
 		t.Fatalf("err = %v, want ErrNoUpdateCheck", err)
 	}
@@ -66,7 +66,7 @@ func TestGoproxyOverrideRefuses(t *testing.T) {
 func TestEmptyRequestIsNotACall(t *testing.T) {
 	t.Setenv("GOPROXY", "off")
 
-	got, err := golist.New(t.TempDir(), "").LatestBatch(context.Background(), nil)
+	got, err := golist.New(goenv.New(), t.TempDir(), "").LatestBatch(context.Background(), nil)
 	if err != nil {
 		t.Fatalf("empty batch: %v", err)
 	}

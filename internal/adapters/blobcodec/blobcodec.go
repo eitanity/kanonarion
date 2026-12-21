@@ -16,28 +16,32 @@ import (
 var zstdMagic = [4]byte{0x28, 0xb5, 0x2f, 0xfd}
 
 var (
-	enc *zstd.Encoder
-	dec *zstd.Decoder
+	enc = newEncoder()
+	dec = newDecoder()
 )
 
-func init() {
-	var err error
-	// One worker, not the default one per core: each holds a ~103 MB
-	// best-compression window, and EncodeAll only ever uses the first. The
-	// default reservation exhausts a many-core host under -race.
-	enc, err = zstd.NewWriter(nil,
+// newEncoder uses one worker, not the default one per core: each holds a
+// ~103 MB best-compression window, and EncodeAll only ever uses the first. The
+// default reservation exhausts a many-core host under -race.
+func newEncoder() *zstd.Encoder {
+	e, err := zstd.NewWriter(nil,
 		zstd.WithEncoderLevel(zstd.SpeedBestCompression),
 		zstd.WithEncoderConcurrency(1),
 	)
 	if err != nil {
 		panic("blobcodec: init encoder: " + err.Error())
 	}
-	// The decoder keeps the default width: ~1 MB per worker, and reads are
-	// genuinely concurrent.
-	dec, err = zstd.NewReader(nil)
+	return e
+}
+
+// newDecoder keeps the default width: ~1 MB per worker, and reads are
+// genuinely concurrent.
+func newDecoder() *zstd.Decoder {
+	d, err := zstd.NewReader(nil)
 	if err != nil {
 		panic("blobcodec: init decoder: " + err.Error())
 	}
+	return d
 }
 
 // Encode compresses data with zstd. Safe for concurrent use.

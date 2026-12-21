@@ -94,7 +94,7 @@ func TestAnalyseDir_ChildProcessEnvironmentIsHermetic(t *testing.T) {
 	if err != nil {
 		t.Fatalf("coordinate: %v", err)
 	}
-	a := New("0.0.0-test", fakeGo, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	a := New(goenv.New(), "0.0.0-test", fakeGo, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if _, aerr := a.AnalyseDir(context.Background(), dir, coord); aerr != nil {
 		t.Fatalf("AnalyseDir: %v", aerr)
 	}
@@ -190,7 +190,7 @@ func TestAnalyseDir_WorkingTreeUnderAWorkspaceKeepsIt(t *testing.T) {
 	if err != nil {
 		t.Fatalf("coordinate: %v", err)
 	}
-	a := New("0.0.0-test", fakeGo, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	a := New(goenv.New(), "0.0.0-test", fakeGo, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if _, aerr := a.AnalyseDir(context.Background(), dir, coord); aerr != nil {
 		t.Fatalf("AnalyseDir: %v", aerr)
 	}

@@ -56,7 +56,7 @@ func TestResolveCommit_ControlSpawns(t *testing.T) {
 	t.Setenv("GOPROXY", "https://proxy.example.com")
 	logPath := recordingGit(t)
 
-	commit, err := gitlsremote.New().ResolveCommit(context.Background(), domain.VCSRepoURL, "go1.26.4")
+	commit, err := gitlsremote.New(goenv.New()).ResolveCommit(context.Background(), domain.VCSRepoURL, "go1.26.4")
 	if err != nil {
 		t.Fatalf("ResolveCommit with the network permitted: %v", err)
 	}
@@ -89,7 +89,7 @@ func TestResolveCommit_RefusedUnderAirGap(t *testing.T) {
 	t.Setenv("GOPROXY", "")
 	logPath := recordingGit(t)
 
-	_, err := gitlsremote.New().ResolveCommit(context.Background(), domain.VCSRepoURL, "go1.26.4")
+	_, err := gitlsremote.New(goenv.New()).ResolveCommit(context.Background(), domain.VCSRepoURL, "go1.26.4")
 	if err == nil {
 		t.Fatal("ResolveCommit succeeded under a declared air gap")
 	}

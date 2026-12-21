@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"code.eitanity.com/kanonarion/internal/walk/adapters/buildlist/gotoolchain"
 	"context"
 	"encoding/json"
 	"errors"
@@ -857,6 +858,22 @@ func resolveToolModule(toolPath string, reqVersions map[string]string) (modPath,
 	return best, bestVer
 }
 
+// invocationCaches are what one invocation reads the Go environment and the
+// toolchains through. resetInvocationState replaces them, so no two
+// invocations in one process share one.
+type invocationCaches struct {
+	env       *goenv.Env
+	distLists *gotoolchain.DistLists
+	prober    *cgchild.Prober
+}
+
+func newInvocationCaches() invocationCaches {
+	env := goenv.New()
+	return invocationCaches{env: env, distLists: gotoolchain.NewDistLists(), prober: cgchild.NewProber(env)}
+}
+
+var runCaches = newInvocationCaches()
+
 // resetInvocationState puts every process-wide variable one invocation writes
 // back to what a fresh invocation starts from. newRootCmd calls it, so it runs
 // before the command tree is built, and Run calls it again when the invocation
@@ -876,6 +893,7 @@ func resolveToolModule(toolPath string, reqVersions map[string]string) (modPath,
 // cliClock is deliberately absent: it is the test seam SetClockForTest pins
 // BEFORE the invocation runs, and resetting it here would unpin every golden.
 func resetInvocationState() {
+	runCaches = newInvocationCaches()
 	storeSetAside.reset()
 	storeNotSearched.reset()
 	storeDispatchNotice.reset()

@@ -33,14 +33,24 @@ func (e *UnknownTargetError) Error() string {
 	return fmt.Sprintf("tinygo does not know the target %q: run `tinygo targets` for the names it offers", e.Target)
 }
 
+// Probes memoises the frames the tinygo command defined. Each composition
+// builds one, so two share nothing.
+type Probes struct {
+	mu     sync.Mutex
+	frames map[string]goenv.TinyGo
+}
+
+// NewProbes returns a cache that holds no frame yet.
+func NewProbes() *Probes { return &Probes{frames: map[string]goenv.TinyGo{}} }
+
 // Probe returns the frame binary defines for target, merged from the Go
 // toolchain tc. binary may be empty for "tinygo" on PATH. A success is memoised
-// per resolved binary, target and toolchain for the process; a failure is not,
-// since it describes the moment.
+// per resolved binary, target and toolchain in p; a failure is not, since it
+// describes the moment.
 //
 // info's goroot is never read: it names a root TinyGo does not build with, so
 // GOROOT is taken from where `tinygo list` finds the runtime package.
-func Probe(ctx context.Context, binary, target string, tc goenv.OnDiskToolchain) (goenv.TinyGo, error) {
+func (p *Probes) Probe(ctx context.Context, binary, target string, tc goenv.OnDiskToolchain) (goenv.TinyGo, error) {
 	if binary == "" {
 		binary = "tinygo"
 	}
@@ -52,14 +62,14 @@ func Probe(ctx context.Context, binary, target string, tc goenv.OnDiskToolchain)
 		return goenv.TinyGo{}, errors.New("a TinyGo frame is resolved for a Go toolchain, and none was named")
 	}
 	key := strings.Join([]string{bin, target, tc.Name, tc.Root}, "\x00")
-	if f, ok := load(key); ok {
+	if f, ok := p.load(key); ok {
 		return f, nil
 	}
 	f, err := probe(ctx, bin, target, tc)
 	if err != nil {
 		return goenv.TinyGo{}, err
 	}
-	store(key, f)
+	p.store(key, f)
 	return f, nil
 }
 
@@ -203,20 +213,15 @@ func parseGOROOT(out []byte) (string, error) {
 	return filepath.Dir(src), nil
 }
 
-var (
-	probeMu sync.Mutex
-	probes  = map[string]goenv.TinyGo{}
-)
-
-func load(key string) (goenv.TinyGo, bool) {
-	probeMu.Lock()
-	defer probeMu.Unlock()
-	f, ok := probes[key]
+func (p *Probes) load(key string) (goenv.TinyGo, bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	f, ok := p.frames[key]
 	return f, ok
 }
 
-func store(key string, f goenv.TinyGo) {
-	probeMu.Lock()
-	defer probeMu.Unlock()
-	probes[key] = f
+func (p *Probes) store(key string, f goenv.TinyGo) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.frames[key] = f
 }

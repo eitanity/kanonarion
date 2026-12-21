@@ -1,6 +1,7 @@
 package osv_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"errors"
 	"io"
@@ -140,7 +141,7 @@ func (integrityFailingStore) GetDatabaseSnapshot(context.Context, domain.Databas
 }
 
 func TestSnapshotAdvisories_RefusesASnapshotFailingItsSeal(t *testing.T) {
-	db := osv.New(nil, &integrityFailingStore{}, testClock)
+	db := osv.New(goenv.New(), nil, &integrityFailingStore{}, testClock)
 	if _, err := db.SnapshotAdvisories(t.Context(), pinnedSnapshot(t)); !errors.Is(err, ports.ErrSnapshotIntegrity) {
 		t.Fatalf("err = %v, want the integrity refusal", err)
 	}

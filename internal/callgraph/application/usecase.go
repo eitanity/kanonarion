@@ -173,6 +173,7 @@ type ExtractCallGraphUseCase struct {
 	toolchain     ports.ToolchainNamer
 	toolchainOnce sync.Once
 	toolchainName gotoolchain.Version
+	isPrivate     func(path string) bool
 }
 
 // Config holds all construction parameters for ExtractCallGraphUseCase.
@@ -191,6 +192,9 @@ type Config struct {
 	// Toolchain names the Go this run analyses under. Optional: a nil namer
 	// leaves a disagreeing ledger to be re-measured, as it was before.
 	Toolchain ports.ToolchainNamer
+	// IsPrivate names the module paths GOPRIVATE/GONOPROXY makes private, for
+	// the remedy a missing fetch record names. Nil: none is.
+	IsPrivate func(path string) bool
 }
 
 // NewExtractCallGraphUseCase constructs an ExtractCallGraphUseCase from a Config.
@@ -209,6 +213,7 @@ func NewExtractCallGraphUseCase(cfg Config) *ExtractCallGraphUseCase {
 		exclusions:      domain2.NormaliseExclusions(cfg.Exclusions),
 		logger:          cfg.Logger,
 		toolchain:       cfg.Toolchain,
+		isPrivate:       cfg.IsPrivate,
 	}
 }
 
@@ -376,7 +381,7 @@ func (uc *ExtractCallGraphUseCase) resolveZipPath(ctx context.Context, req Extra
 		return "", nil, fmt.Errorf("deriving zip address for %s: %w", req.Coordinate, err)
 	}
 	if !hasZip {
-		return "", nil, fmt.Errorf("%w: %s carries no module zip: %s", ports.ErrModuleNotFetched, req.Coordinate, domain.NotFetchedRemedy(req.Coordinate))
+		return "", nil, fmt.Errorf("%w: %s carries no module zip: %s", ports.ErrModuleNotFetched, req.Coordinate, domain.NotFetchedRemedy(req.Coordinate, uc.isPrivate))
 	}
 	zipPath, cleanup, err := blobZipPath(ctx, uc.blobs, zipIdentity)
 	if err != nil {
@@ -685,7 +690,7 @@ func (uc *ExtractCallGraphUseCase) requireFetchRecord(
 		return domain.FactRecord{}, fmt.Errorf("checking fetch record: %w", err)
 	}
 	if !ok {
-		return domain.FactRecord{}, fmt.Errorf("%w: %s: %s", ports.ErrModuleNotFetched, coord, domain.NotFetchedRemedy(coord))
+		return domain.FactRecord{}, fmt.Errorf("%w: %s: %s", ports.ErrModuleNotFetched, coord, domain.NotFetchedRemedy(coord, uc.isPrivate))
 	}
 	return r.FactRecord, nil
 }

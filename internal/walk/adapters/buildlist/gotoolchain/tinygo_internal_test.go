@@ -228,7 +228,7 @@ func TestResolve_AListingThatFailsFailsTheBuildList(t *testing.T) {
 	m.goStub(t, "#!/bin/sh\n"+
 		`case "$*" in *-deps*) echo 'package machine is not in std' >&2; exit 1 ;; list*) echo '{"Path":"example.com/frame","Main":true}' ;; env*) printf 'go1.27.2\nlinux\narm\n' ;; esac`+"\n")
 
-	_, err = New(notTheFramesGo(t), nil).WithTinyGo(frame).Resolve(context.Background(), dir)
+	_, err = New(notTheFramesGo(t), NewDistLists(), nil).WithTinyGo(frame).Resolve(context.Background(), dir)
 
 	if err == nil {
 		t.Fatal("Resolve succeeded although the package listing failed")
@@ -256,7 +256,7 @@ func TestResolve_GoRootThatCannotBeAskedFailsTheBuildList(t *testing.T) {
 			m.goStub(t, "#!/bin/sh\n"+
 				`case "$*" in *-deps*) ;; list*) echo '{"Path":"example.com/frame","Main":true}' ;; `+envBranch+
 				` env*) printf 'go1.27.2\nlinux\narm\n' ;; esac`+"\n")
-			if _, err := New(notTheFramesGo(t), nil).WithTinyGo(frame).Resolve(context.Background(), dir); err == nil ||
+			if _, err := New(notTheFramesGo(t), NewDistLists(), nil).WithTinyGo(frame).Resolve(context.Background(), dir); err == nil ||
 				!strings.Contains(err.Error(), "GOROOT") {
 				t.Errorf("err = %v, want the GOROOT probe named", err)
 			}

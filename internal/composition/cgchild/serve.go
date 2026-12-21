@@ -186,7 +186,8 @@ func run(ctx context.Context, a Args, refused *refusals, stderr io.Writer) (retE
 	}
 
 	clk, stopwatch := clock.System{}, clock.Monotonic{}
-	fetchUC, err := composition.NewDriverFetch(st, root, cfg, clk, stopwatch, logger)
+	env := goenv.New()
+	fetchUC, err := composition.NewDriverFetch(env, st, root, cfg, clk, stopwatch, logger)
 	if err != nil {
 		return fmt.Errorf("initialising store: %w", err)
 	}
@@ -194,16 +195,17 @@ func run(ctx context.Context, a Args, refused *refusals, stderr io.Writer) (retE
 	cganalyser.SetSourceDirsProbe(GoSourceDirsProbe)
 	// The module cache an isolated load reads is built from the bytes the store
 	// holds, fetching what it is missing, as in the binary.
-	analyser := cganalyser.New("0.1.0", "", logger).WithProgress(narration).
+	analyser := cganalyser.New(env, "0.1.0", "", logger).WithProgress(narration).
 		WithModuleCache(cgmodulecache.New(st.Facts, st.Blobs, logger).WithFetcher(vulnfetch.NewFetchModuleAdapter(fetchUC)))
 	module := cgapp.NewExtractCallGraphUseCase(cgapp.Config{
 		Facts: st.Facts, Blobs: st.Blobs, Store: st.CallGraphs,
 		Analyser: analyser, Clock: clk, Logger: logger, Stopwatch: stopwatch,
 		Exclusions: cfg.Callgraph.Exclude, Toolchain: ToolchainNamer,
+		IsPrivate: env.PrivateModulePath,
 	}).WithAudit(st.Audit)
 	stdlib := cgapp.NewExtractStdlibCallGraphUseCase(cgapp.StdlibConfig{
 		Store: st.CallGraphs, Analyser: analyser,
-		Toolchains: NewToolchainLocator(""),
+		Toolchains: NewToolchainLocator(env, ""),
 		Custody:    StdlibCustodyProjection{Reader: st.Stdlib},
 		Clock:      clk, Stopwatch: stopwatch, Logger: logger,
 	}).WithAudit(st.Audit)
@@ -211,7 +213,7 @@ func run(ctx context.Context, a Args, refused *refusals, stderr io.Writer) (retE
 	var target goenv.Target
 	var tinyGo goenv.TinyGo
 	out, err := Extract(ctx, Deps{
-		Walks: st.Walks, Module: module.Execute, Stdlib: stdlib.Execute, Stderr: stderr,
+		Walks: st.Walks, Module: module.Execute, Stdlib: stdlib.Execute, Prober: NewProber(env), Stderr: stderr,
 		Frame: Frame{
 			Current: func() cgdomain.BuildFrame { return cganalyser.DeclaredFrame(target, tinyGo) },
 			Declare: func(t goenv.Target, tg goenv.TinyGo) {

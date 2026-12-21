@@ -1,6 +1,7 @@
 package golist_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"os/exec"
 	"strings"
@@ -24,7 +25,7 @@ import (
 func TestAnalyseImports_UsesAToolchainAlreadyOnThisHost(t *testing.T) {
 	h := localtest.NewHost(t, true)
 
-	mods, err := golist.New(h.GoBinary).AnalyseImports(context.Background(), h.Tree)
+	mods, err := golist.New(goenv.New(), h.GoBinary).AnalyseImports(context.Background(), h.Tree)
 
 	if err != nil {
 		t.Fatalf("AnalyseImports: %v", err)
@@ -42,7 +43,7 @@ func TestAnalyseImports_UsesAToolchainAlreadyOnThisHost(t *testing.T) {
 func TestBuildModules_UsesAToolchainAlreadyOnThisHost(t *testing.T) {
 	h := localtest.NewHost(t, true)
 
-	if _, err := golist.New(h.GoBinary).BuildModules(context.Background(), h.Tree); err != nil {
+	if _, err := golist.New(goenv.New(), h.GoBinary).BuildModules(context.Background(), h.Tree); err != nil {
 		t.Fatalf("BuildModules: %v", err)
 	}
 	h.AssertEscalated(t)
@@ -54,7 +55,7 @@ func TestBuildModules_UsesAToolchainAlreadyOnThisHost(t *testing.T) {
 func TestAnalyseImports_NamesKanonarionAsThePinnerWhenNoToolchainIsOnDisk(t *testing.T) {
 	h := localtest.NewHost(t, false)
 
-	_, err := golist.New(h.GoBinary).AnalyseImports(context.Background(), h.Tree)
+	_, err := golist.New(goenv.New(), h.GoBinary).AnalyseImports(context.Background(), h.Tree)
 
 	if err == nil {
 		t.Fatal("AnalyseImports succeeded with no toolchain on this host that could serve the tree")
@@ -78,7 +79,7 @@ func TestAnalyseImports_LeavesTheInstalledToolchainAloneWhenItSatisfiesTheTree(t
 	h := localtest.NewHost(t, true)
 	h.NeverRefuse(t)
 
-	if _, err := golist.New(h.GoBinary).AnalyseImports(context.Background(), h.Tree); err != nil {
+	if _, err := golist.New(goenv.New(), h.GoBinary).AnalyseImports(context.Background(), h.Tree); err != nil {
 		t.Fatalf("AnalyseImports: %v", err)
 	}
 	h.AssertNeverEscalated(t)

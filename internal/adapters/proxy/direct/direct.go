@@ -121,8 +121,8 @@ type Proxy struct {
 // opened rather than after a request has already gone out. A caller that wires
 // the adapter into a container it may never fetch through takes Refusing
 // instead, so reading a warm store offline still works.
-func New(baseURL string, insecure bool) (*Proxy, error) {
-	baseURL, err := resolveProxyValue(baseURL)
+func New(env *goenv.Env, baseURL string, insecure bool) (*Proxy, error) {
+	baseURL, err := resolveProxyValue(env, baseURL)
 	if err != nil {
 		return nil, err
 	}
@@ -143,8 +143,8 @@ func New(baseURL string, insecure bool) (*Proxy, error) {
 
 // resolveProxy reads $GOPROXY under Go's own grammar and reports the proxy
 // base URL to use, or the refusal that value demands.
-func resolveProxy() (string, error) {
-	return resolveProxyValue("")
+func resolveProxy(env *goenv.Env) (string, error) {
+	return resolveProxyValue(env, "")
 }
 
 // resolveProxyValue resolves an explicit GOPROXY-shaped value, falling back to
@@ -159,9 +159,9 @@ func resolveProxy() (string, error) {
 // unless the first entry failed, which this adapter does not survive anyway.
 // An `off` reached as the first entry terminates the chain, exactly as it does
 // in the go command: nothing after it is tried, and nothing is fetched.
-func resolveProxyValue(value string) (string, error) {
+func resolveProxyValue(env *goenv.Env, value string) (string, error) {
 	if strings.TrimSpace(value) == "" {
-		value = goenv.Proxy()
+		value = env.Proxy()
 	}
 	switch entry := goenv.FirstProxyEntry(value); entry {
 	case "":
@@ -615,7 +615,7 @@ func (b *deadlineBody) Close() error {
 type ProxyTest struct{}
 
 func (ProxyTest) ResolveProxy() (string, error) {
-	return resolveProxy()
+	return resolveProxy(goenv.New())
 }
 
 func NewProxyForTest() ProxyTest {

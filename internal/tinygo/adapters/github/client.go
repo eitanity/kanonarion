@@ -44,15 +44,16 @@ const (
 type Client struct {
 	http    *http.Client
 	baseURL string
+	env     *goenv.Env
 }
 
 // New returns a client for the public GitHub API.
-func New() *Client { return NewWithBaseURL(domain.RepositoryReleasesAPI) }
+func New(env *goenv.Env) *Client { return NewWithBaseURL(env, domain.RepositoryReleasesAPI) }
 
 // NewWithBaseURL reads the release listing from baseURL+tag; tests point it at
 // a local server.
-func NewWithBaseURL(baseURL string) *Client {
-	return &Client{http: &http.Client{Timeout: defaultTimeout}, baseURL: baseURL}
+func NewWithBaseURL(env *goenv.Env, baseURL string) *Client {
+	return &Client{http: &http.Client{Timeout: defaultTimeout}, baseURL: baseURL, env: env}
 }
 
 // Assets lists the assets of the release tagged tag.
@@ -117,7 +118,7 @@ func (c *Client) Read(ctx context.Context, url, name string) (ports.Archive, err
 }
 
 func (c *Client) get(ctx context.Context, url, accept string) (*http.Response, error) {
-	if goenv.NetworkForbidden() {
+	if c.env.NetworkForbidden() {
 		return nil, fmt.Errorf("%w: %s not fetched", ErrNetworkForbidden, url)
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)

@@ -9,7 +9,6 @@ import (
 	"runtime"
 
 	"code.eitanity.com/kanonarion/internal/adapters/childproc"
-	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"code.eitanity.com/kanonarion/internal/coordinate"
 	"code.eitanity.com/kanonarion/internal/gotoolchain"
 	"code.eitanity.com/kanonarion/internal/vuln/domain"
@@ -63,7 +62,7 @@ func (s *Scanner) ScanTargetModule(ctx context.Context, req ports.TargetScanRequ
 	// The environment above pins the toolchain so no scan child can download one,
 	// which also refuses a toolchain already unpacked on this host. One decision
 	// covers every child of this scan; see runGovulncheck.
-	toolchains := goenv.NewToolchainsFor(s.tinygo)
+	toolchains := s.env.NewToolchainsFor(s.tinygo)
 	defer func() {
 		if cerr := toolchains.Close(); cerr != nil {
 			s.logger.Warn("vuln-scan: failed to remove the staged toolchain directory", "error", cerr)
@@ -145,7 +144,7 @@ func (s *Scanner) ScanTargetModule(ctx context.Context, req ports.TargetScanRequ
 			return domain.ProjectScanResult{}, serr
 		}
 		s.logger.Debug("vuln-scan: target-rooted govulncheck exited with error", "error", waitErr, "stderr", stderrStr)
-		f := classifyScanFailure(waitErr, stderrStr, tool)
+		f := classifyScanFailure(s.env, waitErr, stderrStr, tool)
 		return domain.ProjectScanResult{
 			Status:            f.status,
 			UnscanReason:      f.unscanReason,

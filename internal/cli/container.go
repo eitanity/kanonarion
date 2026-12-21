@@ -14,7 +14,6 @@ import (
 
 	mcblobstore "code.eitanity.com/kanonarion/internal/adapters/blobstore/modcache"
 	"code.eitanity.com/kanonarion/internal/adapters/clock"
-	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"code.eitanity.com/kanonarion/internal/adapters/meminfo"
 	fetchproxy "code.eitanity.com/kanonarion/internal/adapters/proxy/direct"
 	mcproxy "code.eitanity.com/kanonarion/internal/adapters/proxy/modcache"
@@ -242,7 +241,7 @@ type Container struct {
 // used to be made on the acquisition mode alone, so an air-gapped run without
 // --from-modcache still reached go.dev/dl.
 func offlineStdlibAnchor(modcacheMode bool) bool {
-	return modcacheMode || goenv.NetworkForbidden()
+	return modcacheMode || runCaches.env.NetworkForbidden()
 }
 
 // releaseStore closes a store handle once a command is done with it. Every
@@ -332,7 +331,7 @@ func NewContainerFrom(st *storage.Storage, storeRoot, goproxy, goBinary string, 
 	clk := cliClock
 	stopwatch := clock.Monotonic{}
 	signer := storageSigner(st)
-	vcs := fetchvcs.New()
+	vcs := fetchvcs.New(runCaches.env)
 
 	blobs, sumdb, proxyAdapter, err := selectFetchAdapters(cfg.Storage.SumDBCacheDir(storeRoot), goproxy, goBinary, st.Blobs, closeStore, logger)
 	if err != nil {
@@ -397,7 +396,7 @@ func NewContainerFrom(st *storage.Storage, storeRoot, goproxy, goBinary string, 
 	}
 	localFetcher := walklocalfs.New(blobs, factStore, clk)
 	resolver := walkapp.NewGraphResolver(parser, fetcher, blobs, clk, "", logger).
-		WithBuildListResolver(walkbuildlist.New(goBinary, logger).WithTarget(declaredTarget).WithTinyGo(declaredTinyGo))
+		WithBuildListResolver(walkbuildlist.New(goBinary, runCaches.distLists, logger).WithTarget(declaredTarget).WithTinyGo(declaredTinyGo))
 	// The stdlib chain of custody has two anchors. On the network path it uses
 	// go.dev/dl's published checksum plus a googlesource commit. In --from-modcache
 	// mode the run is fully offline, so it anchors instead to the local toolchain
@@ -416,12 +415,12 @@ func NewContainerFrom(st *storage.Storage, storeRoot, goproxy, goBinary string, 
 			composition.NewOfflineStdlibAcquirer(st.Stdlib, goBinary, clk, auditSink, logger), skipVCSVerify)
 	} else {
 		resolver = resolver.WithStdlibAcquirer(
-			composition.NewStdlibAcquirer(st.Stdlib, blobs, clk, auditSink, logger), skipVCSVerify)
+			composition.NewStdlibAcquirer(runCaches.env, st.Stdlib, blobs, clk, auditSink, logger), skipVCSVerify)
 	}
 	// TinyGo custody's release leg follows the stdlib's offline rule: serve a
 	// held measurement and reach nothing when the run or environment is offline.
 	resolver = resolver.WithTinyGoReleaseAcquirer(
-		composition.NewTinyGoReleaseAcquirer(st.TinyGoReleases, clk, logger, offlineStdlibAnchor(modcacheMode)))
+		composition.NewTinyGoReleaseAcquirer(runCaches.env, st.TinyGoReleases, clk, logger, offlineStdlibAnchor(modcacheMode)))
 	walker := walkapp.NewWalker(resolver, fetcher, localFetcher, clk, stopwatch, 0, logger)
 
 	executeWalkUC := walkapp.NewExecuteWalkUseCase(walker, walkStore, "", "", logger).WithAudit(auditSink)
@@ -432,10 +431,12 @@ func NewContainerFrom(st *storage.Storage, storeRoot, goproxy, goBinary string, 
 	licExtractUC := licapp.NewExtractLicenseUseCase(licapp.Config{
 		Facts: factStore, Blobs: blobs, Licenses: licStore,
 		Detector: licdet.New(), Clock: clk, Stopwatch: stopwatch, Logger: logger,
+		IsPrivate: runCaches.env.PrivateModulePath,
 	}).WithAudit(auditSink)
 	ifaceExtractUC := ifaceapp.NewExtractInterfaceUseCase(ifaceapp.Config{
 		Facts: factStore, Blobs: blobs, Store: ifaceStore,
 		Extractor: ifaceext.New("0.1.0", clk), Clock: clk, Stopwatch: stopwatch, Logger: logger,
+		IsPrivate: runCaches.env.PrivateModulePath,
 	}).WithAudit(auditSink)
 	cganalyser.SetToolchainProbe(cgchild.GoToolchainVersionProbe)
 	// Where the analysis's own toolchain keeps the standard library, the module
@@ -448,7 +449,7 @@ func NewContainerFrom(st *storage.Storage, storeRoot, goproxy, goBinary string, 
 	// child's to. This process is one or the other, never both: as a child it
 	// writes the lines its parent's stall detector reads, and as a parent it
 	// forwards what its children wrote.
-	cgAnalyser := cganalyser.New("0.1.0", goBinary, logger).WithProgress(callgraphNarration).
+	cgAnalyser := cganalyser.New(runCaches.env, "0.1.0", goBinary, logger).WithProgress(callgraphNarration).
 		WithIgnoredFiles(reportIgnoredPackages)
 	// A module analysed in isolation is its own main module, and the load runs
 	// with the network off, so every go.mod minimal version selection reads and
@@ -463,6 +464,7 @@ func NewContainerFrom(st *storage.Storage, storeRoot, goproxy, goBinary string, 
 		Stopwatch:  stopwatch,
 		Exclusions: cfg.Callgraph.Exclude,
 		Toolchain:  cgchild.ToolchainNamer,
+		IsPrivate:  runCaches.env.PrivateModulePath,
 	}).WithAudit(auditSink)
 	cgLocalExtractUC := cgapp.NewExtractLocalCallGraphUseCase(cgapp.LocalConfig{
 		Store: cgStore, Analyser: cgAnalyser, Clock: clk, Stopwatch: stopwatch, Logger: logger,
@@ -472,7 +474,7 @@ func NewContainerFrom(st *storage.Storage, storeRoot, goproxy, goBinary string, 
 	stdlibCustody := st.Stdlib
 	cgStdlibExtractUC := cgapp.NewExtractStdlibCallGraphUseCase(cgapp.StdlibConfig{
 		Store: cgStore, Analyser: cgAnalyser,
-		Toolchains: cgchild.NewToolchainLocator(goBinary),
+		Toolchains: cgchild.NewToolchainLocator(runCaches.env, goBinary),
 		Custody:    cgchild.StdlibCustodyProjection{Reader: stdlibCustody},
 		Clock:      clk, Stopwatch: stopwatch, Logger: logger,
 	}).WithAudit(auditSink)
@@ -480,6 +482,7 @@ func NewContainerFrom(st *storage.Storage, storeRoot, goproxy, goBinary string, 
 		Facts: factStore, Blobs: blobs, Examples: exStore,
 		Parser: exgoast.New(),
 		Clock:  clk, Stopwatch: stopwatch, Logger: logger,
+		IsPrivate: runCaches.env.PrivateModulePath,
 	}).WithAudit(auditSink)
 
 	kanonarionBinary, err := os.Executable()
@@ -546,7 +549,7 @@ func NewContainerFrom(st *storage.Storage, storeRoot, goproxy, goBinary string, 
 	checkCompatUC := licapp.NewCheckCompatibilityUseCase(licStore, walkStore)
 	generateNoticeUC := licapp.NewGenerateNoticeUseCase(
 		licStore, factStore, blobs,
-		licapp.PipelineVersion,
+		licapp.PipelineVersion, runCaches.env.PrivateModulePath,
 	)
 
 	// ---- iface query / diff use cases ----
@@ -560,8 +563,8 @@ func NewContainerFrom(st *storage.Storage, storeRoot, goproxy, goBinary string, 
 	queryExamplesUC := exapp.NewQueryExamplesUseCase(exStore)
 
 	// ---- vuln use cases ----
-	scanner := govulncheck.New("v1", vulnStore).WithLogger(logger).WithTarget(declaredTarget).WithTinyGo(declaredTinyGo)
-	database := osvdb.New(nil, vulnStore, clk).WithLogger(logger).WithBase(cfg.VulnDB.Mirror())
+	scanner := govulncheck.New(runCaches.env, "v1", vulnStore).WithLogger(logger).WithTarget(declaredTarget).WithTinyGo(declaredTinyGo)
+	database := osvdb.New(runCaches.env, nil, vulnStore, clk).WithLogger(logger).WithBase(cfg.VulnDB.Mirror())
 	reach := reachability.New()
 	cgLoader := reachability.NewCallGraphStoreLoader(cgStore, cgapp.PipelineVersion)
 	// One annotator for the whole container, so the module scanner, the walk scan
@@ -721,6 +724,7 @@ func NewContainerFrom(st *storage.Storage, storeRoot, goproxy, goBinary string, 
 		Facts: factStore, Blobs: blobs, Native: nativeStore,
 		Source: nativegosource.New(), Audit: auditSink,
 		Clock: clk, Stopwatch: stopwatch, Logger: logger,
+		IsPrivate: runCaches.env.PrivateModulePath,
 	})
 	queryNativeUC := nativeapp.NewQueryNativeUseCase(nativeStore)
 
@@ -869,13 +873,13 @@ func selectFetchAdapters(sumdbDir, goproxy, goBinary string, localBlobs fetchpor
 		// a policy answer (GOSUMDB=off, GOPRIVATE, no hash line) returns on the first
 		// attempt. In --from-modcache mode the go.sum adapter above reads a local
 		// file with no network to flake, so it is left undecorated.
-		client, serr := fetchsumdb.New(sumdbDir)
+		client, serr := fetchsumdb.New(runCaches.env, sumdbDir)
 		if serr != nil {
 			_ = closeStore() //nolint:errcheck // the refusal is the error returned
 			return nil, nil, nil, fmt.Errorf("creating checksum-database client: %w", serr)
 		}
 		sumdb = sumdbretry.New(client, logger)
-		dp, perr := fetchproxy.New(goproxy, false)
+		dp, perr := fetchproxy.New(runCaches.env, goproxy, false)
 		switch {
 		case fetchproxy.IsRefusal(perr):
 			// The environment declares no module fetching (GOPROXY=off), or a
@@ -908,10 +912,10 @@ func selectFetchAdapters(sumdbDir, goproxy, goBinary string, localBlobs fetchpor
 // cache, where the go command fetches it as the user, so no proxy ever sees its
 // path. goSum is the project's; without a pattern the proxy is unchanged.
 func withPrivateRoute(proxyAdapter fetchports.ModuleProxy, goBinary, goSum string, logger *slog.Logger) fetchports.ModuleProxy {
-	if !goenv.HasNoProxyPatterns() {
+	if !runCaches.env.HasNoProxyPatterns() {
 		return proxyAdapter
 	}
-	return privateproxy.New(proxyAdapter, goenv.NoProxy, func(ctx context.Context) (fetchports.ModuleProxy, error) {
+	return privateproxy.New(proxyAdapter, runCaches.env.NoProxy, func(ctx context.Context) (fetchports.ModuleProxy, error) {
 		dir, err := goEnvGOMODCACHE(ctx)
 		if err != nil {
 			return nil, err
@@ -937,7 +941,7 @@ func withPrivateModules(fetchUC *fetchapp.FetchModuleUseCase, closeStore func() 
 // privateFetchUseCase anchors private modules on goSum, or refuses them when
 // goSum is empty. Without a private pattern fetchUC is unchanged.
 func privateFetchUseCase(fetchUC *fetchapp.FetchModuleUseCase, goSum string, logger *slog.Logger) (*fetchapp.FetchModuleUseCase, error) {
-	if !goenv.HasNoProxyPatterns() {
+	if !runCaches.env.HasNoProxyPatterns() {
 		return fetchUC, nil
 	}
 	var anchor fetchports.SumDBClient
@@ -948,7 +952,7 @@ func privateFetchUseCase(fetchUC *fetchapp.FetchModuleUseCase, goSum string, log
 		}
 		anchor = gsClient
 	}
-	return fetchUC.WithPrivateModules(goenv.NoProxy, anchor), nil
+	return fetchUC.WithPrivateModules(runCaches.env.NoProxy, anchor), nil
 }
 
 // withProjectGoSumAnchor layers the walk root's go.sum on the network path as
@@ -1133,6 +1137,7 @@ func (c *Container) callGraphChildDeps(stderr io.Writer) cgchild.Deps {
 	return cgchild.Deps{
 		Walks: c.QueryWalks, Module: c.ExtractCallGraph.Execute, Stdlib: c.ExtractStdlibCallGraph.Execute,
 		Frame:  cgchild.Frame{Current: invocationFrame, Declare: declare},
+		Prober: runCaches.prober,
 		Stderr: stderr,
 	}
 }

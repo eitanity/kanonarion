@@ -45,20 +45,22 @@ const (
 type Client struct {
 	http        *http.Client
 	manifestURL string
+	env         *goenv.Env
 }
 
 // New returns a Client with a bounded HTTP timeout.
-func New() *Client {
-	return NewWithManifestURL(domain.ReleaseManifestURL)
+func New(env *goenv.Env) *Client {
+	return NewWithManifestURL(env, domain.ReleaseManifestURL)
 }
 
 // NewWithManifestURL returns a Client that reads the release manifest from a
 // caller-supplied URL. It exists so tests can point the client at a local
 // server; production code uses New.
-func NewWithManifestURL(manifestURL string) *Client {
+func NewWithManifestURL(env *goenv.Env, manifestURL string) *Client {
 	return &Client{
 		http:        &http.Client{Timeout: defaultTimeout},
 		manifestURL: manifestURL,
+		env:         env,
 	}
 }
 
@@ -88,7 +90,7 @@ func (c *Client) Download(ctx context.Context, url string) ([]byte, error) {
 // non-2xx status so a proxy error page is never mistaken for a manifest or a
 // tarball.
 func (c *Client) get(ctx context.Context, url string, maxBytes int64) ([]byte, error) {
-	if goenv.NetworkForbidden() {
+	if c.env.NetworkForbidden() {
 		return nil, fmt.Errorf("%w: %s not fetched", ErrNetworkForbidden, url)
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)

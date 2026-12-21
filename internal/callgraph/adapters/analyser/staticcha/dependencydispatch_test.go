@@ -1,6 +1,7 @@
 package staticcha_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"log/slog"
 	"slices"
@@ -102,7 +103,7 @@ func analyseDispatchModule(t *testing.T) map[string]domain.CallNode {
 
 func analyseDispatchFiles(t *testing.T, coord coordinate.ModuleCoordinate, files map[string]string) map[string]domain.CallNode {
 	t.Helper()
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipPath := writeZipToTemp(t, makeZip(t, coord, files))
 	rec, err := a.Analyse(context.Background(), zipPath, coord, domain.AnalysisInputs{})
 	if err != nil {

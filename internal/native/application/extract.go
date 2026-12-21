@@ -25,6 +25,9 @@ type Config struct {
 	Clock     fetchports.Clock
 	Stopwatch fetchports.Stopwatch
 	Logger    *slog.Logger
+	// IsPrivate names the module paths GOPRIVATE/GONOPROXY makes private, for
+	// the remedy a missing fetch record names. Nil: none is.
+	IsPrivate func(path string) bool
 }
 
 // ExtractNativeUseCase measures one module artefact for the native components
@@ -38,6 +41,7 @@ type ExtractNativeUseCase struct {
 	clock     fetchports.Clock
 	stopwatch fetchports.Stopwatch
 	logger    *slog.Logger
+	isPrivate func(path string) bool
 }
 
 // NewExtractNativeUseCase constructs the use case.
@@ -51,6 +55,7 @@ func NewExtractNativeUseCase(cfg Config) *ExtractNativeUseCase {
 		clock:     cfg.Clock,
 		stopwatch: cfg.Stopwatch,
 		logger:    cfg.Logger,
+		isPrivate: cfg.IsPrivate,
 	}
 }
 
@@ -89,7 +94,7 @@ func (uc *ExtractNativeUseCase) Execute(ctx context.Context, req ExtractRequest)
 		return ExtractResult{}, fmt.Errorf("checking fetch record: %w", err)
 	}
 	if !found {
-		return ExtractResult{}, fmt.Errorf("%w: %s: %s", ports.ErrModuleNotFetched, req.Coordinate, fetchdomain.NotFetchedRemedy(req.Coordinate))
+		return ExtractResult{}, fmt.Errorf("%w: %s: %s", ports.ErrModuleNotFetched, req.Coordinate, fetchdomain.NotFetchedRemedy(req.Coordinate, uc.isPrivate))
 	}
 	factRecord := composed.FactRecord
 
@@ -120,7 +125,7 @@ func (uc *ExtractNativeUseCase) Execute(ctx context.Context, req ExtractRequest)
 		return ExtractResult{}, fmt.Errorf("deriving zip address for %s: %w", req.Coordinate, err)
 	}
 	if !hasZip {
-		return ExtractResult{}, fmt.Errorf("%w: %s carries no module zip: %s", ports.ErrModuleNotFetched, req.Coordinate, fetchdomain.NotFetchedRemedy(req.Coordinate))
+		return ExtractResult{}, fmt.Errorf("%w: %s carries no module zip: %s", ports.ErrModuleNotFetched, req.Coordinate, fetchdomain.NotFetchedRemedy(req.Coordinate, uc.isPrivate))
 	}
 	zipData, err := uc.readBlob(ctx, zipIdentity)
 	if err != nil {

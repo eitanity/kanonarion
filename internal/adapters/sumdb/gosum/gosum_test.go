@@ -1,6 +1,7 @@
 package gosum
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -19,7 +20,7 @@ import (
 // mustNew is New for an environment the test expects to parse.
 func mustNew(t *testing.T, cacheDir string) *Client {
 	t.Helper()
-	c, err := New(cacheDir)
+	c, err := New(goenv.New(), cacheDir)
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -69,7 +70,7 @@ type gosumdbCase struct {
 
 func (tt gosumdbCase) check(t *testing.T) {
 	t.Helper()
-	c, err := New(t.TempDir())
+	c, err := New(goenv.New(), t.TempDir())
 	if tt.refusal != "" {
 		tt.checkRefusal(t, c, err)
 		return
@@ -77,7 +78,7 @@ func (tt gosumdbCase) check(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
-	if cerr := CheckConfig(); cerr != nil {
+	if cerr := CheckConfig(goenv.New()); cerr != nil {
 		t.Errorf("CheckConfig = %v, want nil", cerr)
 	}
 	if tt.disabled != "" {
@@ -98,7 +99,7 @@ func (tt gosumdbCase) checkRefusal(t *testing.T, c *Client, err error) {
 		!strings.Contains(err.Error(), fmt.Sprintf("%q", tt.value)) {
 		t.Fatalf("New = %v, %v; want a refusal naming GOSUMDB, %q and %q", c, err, tt.value, tt.refusal)
 	}
-	if cerr := CheckConfig(); cerr == nil || cerr.Error() != err.Error() {
+	if cerr := CheckConfig(goenv.New()); cerr == nil || cerr.Error() != err.Error() {
 		t.Errorf("CheckConfig = %v, want %v", cerr, err)
 	}
 }
@@ -154,8 +155,8 @@ func TestMatchesNoSum(t *testing.T) {
 			t.Setenv("GOPRIVATE", tt.private)
 			t.Setenv("GONOSUMCHECK", tt.nosum)
 			t.Setenv("GONOSUMDB", "")
-			if got := matchesNoSum(tt.modulePath); got != tt.want {
-				t.Errorf("matchesNoSum(%q) = %v, want %v", tt.modulePath, got, tt.want)
+			if got := matchesNoSum(goenv.New(), tt.modulePath); got != tt.want {
+				t.Errorf("matchesNoSum(goenv.New(), %q) = %v, want %v", tt.modulePath, got, tt.want)
 			}
 		})
 	}
@@ -289,7 +290,7 @@ func TestLookup(t *testing.T) {
 		t.Error("Lookup should not be available when disabled")
 	}
 
-	client = &Client{}
+	client = &Client{env: goenv.New()}
 	t.Setenv("GONOSUMCHECK", "private.com")
 	res = client.Lookup(context.Background(), coordinatetest.MustNew("private.com/foo", "v1.0.0"))
 	if res.Available {
@@ -301,7 +302,7 @@ func TestLookup(t *testing.T) {
 func TestResolveCacheDir_NoEnv(t *testing.T) {
 	t.Setenv("GOMODCACHE", "")
 	t.Setenv("GOPATH", "")
-	dir := resolveCacheDir("server")
+	dir := resolveCacheDir(goenv.New(), "server")
 	// Fall back to UserCacheDir so Merkle tiles persist across invocations
 	// even when GOMODCACHE/GOPATH are unset. On platforms where UserCacheDir
 	// succeeds the path must live under kanonarion/sumdb; if it fails we
@@ -324,14 +325,14 @@ func TestLookupDisabled(t *testing.T) {
 
 func TestResolveCacheDir(t *testing.T) {
 	t.Setenv("GOMODCACHE", "/tmp/modcache")
-	dir := resolveCacheDir("server")
+	dir := resolveCacheDir(goenv.New(), "server")
 	if !strings.HasPrefix(dir, "/tmp/modcache") {
 		t.Errorf("expected dir to start with /tmp/modcache, got %s", dir)
 	}
 
 	t.Setenv("GOMODCACHE", "")
 	t.Setenv("GOPATH", "/tmp/gopath")
-	dir = resolveCacheDir("server")
+	dir = resolveCacheDir(goenv.New(), "server")
 	if !strings.HasPrefix(dir, "/tmp/gopath") {
 		t.Errorf("expected dir to start with /tmp/gopath, got %s", dir)
 	}

@@ -1,6 +1,7 @@
 package retrying
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"errors"
 	"io"
@@ -24,7 +25,7 @@ func resolverFor(t *testing.T, h http.Handler) ports.LatestResolver {
 	t.Helper()
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
-	proxy, err := directproxy.New(srv.URL, true)
+	proxy, err := directproxy.New(goenv.New(), srv.URL, true)
 	if err != nil {
 		t.Fatalf("building proxy client: %v", err)
 	}

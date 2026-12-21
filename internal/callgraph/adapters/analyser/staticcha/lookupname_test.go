@@ -1,6 +1,7 @@
 package staticcha_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"log/slog"
 	"testing"
@@ -50,7 +51,7 @@ func SameTwice() { v := reflect.ValueOf(D{}); v.MethodByName("Run"); v.MethodByN
 func TestAnalyse_RecordsTheConstantNameOfAMethodByNameLookup(t *testing.T) {
 	t.Parallel()
 
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipPath := writeZipToTemp(t, makeZip(t, lookupCoord, lookupModuleFiles))
 	rec, err := a.Analyse(context.Background(), zipPath, lookupCoord, domain.AnalysisInputs{})
 	if err != nil {
@@ -117,7 +118,7 @@ func analyseTemplateFiles(t *testing.T, name, src string, extra map[string]strin
 	for f, content := range extra {
 		files[f] = content
 	}
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	rec, err := a.Analyse(context.Background(), writeZipToTemp(t, makeZip(t, coord, files)), coord, domain.AnalysisInputs{})
 	if err != nil {
 		t.Fatalf("Analyse: %v", err)

@@ -375,7 +375,7 @@ func runLatest(ctx context.Context, args []string, f latestFlags, stdout, stderr
 	// fetching, a route this adapter has not got, and serving a recorded answer
 	// there would answer a request that was never refused on network grounds. It
 	// keeps refusing, with the message that names the mode.
-	proxy, perr := proxyadapter.New(f.goproxy, false)
+	proxy, perr := proxyadapter.New(runCaches.env, f.goproxy, false)
 	offline := perr != nil && errors.Is(perr, proxyadapter.ErrProxyOff) && !f.fresh
 	if perr != nil && errors.Is(perr, proxyadapter.ErrProxyOff) && f.fresh {
 		// --fresh IS the flag that withdraws the offline answer, so the remedy

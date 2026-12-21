@@ -27,9 +27,10 @@ import (
 // Adding a value here is cheap; the guard is what makes "grepped for a
 // production producer" a property of the build rather than a step someone
 // remembers.
-var producerGuarded = map[string]bool{}
+var producerGuarded = newProducerGuarded()
 
-func init() {
+func newProducerGuarded() map[string]bool {
+	guarded := map[string]bool{}
 	// The completeness ladder, taken from the domain that publishes it so a level
 	// added there is guarded without an edit here. The zero value is excluded: it
 	// is what a record carries when nothing was recorded, so it is produced by
@@ -48,17 +49,17 @@ func init() {
 		if !ok {
 			// A level was added to the ladder without being named here. Register an
 			// impossible key so the test fails loudly rather than skipping it.
-			producerGuarded[modulePath+"/internal/callgraph/domain.<unnamed level "+string(l)+">"] = true
+			guarded[modulePath+"/internal/callgraph/domain.<unnamed level "+string(l)+">"] = true
 			continue
 		}
-		producerGuarded[modulePath+"/internal/callgraph/domain."+name] = true
+		guarded[modulePath+"/internal/callgraph/domain."+name] = true
 	}
 
 	// The analysis source: which kind of thing the analysed bytes came from. Both
 	// values are set explicitly by a producer and neither is inferred from the
 	// coordinate, which is the whole point of the field.
 	for _, name := range []string{"AnalysisSourceModuleZip", "AnalysisSourceWorktree"} {
-		producerGuarded[modulePath+"/internal/callgraph/domain."+name] = true
+		guarded[modulePath+"/internal/callgraph/domain."+name] = true
 	}
 
 	// The route root classification. Every kind must be reachable from a real
@@ -69,7 +70,7 @@ func init() {
 	for _, name := range []string{
 		"RootIngress", "RootExportedAPI", "RootInternal", "RootTest", "RootUnrooted",
 	} {
-		producerGuarded[modulePath+"/internal/vuln/domain."+name] = true
+		guarded[modulePath+"/internal/vuln/domain."+name] = true
 	}
 
 	// The soundness ladder a negative reachability answer is reported on. It is
@@ -81,15 +82,16 @@ func init() {
 	for _, name := range []string{
 		"SoundnessConfirmed", "SoundnessInferred", "SoundnessUnconfirmed", "SoundnessUnsearchable",
 	} {
-		producerGuarded[modulePath+"/internal/vuln/domain."+name] = true
+		guarded[modulePath+"/internal/vuln/domain."+name] = true
 	}
 
 	// The standard library's acquisition route. Same reasoning: it is stated by
 	// the acquirer that took it, not derived from the verification status that
 	// happens to correlate with it today.
 	for _, name := range []string{"RouteGoDev", "RouteLocalToolchain"} {
-		producerGuarded[modulePath+"/internal/stdlib/domain."+name] = true
+		guarded[modulePath+"/internal/stdlib/domain."+name] = true
 	}
+	return guarded
 }
 
 // TestGuardedEnumValuesHaveAProductionProducer fails when a guarded constant is

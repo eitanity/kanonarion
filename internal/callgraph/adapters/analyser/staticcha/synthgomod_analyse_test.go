@@ -1,6 +1,7 @@
 package staticcha_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"log/slog"
 	"strings"
@@ -56,7 +57,7 @@ func requireGraph(t *testing.T, rec domain.CallGraphRecord) {
 // recognised as the target, and the record is an empty graph.
 func TestAnalyse_PreModulesZipAnalysesToAGraph(t *testing.T) {
 	coord := mustTestCoord(t, "example.com/premod", "v0.0.0-20180430131211-7c2a214ada46")
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 
 	rec, err := a.Analyse(context.Background(), writeZipToTemp(t, makeZip(t, coord, preModulesFiles)), coord, domain.AnalysisInputs{})
 	if err != nil {
@@ -100,7 +101,7 @@ func TestAnalyse_PreModulesZipAnalysesToAGraph(t *testing.T) {
 // does not exist — a silent non-join, worse than the failure it replaces.
 func TestAnalyse_PreModulesIncompatibleKeepsPublishedPath(t *testing.T) {
 	coord := mustTestCoord(t, "example.com/premod", "v2.22.0+incompatible")
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 
 	rec, err := a.Analyse(context.Background(), writeZipToTemp(t, makeZip(t, coord, preModulesFiles)), coord, domain.AnalysisInputs{})
 	if err != nil {
@@ -125,7 +126,7 @@ func TestAnalyse_PreModulesIncompatibleKeepsPublishedPath(t *testing.T) {
 // publishes a go.mod and still fails is failing for its own reasons, and
 // synthesis must not overwrite the published file and turn that into a graph.
 func TestAnalyse_ZipShippingGoModIsNotSynthesised(t *testing.T) {
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 
 	t.Run("a module that loads keeps its own file", func(t *testing.T) {
 		rec, err := a.Analyse(context.Background(), writeZipToTemp(t, makeZip(t, testCoord, testModuleFiles)), testCoord, domain.AnalysisInputs{})
@@ -176,7 +177,7 @@ func TestAnalyse_PreModulesNeedingDependenciesIsLeftUnchanged(t *testing.T) {
 		"premod.go": "package premod\n\nimport \"github.com/example/dep\"\n\n// F uses a dependency.\nfunc F() { dep.G() }\n",
 	}
 
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	rec, err := a.Analyse(context.Background(), writeZipToTemp(t, makeZip(t, coord, files)), coord, domain.AnalysisInputs{})
 	if err != nil {
 		t.Fatalf("Analyse returned error: %v", err)
@@ -205,7 +206,7 @@ func TestAnalyse_PreModulesWithVendorTreeDisablesVendorMode(t *testing.T) {
 	files["vendor/modules.txt"] = "# example.com/dep v1.0.0\n## explicit\nexample.com/dep\n"
 	files["vendor/example.com/dep/dep.go"] = "package dep\n\n// Vendored is a vendored leaf.\nfunc Vendored() {}\n"
 
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	rec, err := a.Analyse(context.Background(), writeZipToTemp(t, makeZip(t, coord, files)), coord, domain.AnalysisInputs{})
 	if err != nil {
 		t.Fatalf("Analyse returned error: %v", err)

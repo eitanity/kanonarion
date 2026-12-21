@@ -51,11 +51,13 @@ type Analyser struct {
 	tinygo goenv.TinyGo
 	// ignoredFiles receives a working tree's ignored Go files; nil drops them.
 	ignoredFiles func(root string, pkgs []IgnoredPackage)
+	// env resolves the Go environment a toolchain escalation searches.
+	env *goenv.Env
 }
 
 // New constructs an Analyser.
-func New(pipelineVersion string, goBinary string, logger *slog.Logger) *Analyser {
-	return &Analyser{pipelineVersion: pipelineVersion, goBinary: goBinary, logger: logger}
+func New(env *goenv.Env, pipelineVersion string, goBinary string, logger *slog.Logger) *Analyser {
+	return &Analyser{pipelineVersion: pipelineVersion, goBinary: goBinary, logger: logger, env: env}
 }
 
 // WithModuleCache gives the analyser a materialiser for the module cache each
@@ -476,7 +478,7 @@ func (a *Analyser) analyseDir(
 	mode analysisMode,
 	goModCache string,
 ) (domain.CallGraphRecord, error) {
-	toolchains := goenv.NewToolchainsFor(a.tinygo)
+	toolchains := a.env.NewToolchainsFor(a.tinygo)
 	defer func() {
 		if cerr := toolchains.Close(); cerr != nil {
 			a.logger.WarnContext(ctx, "callgraph_toolchain_cleanup_failed", slog.String("error", cerr.Error()))

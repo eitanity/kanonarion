@@ -1,6 +1,7 @@
 package composition
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"fmt"
 	"io"
 	"log/slog"
@@ -35,9 +36,15 @@ type StalenessResolverConfig struct {
 // (nil: every lookup live and unwritten). A GONOPROXY/GOPRIVATE path is never
 // asked of the upstream, as in `latest`.
 func NewStalenessResolver(ledger staleports.Ledger, cfg StalenessResolverConfig) (*driver.StalenessResolver, error) {
+	return newStalenessResolver(goenv.New(), ledger, cfg)
+}
+
+// newStalenessResolver is NewStalenessResolver reading the Go environment
+// through env.
+func newStalenessResolver(env *goenv.Env, ledger staleports.Ledger, cfg StalenessResolverConfig) (*driver.StalenessResolver, error) {
 	upstream := cfg.Upstream
 	if upstream == nil {
-		proxy, err := proxyadapter.New("", false)
+		proxy, err := proxyadapter.New(env, "", false)
 		if err != nil {
 			return nil, fmt.Errorf("building the staleness resolver's module proxy: %w", err)
 		}
@@ -51,13 +58,13 @@ func NewStalenessResolver(ledger staleports.Ledger, cfg StalenessResolverConfig)
 	if ttl == 0 {
 		ttl = configdomain.DefaultStalenessTTL
 	}
-	return driver.NewStalenessResolver(StalenessResolverOver(upstream, ledger, clk, ttl, false)), nil
+	return driver.NewStalenessResolver(StalenessResolverOver(env, upstream, ledger, clk, ttl, false)), nil
 }
 
 // StalenessResolverOver is the per-path resolver every staleness answer comes
 // from, the CLI's included: the private-path rule is wired here so no caller
 // can build one without it.
-func StalenessResolverOver(upstream staleports.LatestResolver, ledger staleports.Ledger, clk staleports.Clock, ttl time.Duration, fresh bool) *staleapp.Resolver {
+func StalenessResolverOver(env *goenv.Env, upstream staleports.LatestResolver, ledger staleports.Ledger, clk staleports.Clock, ttl time.Duration, fresh bool) *staleapp.Resolver {
 	return staleapp.NewResolver(upstream, ledger, clk, ttl, fresh).
-		WithPrivate(privateModulePath, stalegolist.NewPrivate("", ""))
+		WithPrivate(env.PrivateModulePath, stalegolist.NewPrivate(env, "", ""))
 }

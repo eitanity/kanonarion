@@ -3,6 +3,7 @@
 package builder
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"errors"
 	"os"
@@ -48,7 +49,7 @@ func TestProbe_BuildStoppedByTheCancellation(t *testing.T) {
 		cancel()
 	}()
 
-	res, err := New(bin).Probe(ctx, t.TempDir())
+	res, err := New(goenv.New(), bin).Probe(ctx, t.TempDir())
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("err = %v (binaries %+v), want the cancellation", err, res.Binaries)
 	}
@@ -66,7 +67,7 @@ func TestProbe_BuildStoppedByTheCancellation(t *testing.T) {
 
 	// The control: a build that genuinely fails is recorded against its binary.
 	failing, _ := stubGo(t, "echo 'compile error' >&2; exit 1")
-	res, err = New(failing).Probe(t.Context(), t.TempDir())
+	res, err = New(goenv.New(), failing).Probe(t.Context(), t.TempDir())
 	if err == nil || errors.Is(err, context.Canceled) {
 		t.Fatalf("err = %v, want the build failure", err)
 	}

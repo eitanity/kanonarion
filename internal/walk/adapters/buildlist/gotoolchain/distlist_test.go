@@ -27,7 +27,7 @@ func requireToolchain(t *testing.T) {
 func TestSupportedTargets_ComesFromTheToolchainInHand(t *testing.T) {
 	requireToolchain(t)
 
-	got, err := gotoolchain.New("", nil).SupportedTargets(context.Background())
+	got, err := gotoolchain.New("", gotoolchain.NewDistLists(), nil).SupportedTargets(context.Background())
 	if err != nil {
 		t.Fatalf("SupportedTargets: %v", err)
 	}
@@ -63,7 +63,7 @@ func TestSupportedTargets_ComesFromTheToolchainInHand(t *testing.T) {
 // half of the pair, so the refusal has to happen here to be readable.
 func TestSupports_RefusesAPairTheToolchainDoesNotBuild(t *testing.T) {
 	requireToolchain(t)
-	r := gotoolchain.New("", nil)
+	r := gotoolchain.New("", gotoolchain.NewDistLists(), nil)
 	unlisted, err := goenv.ParseTarget("windows/riscv64")
 	if err != nil {
 		t.Fatalf("ParseTarget: %v", err)
@@ -85,7 +85,7 @@ func TestSupports_RefusesAPairTheToolchainDoesNotBuild(t *testing.T) {
 // property rather than as a timing: the default path must not reach the
 // toolchain at all. A go binary that does not exist would fail if it did.
 func TestSupports_UndeclaredAsksNothing(t *testing.T) {
-	r := gotoolchain.New(filepath.Join(t.TempDir(), "no-such-go"), nil)
+	r := gotoolchain.New(filepath.Join(t.TempDir(), "no-such-go"), gotoolchain.NewDistLists(), nil)
 
 	ok, offered, err := r.Supports(context.Background(), goenv.Target{})
 	if err != nil {
@@ -109,7 +109,7 @@ func TestBuildEnvironment_RecordsTheDeclaredTargetNotTheInheritedOne(t *testing.
 	t.Setenv("GOOS", "windows")
 	t.Setenv("GOARCH", "arm64")
 
-	_, goos, goarch := gotoolchain.New("", nil).BuildEnvironment(context.Background(), dir)
+	_, goos, goarch := gotoolchain.New("", gotoolchain.NewDistLists(), nil).BuildEnvironment(context.Background(), dir)
 	if goos != goenv.Host().GOOS() || goarch != goenv.Host().GOARCH() {
 		t.Errorf("with no target declared the probe recorded %s/%s; the inherited export chose the platform, "+
 			"and the record cannot say so", goos, goarch)
@@ -119,7 +119,7 @@ func TestBuildEnvironment_RecordsTheDeclaredTargetNotTheInheritedOne(t *testing.
 	if err != nil {
 		t.Fatalf("ParseTarget: %v", err)
 	}
-	_, goos, goarch = gotoolchain.New("", nil).WithTarget(declared).BuildEnvironment(context.Background(), dir)
+	_, goos, goarch = gotoolchain.New("", gotoolchain.NewDistLists(), nil).WithTarget(declared).BuildEnvironment(context.Background(), dir)
 	if goos != "wasip1" || goarch != "wasm" {
 		t.Errorf("the declared target reached the probe as %s/%s, want wasip1/wasm", goos, goarch)
 	}
@@ -155,7 +155,7 @@ func TestSupportedTargets_AToolchainThatCannotAnswerIsNotAnEmptyAnswer(t *testin
 		{name: "not a pair", stdout: "linux-amd64\n", code: 0, says: "not a GOOS/GOARCH pair"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := gotoolchain.New(fakeGo(t, tc.stdout, tc.code), nil).SupportedTargets(context.Background())
+			_, err := gotoolchain.New(fakeGo(t, tc.stdout, tc.code), gotoolchain.NewDistLists(), nil).SupportedTargets(context.Background())
 			if err == nil {
 				t.Fatal("a toolchain that could not answer was read as an answer")
 			}
@@ -168,8 +168,9 @@ func TestSupportedTargets_AToolchainThatCannotAnswerIsNotAnEmptyAnswer(t *testin
 
 // TestSupportedTargets_IsAskedOncePerToolchain is the friction half of the
 // validation: one operation validating several targets must not pay a
-// subprocess each time. The stand-in records every invocation, so a second call
-// that reached it would show up.
+// subprocess each time, even through a second resolver built on the same cache.
+// A second cache shares nothing, so it asks again. The stand-in records every
+// invocation, so a call that reached it would show up.
 func TestSupportedTargets_IsAskedOncePerToolchain(t *testing.T) {
 	dir := t.TempDir()
 	bin, log := filepath.Join(dir, "go"), filepath.Join(dir, "calls")
@@ -177,20 +178,29 @@ func TestSupportedTargets_IsAskedOncePerToolchain(t *testing.T) {
 	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil { // #nosec G306 -- a test stand-in that must be executable
 		t.Fatalf("writing the stand-in go: %v", err)
 	}
-	r := gotoolchain.New(bin, nil)
-
+	lists := gotoolchain.NewDistLists()
+	calls := func() int {
+		t.Helper()
+		data, err := os.ReadFile(log) // #nosec G304 -- written by this test into its own t.TempDir()
+		if err != nil {
+			t.Fatalf("reading the call log: %v", err)
+		}
+		return strings.Count(string(data), "call")
+	}
 	for range 3 {
-		if _, err := r.SupportedTargets(context.Background()); err != nil {
+		if _, err := gotoolchain.New(bin, lists, nil).SupportedTargets(context.Background()); err != nil {
 			t.Fatalf("SupportedTargets: %v", err)
 		}
 	}
-
-	calls, err := os.ReadFile(log) // #nosec G304 -- written by this test into its own t.TempDir()
-	if err != nil {
-		t.Fatalf("reading the call log: %v", err)
-	}
-	if got := strings.Count(string(calls), "call"); got != 1 {
+	if got := calls(); got != 1 {
 		t.Errorf("the toolchain was asked %d times; the list is memoised per toolchain", got)
+	}
+
+	if _, err := gotoolchain.New(bin, gotoolchain.NewDistLists(), nil).SupportedTargets(context.Background()); err != nil {
+		t.Fatalf("SupportedTargets: %v", err)
+	}
+	if got := calls(); got != 2 {
+		t.Errorf("the toolchain was asked %d times in all; a second cache holds none of the first's lists", got)
 	}
 }
 
@@ -203,7 +213,7 @@ func TestSupports_ReportsAProbeItCouldNotRun(t *testing.T) {
 		t.Fatalf("ParseTarget: %v", err)
 	}
 
-	ok, offered, err := gotoolchain.New(filepath.Join(t.TempDir(), "no-such-go"), nil).
+	ok, offered, err := gotoolchain.New(filepath.Join(t.TempDir(), "no-such-go"), gotoolchain.NewDistLists(), nil).
 		Supports(context.Background(), declared)
 
 	if err == nil {
@@ -231,7 +241,7 @@ func TestResolve_UnderATinyGoFrame(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	bl, err := gotoolchain.New(filepath.Join(t.TempDir(), "not-the-frames-go"), nil).WithTarget(pair).WithTinyGo(frame).Resolve(context.Background(), filepath.Dir(bin))
+	bl, err := gotoolchain.New(filepath.Join(t.TempDir(), "not-the-frames-go"), gotoolchain.NewDistLists(), nil).WithTarget(pair).WithTinyGo(frame).Resolve(context.Background(), filepath.Dir(bin))
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}

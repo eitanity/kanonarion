@@ -1,6 +1,7 @@
 package govulncheck
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"strings"
 	"testing"
 
@@ -36,7 +37,7 @@ const symbolPairFixture = `
 // TestParseResultsByModule_InitOnlyTraceIsNotARoute parses the pair on the
 // project-rooted path and asserts the two coordinates are told apart.
 func TestParseResultsByModule_InitOnlyTraceIsNotARoute(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	byModule, err := s.parseResultsByModule(t.Context(), strings.NewReader(symbolPairFixture), domain.ScanModeSource)
 	if err != nil {
@@ -128,7 +129,7 @@ func assertSymbolLevelRoute(t *testing.T, byModule map[coordinate.ModuleCoordina
 // same stream is parsed once per scanned module, since an isolated scan keeps only
 // the findings attributed to the module it scanned.
 func TestParseResults_InitOnlyTraceIsNotARoute(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	pkgFindings, err := s.parseResults(t.Context(), strings.NewReader(symbolPairFixture), "example.com/jwt", domain.ScanModeSource)
 	if err != nil {
@@ -203,7 +204,7 @@ const mixedTraceFixture = `
 // TestParseResultsByModule_InitCallerIntoASymbolIsStillARoute proves the gate is
 // not over-broad.
 func TestParseResultsByModule_InitCallerIntoASymbolIsStillARoute(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	byModule, err := s.parseResultsByModule(t.Context(), strings.NewReader(mixedTraceFixture), domain.ScanModeSource)
 	if err != nil {

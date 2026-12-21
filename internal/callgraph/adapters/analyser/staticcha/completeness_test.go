@@ -1,6 +1,7 @@
 package staticcha_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"log/slog"
 	"os"
@@ -116,7 +117,7 @@ func TestAnalyse_NamesTheModuleZipSource(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewModuleCoordinate: %v", err)
 	}
-	a := staticcha.New("0.3.0", "", testLogger())
+	a := staticcha.New(goenv.New(), "0.3.0", "", testLogger())
 	// A path that is not a zip: the extraction fails, and the failure record is
 	// still an answer about a module zip.
 	rec, err := a.Analyse(context.Background(), filepath.Join(t.TempDir(), "not-a.zip"), coord, domain.AnalysisInputs{})
@@ -138,7 +139,7 @@ func analyseDir(t *testing.T, dir, modulePath string) domain.CallGraphRecord {
 	if err != nil {
 		t.Fatalf("NewLocalCoordinate: %v", err)
 	}
-	a := staticcha.New("0.3.0", "", testLogger())
+	a := staticcha.New(goenv.New(), "0.3.0", "", testLogger())
 	rec, err := a.AnalyseDir(context.Background(), dir, coord)
 	if err != nil {
 		t.Fatalf("AnalyseDir: %v", err)

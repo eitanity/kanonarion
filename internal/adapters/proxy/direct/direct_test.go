@@ -3,6 +3,7 @@ package direct_test
 import (
 	"archive/zip"
 	"bytes"
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"encoding/json"
 	"errors"
@@ -110,7 +111,7 @@ func TestProxy_Info(t *testing.T) {
 		})
 	defer srv.Close()
 
-	p, err := proxyadapter.New(srv.URL, true) // insecure: httptest uses http://
+	p, err := proxyadapter.New(goenv.New(), srv.URL, true) // insecure: httptest uses http://
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -137,7 +138,7 @@ func TestProxy_Download(t *testing.T) {
 	srv := setupFakeProxy(t, modPath, version, goModContent, nil)
 	defer srv.Close()
 
-	p, err := proxyadapter.New(srv.URL, true)
+	p, err := proxyadapter.New(goenv.New(), srv.URL, true)
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -188,7 +189,7 @@ func TestProxy_DownloadGoMod_FetchesOnlyGoMod(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	p, err := proxyadapter.New(srv.URL, true)
+	p, err := proxyadapter.New(goenv.New(), srv.URL, true)
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -226,7 +227,7 @@ func TestProxy_InsecureRefused(t *testing.T) {
 	// direct.New returns error if URL is http and insecure=false.
 	// We need to bypass New's check to test get's check if possible,
 	// or just be happy that New also checks it.
-	_, err := proxyadapter.New("http://example.com", false)
+	_, err := proxyadapter.New(goenv.New(), "http://example.com", false)
 	if !errors.Is(err, proxyadapter.ErrPlainHTTP) || strings.Contains(err.Error(), "--") {
 		t.Errorf("expected error from New for plain HTTP, got: %v", err)
 	}
@@ -238,7 +239,7 @@ func TestProxy_NotFound(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	p, err := proxyadapter.New(srv.URL, true)
+	p, err := proxyadapter.New(goenv.New(), srv.URL, true)
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -255,7 +256,7 @@ func TestProxy_ErrorResponse(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	p, err := proxyadapter.New(srv.URL, true)
+	p, err := proxyadapter.New(goenv.New(), srv.URL, true)
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -325,7 +326,7 @@ func TestProxy_DownloadLimit(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	p, err := proxyadapter.New(srv.URL, true)
+	p, err := proxyadapter.New(goenv.New(), srv.URL, true)
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

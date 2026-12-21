@@ -2,6 +2,7 @@ package staticcha_test
 
 import (
 	"bytes"
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"io"
 	"log/slog"
@@ -13,7 +14,7 @@ import (
 )
 
 func BenchmarkAnalyse_Basic(b *testing.B) {
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipData := makeZip(b, testCoord, testModuleFiles)
 	ctx := context.Background()
 

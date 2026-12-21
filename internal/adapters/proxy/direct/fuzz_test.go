@@ -3,6 +3,7 @@ package direct
 import (
 	"archive/zip"
 	"bytes"
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"io"
 	"net/http"
@@ -79,7 +80,7 @@ func FuzzProxyResponses(f *testing.F) {
 	}
 
 	f.Fuzz(func(t *testing.T, body []byte) {
-		p, err := New("https://proxy.example.com", false)
+		p, err := New(goenv.New(), "https://proxy.example.com", false)
 		if err != nil {
 			t.Fatalf("New: %v", err)
 		}

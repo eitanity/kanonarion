@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"code.eitanity.com/kanonarion/internal/callgraph/adapters/analyser/staticcha/tinylower"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -106,7 +107,7 @@ func incompleteGraphRemedy(ctx context.Context, coord coordinate.ModuleCoordinat
 	if pkgs, ok := tinyGoPackagesIn(ctx, detail); ok {
 		return gotoolchain.TinyGoPackageRemedy(pkgs, cgdomain.TinyGoReanalysisInstruction(coord, dir, ""))
 	}
-	return cgdomain.IncompleteGraphRemedy(coord, cause, detail, dir, frame)
+	return cgdomain.IncompleteGraphRemedy(coord, cause, detail, dir, frame, tinylower.Versions())
 }
 
 // withTinyGoRemedy appends the TinyGo remedy to a go list refusal whose missing

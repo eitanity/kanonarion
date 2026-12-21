@@ -301,7 +301,7 @@ func resolveCoordForInspect(ctx context.Context, arg, _, goproxy string, stderr 
 		return coordinate.ModuleCoordinate{}, perr
 	}
 	if version == "latest" {
-		proxy, proxyErr := proxyadapter.New(goproxy, false)
+		proxy, proxyErr := proxyadapter.New(runCaches.env, goproxy, false)
 		if proxyErr != nil {
 			return coordinate.ModuleCoordinate{}, proxyAdapterError(proxyErr)
 		}

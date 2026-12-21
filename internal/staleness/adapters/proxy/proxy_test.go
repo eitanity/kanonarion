@@ -1,6 +1,7 @@
 package proxy_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"encoding/json"
 	"errors"
@@ -18,7 +19,7 @@ func bridgeFor(t *testing.T, handler http.HandlerFunc) *staleproxy.Bridge {
 	t.Helper()
 	srv := httptest.NewServer(handler)
 	t.Cleanup(srv.Close)
-	p, err := directproxy.New(srv.URL, true)
+	p, err := directproxy.New(goenv.New(), srv.URL, true)
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

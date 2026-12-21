@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"code.eitanity.com/kanonarion/internal/composition/cgchild"
 	"context"
 	"fmt"
 	"io"
@@ -92,7 +91,7 @@ func toFrameJSON(f cgdomain.BuildFrame) *frameJSON {
 
 // adoptBuildEnv sets the invocation's declaration from a walk's frame.
 func adoptBuildEnv(ctx context.Context, env walkdomain.BuildEnv) error {
-	return asExitError(cgchild.AdoptBuildEnv(ctx, env, declare))
+	return asExitError(runCaches.prober.AdoptBuildEnv(ctx, env, declare))
 }
 
 // frameReanalysis is the re-analysis line for coord under this invocation's

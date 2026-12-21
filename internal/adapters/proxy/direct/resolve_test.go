@@ -1,6 +1,7 @@
 package direct_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"errors"
 	"net/http"
@@ -19,7 +20,7 @@ func TestProxy_HTTPError(t *testing.T) {
 	defer srv.Close()
 
 	// insecure=true because httptest uses http://
-	p, err := proxyadapter.New(srv.URL, true)
+	p, err := proxyadapter.New(goenv.New(), srv.URL, true)
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -34,7 +35,7 @@ func TestProxy_HTTPError(t *testing.T) {
 }
 
 func TestNew_PlainHTTP_Rejected(t *testing.T) {
-	_, err := proxyadapter.New("http://proxy.example.com", false)
+	_, err := proxyadapter.New(goenv.New(), "http://proxy.example.com", false)
 	if err == nil {
 		t.Error("expected error for plain HTTP without insecure flag")
 	}
@@ -45,7 +46,7 @@ func TestNew_GOPROXY(t *testing.T) {
 	defer srv.Close()
 
 	t.Setenv("GOPROXY", srv.URL)
-	p, err := proxyadapter.New("", true) // insecure: GOPROXY points to http://
+	p, err := proxyadapter.New(goenv.New(), "", true) // insecure: GOPROXY points to http://
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -60,7 +61,7 @@ func TestNew_GOPROXY(t *testing.T) {
 // the default proxy, which is the one place the operator did not point it.
 func TestNew_GOPROXY_DirectRefuses(t *testing.T) {
 	t.Setenv("GOPROXY", "direct")
-	p, err := proxyadapter.New("", false)
+	p, err := proxyadapter.New(goenv.New(), "", false)
 	if !errors.Is(err, proxyadapter.ErrProxyDirectUnsupported) {
 		t.Fatalf("New: want ErrProxyDirectUnsupported, got %v", err)
 	}
@@ -79,7 +80,7 @@ func TestNew_GOPROXY_DirectRefuses(t *testing.T) {
 // adapter knows which command is running and renders the remedy there.
 func TestNew_GOPROXY_OffRefuses(t *testing.T) {
 	t.Setenv("GOPROXY", "off")
-	p, err := proxyadapter.New("", false)
+	p, err := proxyadapter.New(goenv.New(), "", false)
 	if !errors.Is(err, proxyadapter.ErrProxyOff) {
 		t.Fatalf("New: want ErrProxyOff, got %v", err)
 	}
@@ -101,10 +102,10 @@ func TestNew_GOPROXY_OffRefuses(t *testing.T) {
 // hole from the other side.
 func TestNew_GOPROXYFlagValue_OffRefuses(t *testing.T) {
 	t.Setenv("GOPROXY", "https://proxy.example.com")
-	if _, err := proxyadapter.New("off", false); !errors.Is(err, proxyadapter.ErrProxyOff) {
+	if _, err := proxyadapter.New(goenv.New(), "off", false); !errors.Is(err, proxyadapter.ErrProxyOff) {
 		t.Fatalf("New(\"off\"): want ErrProxyOff, got %v", err)
 	}
-	if _, err := proxyadapter.New("direct", false); !errors.Is(err, proxyadapter.ErrProxyDirectUnsupported) {
+	if _, err := proxyadapter.New(goenv.New(), "direct", false); !errors.Is(err, proxyadapter.ErrProxyDirectUnsupported) {
 		t.Fatalf("New(\"direct\"): want ErrProxyDirectUnsupported, got %v", err)
 	}
 }

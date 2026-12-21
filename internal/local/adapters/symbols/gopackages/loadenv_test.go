@@ -44,7 +44,7 @@ func TestAnalyseSymbolsDoesNotRunAPackagesDriver(t *testing.T) {
 		}
 	}
 
-	if _, err := New().AnalyseSymbols(context.Background(), root); err != nil {
+	if _, err := New(goenv.New()).AnalyseSymbols(context.Background(), root); err != nil {
 		t.Fatalf("AnalyseSymbols: %v", err)
 	}
 	if _, err := os.Stat(marker); err == nil {

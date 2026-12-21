@@ -10,6 +10,7 @@ linters:
     - errcheck
     - errorlint
     - forbidigo
+    - gochecknoinits
     - gocritic
     - gocyclo
     - gosec

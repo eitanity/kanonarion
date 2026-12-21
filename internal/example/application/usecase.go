@@ -40,6 +40,7 @@ type ExtractExampleUseCase struct {
 	logger          *slog.Logger
 	hasher          domain2.ExampleRecordHasher
 	audit           ports.AuditSink // optional; nil disables audit emission
+	isPrivate       func(path string) bool
 }
 
 // Config holds all construction parameters for ExtractExampleUseCase.
@@ -52,6 +53,9 @@ type Config struct {
 	Stopwatch       fetchports.Stopwatch
 	PipelineVersion string // defaults to PipelineVersion constant
 	Logger          *slog.Logger
+	// IsPrivate names the module paths GOPRIVATE/GONOPROXY makes private, for
+	// the remedy a missing fetch record names. Nil: none is.
+	IsPrivate func(path string) bool
 }
 
 // NewExtractExampleUseCase constructs an ExtractExampleUseCase from a Config.
@@ -68,6 +72,7 @@ func NewExtractExampleUseCase(cfg Config) *ExtractExampleUseCase {
 		stopwatch:       cfg.Stopwatch,
 		pipelineVersion: cfg.PipelineVersion,
 		logger:          cfg.Logger,
+		isPrivate:       cfg.IsPrivate,
 	}
 }
 
@@ -268,7 +273,7 @@ func (uc *ExtractExampleUseCase) openZip(ctx context.Context, req ExtractRequest
 		return nil, fmt.Errorf("deriving zip address for %s: %w", req.Coordinate, err)
 	}
 	if !hasZip {
-		return nil, fmt.Errorf("%w: %s carries no module zip: %s", ports.ErrModuleNotFetched, req.Coordinate, domain.NotFetchedRemedy(req.Coordinate))
+		return nil, fmt.Errorf("%w: %s carries no module zip: %s", ports.ErrModuleNotFetched, req.Coordinate, domain.NotFetchedRemedy(req.Coordinate, uc.isPrivate))
 	}
 	zipReader, err := uc.blobs.Get(ctx, zipIdentity)
 	if err != nil {
@@ -399,7 +404,7 @@ func (uc *ExtractExampleUseCase) requireFetchRecord(
 		return domain.FactRecord{}, fmt.Errorf("checking fetch record: %w", err)
 	}
 	if !ok {
-		return domain.FactRecord{}, fmt.Errorf("%w: %s: %s", ports.ErrModuleNotFetched, coord, domain.NotFetchedRemedy(coord))
+		return domain.FactRecord{}, fmt.Errorf("%w: %s: %s", ports.ErrModuleNotFetched, coord, domain.NotFetchedRemedy(coord, uc.isPrivate))
 	}
 	return r.FactRecord, nil
 }

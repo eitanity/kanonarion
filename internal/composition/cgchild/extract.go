@@ -21,12 +21,14 @@ import (
 type Extractor func(context.Context, cgapp.ExtractRequest) (cgapp.ExtractResult, error)
 
 // Deps is what an extraction runs against: the walks, the module and standard
-// library extractions, the frame they analyse under, and where notices go.
+// library extractions, the frame they analyse under, the prober that settles a
+// walk's TinyGo frame, and where notices go.
 type Deps struct {
 	Walks  WalkReader
 	Module Extractor
 	Stdlib Extractor
 	Frame  Frame
+	Prober *Prober
 	Stderr io.Writer
 }
 
@@ -51,7 +53,7 @@ type Outcome struct {
 // extraction.
 func Extract(ctx context.Context, d Deps, req Request) (Outcome, error) {
 	coord := req.Coordinate
-	if err := adoptWalkFrame(ctx, d.Walks, d.Frame, coord, req.FromWalk, req.Declared, d.Stderr); err != nil {
+	if err := adoptWalkFrame(ctx, d.Prober, d.Walks, d.Frame, coord, req.FromWalk, req.Declared, d.Stderr); err != nil {
 		return Outcome{}, err
 	}
 	var out Outcome

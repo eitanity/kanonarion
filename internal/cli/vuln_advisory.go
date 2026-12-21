@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"code.eitanity.com/kanonarion/internal/adapters/interrupt"
 	vulnapp "code.eitanity.com/kanonarion/internal/vuln/application"
 	vuldomain "code.eitanity.com/kanonarion/internal/vuln/domain"
@@ -90,7 +89,7 @@ func advisoryListRequest(f vulnAdvisoryListFlags) (vulnapp.AdvisoryListRequest, 
 		return vulnapp.AdvisoryListRequest{}, &exitError{code: ExitConfig,
 			msg: "--fresh lists the newest snapshot it brings in, so it cannot be combined with --snapshot-source/--snapshot-version"}
 	}
-	if f.fresh && goenv.NetworkForbidden() {
+	if f.fresh && runCaches.env.NetworkForbidden() {
 		return vulnapp.AdvisoryListRequest{}, &exitError{code: ExitConfig,
 			msg: "--fresh downloads the advisory database, and the environment declares no network (GOPROXY=off); drop --fresh to list the newest stored snapshot"}
 	}

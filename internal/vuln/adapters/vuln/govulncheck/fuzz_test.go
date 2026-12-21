@@ -2,6 +2,7 @@ package govulncheck
 
 import (
 	"bytes"
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"io"
 	"log/slog"
@@ -70,7 +71,7 @@ func FuzzParseResults(f *testing.F) {
 	disc := slog.New(slog.NewTextHandler(io.Discard, nil))
 
 	f.Fuzz(func(t *testing.T, data []byte) {
-		s := New("fuzz", nil).WithLogger(disc)
+		s := New(goenv.New(), "fuzz", nil).WithLogger(disc)
 
 		// Contract: parse never panics. It may return an error (e.g. a line
 		// exceeding the scanner's 10MB cap) but must not crash, and on

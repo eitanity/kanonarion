@@ -158,7 +158,7 @@ func platformNotModule(ctx context.Context, arg string) error {
 	if err != nil || strings.Contains(arg, "@") {
 		return nil //nolint:nilerr // not a pair: the coordinate refusal stands
 	}
-	if ok, _, serr := gotoolchain.New("", nil).Supports(ctx, t); serr != nil || !ok {
+	if ok, _, serr := gotoolchain.New("", runCaches.distLists, nil).Supports(ctx, t); serr != nil || !ok {
 		return nil //nolint:nilerr // an unconfirmed pair: the coordinate refusal stands
 	}
 	return &exitError{code: ExitConfig, msg: fmt.Sprintf(

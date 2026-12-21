@@ -1,6 +1,7 @@
 package staticcha_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"errors"
 	"io"
@@ -90,7 +91,7 @@ func fakeGoAnalyser(t *testing.T) (*staticcha.Analyser, string) {
 	if err := os.WriteFile(fakeGo, []byte(script), 0o700); err != nil { // #nosec G306 -- a binary this test execs must be executable
 		t.Fatalf("writing fake go: %v", err)
 	}
-	return staticcha.New("0.0.0-test", fakeGo, slog.New(slog.NewTextHandler(io.Discard, nil))), recorded
+	return staticcha.New(goenv.New(), "0.0.0-test", fakeGo, slog.New(slog.NewTextHandler(io.Discard, nil))), recorded
 }
 
 func readChildEnv(t *testing.T, recorded string) map[string]string {

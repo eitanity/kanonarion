@@ -1,6 +1,7 @@
 package gopackages
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"go/token"
 	"go/types"
@@ -173,7 +174,7 @@ func writeTestScopeFixture(t *testing.T) string {
 
 func analyseFixture(t *testing.T) domain.ImportedModule {
 	t.Helper()
-	mods, err := New().AnalyseSymbols(context.Background(), writeTestScopeFixture(t))
+	mods, err := New(goenv.New()).AnalyseSymbols(context.Background(), writeTestScopeFixture(t))
 	if err != nil {
 		t.Fatalf("AnalyseSymbols: %v", err)
 	}

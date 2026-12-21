@@ -1,6 +1,7 @@
 package govulncheck
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"os"
 	"os/exec"
 	"strings"
@@ -63,7 +64,7 @@ func TestScannerTooOld_IgnoresProseThatQuotesTheSentence(t *testing.T) {
 func TestClassifyScanFailure_NamesTheToolNotTheProject(t *testing.T) {
 	t.Parallel()
 	tool := resolvedTool{bin: "/home/op/.local/bin/govulncheck", builtWith: "go1.26.5"}
-	f := classifyScanFailure(exec.ErrNotFound, theRealRefusal, tool)
+	f := classifyScanFailure(goenv.New(), exec.ErrNotFound, theRealRefusal, tool)
 
 	if f.status != domain.StatusScanFailed {
 		t.Errorf("status = %s, want ScanFailed: the scan genuinely could not run", f.status)
@@ -96,16 +97,16 @@ func TestClassifyScanFailure_NamesTheToolNotTheProject(t *testing.T) {
 func TestScannerTooOldRefusal_NamesAToolchainTheGoCommandAccepts(t *testing.T) {
 	t.Parallel()
 	for _, required := range []string{"go1.27", "go1.99"} {
-		name := rebuildToolchain(required)
+		name := rebuildToolchain(goenv.New(), required)
 		if strings.Count(name, ".") < 2 {
-			t.Errorf("rebuildToolchain(%q) = %q, which is a language version rather than a release "+
+			t.Errorf("rebuildToolchain(goenv.New(), %q) = %q, which is a language version rather than a release "+
 				"the go command will accept", required, name)
 		}
 	}
 	// A release already on this host is preferred, so the rebuild needs no
 	// download. This host has at least the one it is running.
-	if name := rebuildToolchain("go1.1"); !strings.HasPrefix(name, "go1.") {
-		t.Errorf("rebuildToolchain(go1.1) = %q, want a real toolchain name", name)
+	if name := rebuildToolchain(goenv.New(), "go1.1"); !strings.HasPrefix(name, "go1.") {
+		t.Errorf("rebuildToolchain(goenv.New(), go1.1) = %q, want a real toolchain name", name)
 	}
 }
 
@@ -114,7 +115,7 @@ func TestScannerTooOldRefusal_NamesAToolchainTheGoCommandAccepts(t *testing.T) {
 // that says what to do.
 func TestScannerTooOldRefusal_SurvivesAnUnreadableBuildVersion(t *testing.T) {
 	t.Parallel()
-	msg := scannerTooOldRefusal("/usr/bin/govulncheck", "", "go1.27")
+	msg := scannerTooOldRefusal(goenv.New(), "/usr/bin/govulncheck", "", "go1.27")
 	if !strings.Contains(msg, "go install") {
 		t.Errorf("the remedy must survive an unreadable build version:\n%s", msg)
 	}

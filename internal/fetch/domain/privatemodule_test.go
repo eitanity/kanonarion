@@ -48,22 +48,20 @@ func TestComposeKeepsEstablishedLegOverPrivateModule(t *testing.T) {
 	}
 }
 
-// TestNotFetchedRemedy_PrivateModuleNamesTheProjectRoute: with the rule
-// installed, a private module's remedy is the fetch against the project's
-// go.mod; every other module keeps the plain fetch.
+// TestNotFetchedRemedy_PrivateModuleNamesTheProjectRoute: with a rule, a
+// private module's remedy is the fetch against the project's go.mod; every
+// other module keeps the plain fetch.
 func TestNotFetchedRemedy_PrivateModuleNamesTheProjectRoute(t *testing.T) {
-	domain2.SetPrivateModuleRule(func(path string) bool { return path == "corp.example.com/a" })
-	t.Cleanup(func() { domain2.SetPrivateModuleRule(nil) })
-	if got, want := domain2.NotFetchedRemedy(coordinatetest.MustNew("corp.example.com/a", "v1.0.0")),
+	rule := func(path string) bool { return path == "corp.example.com/a" }
+	if got, want := domain2.NotFetchedRemedy(coordinatetest.MustNew("corp.example.com/a", "v1.0.0"), rule),
 		"run 'kanonarion fetch corp.example.com/a@v1.0.0 --gomod <path to the project's go.mod>' from the project "+
 			"that requires it (a private module is verified against its go.sum)"; got != want {
 		t.Errorf("remedy = %q, want %q", got, want)
 	}
-	if got := domain2.NotFetchedRemedy(coordinatetest.MustNew("example.org/pub", "v1.0.0")); got != "run 'kanonarion fetch example.org/pub@v1.0.0' first" {
+	if got := domain2.NotFetchedRemedy(coordinatetest.MustNew("example.org/pub", "v1.0.0"), rule); got != "run 'kanonarion fetch example.org/pub@v1.0.0' first" {
 		t.Errorf("public remedy = %q", got)
 	}
-	domain2.SetPrivateModuleRule(nil)
-	if got := domain2.NotFetchedRemedy(coordinatetest.MustNew("corp.example.com/a", "v1.0.0")); got != "run 'kanonarion fetch corp.example.com/a@v1.0.0' first" {
+	if got := domain2.NotFetchedRemedy(coordinatetest.MustNew("corp.example.com/a", "v1.0.0"), nil); got != "run 'kanonarion fetch corp.example.com/a@v1.0.0' first" {
 		t.Errorf("with no rule, remedy = %q", got)
 	}
 }

@@ -17,7 +17,6 @@ import (
 	"code.eitanity.com/kanonarion/internal/adapters/recordseal"
 	"code.eitanity.com/kanonarion/internal/adapters/sqlitestore"
 	sqlitestorage "code.eitanity.com/kanonarion/internal/composition/storage/sqlite"
-	fetchdomain "code.eitanity.com/kanonarion/internal/fetch/domain"
 )
 
 func newRootCmd(stdout, stderr io.Writer) *cobra.Command {
@@ -257,7 +256,6 @@ func Run(args []string, stdout, stderr io.Writer) error {
 	// them.
 	sqlitestore.ResetRetries()
 	interrupt.Reset()
-	fetchdomain.SetPrivateModuleRule(privateModulePath)
 	defer func() {
 		if notice := sqlitestore.ContentionNotice(sqlitestore.Retries()); notice != "" {
 			_, _ = fmt.Fprint(stderr, notice)

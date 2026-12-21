@@ -1,6 +1,7 @@
 package gitexec_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"errors"
 	"fmt"
@@ -101,7 +102,7 @@ func withoutGit(t *testing.T) {
 func TestClient_ResolveTag_GitNotInstalled(t *testing.T) {
 	withoutGit(t)
 
-	c := gitexec.New()
+	c := gitexec.New(goenv.New())
 	_, err := c.ResolveTag(context.Background(), "https://github.com/example/m", "refs/tags/v1.0.0")
 	if !errors.Is(err, gitexec.ErrGitNotInstalled) {
 		t.Fatalf("ResolveTag error = %v, want ErrGitNotInstalled", err)
@@ -111,7 +112,7 @@ func TestClient_ResolveTag_GitNotInstalled(t *testing.T) {
 func TestClient_CheckoutToDir_GitNotInstalled(t *testing.T) {
 	withoutGit(t)
 
-	c := gitexec.New()
+	c := gitexec.New(goenv.New())
 	err := c.CheckoutToDir(context.Background(), "https://github.com/example/m", strings.Repeat("a", 40), t.TempDir())
 	if !errors.Is(err, gitexec.ErrGitNotInstalled) {
 		t.Fatalf("CheckoutToDir error = %v, want ErrGitNotInstalled", err)
@@ -145,7 +146,7 @@ func TestClient_DefaultRejectsFileTransport(t *testing.T) {
 	requireGit(t)
 	repoURL, commit, tagRef := setupRepo(t)
 
-	c := gitexec.New()
+	c := gitexec.New(goenv.New())
 	if _, err := c.ResolveTag(context.Background(), repoURL, tagRef); err == nil {
 		t.Error("ResolveTag over file:// should be blocked by the https-only policy")
 	}
@@ -323,7 +324,7 @@ func TestClient_ResolveTag_NotFound(t *testing.T) {
 	requireGit(t)
 	repoURL, _, _ := setupRepo(t)
 
-	c := gitexec.New()
+	c := gitexec.New(goenv.New())
 	_, err := c.ResolveTag(context.Background(), repoURL, "refs/tags/nonexistent")
 	if err == nil {
 		t.Error("expected error for nonexistent ref")

@@ -35,7 +35,7 @@ func TestRunGoChild_KilledBuildLeavesNoTempDir(t *testing.T) {
 		cancel()
 	}()
 
-	tc := goenv.NewToolchains()
+	tc := goenv.New().NewToolchains()
 	defer func() { _ = tc.Close() }()
 	if _, err := runGoChild(ctx, tc, os.Environ(), t.TempDir(), "test", "-c"); err == nil {
 		t.Fatal("a killed build returned no error")

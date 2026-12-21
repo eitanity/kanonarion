@@ -650,7 +650,7 @@ func resolveWalkCoordinate(ctx context.Context, arg, goproxy string, stderr io.W
 		return coordinate.ModuleCoordinate{}, perr
 	}
 	if version == "latest" {
-		proxy, proxyErr := fetchadapterproxy.New(goproxy, false)
+		proxy, proxyErr := fetchadapterproxy.New(runCaches.env, goproxy, false)
 		if proxyErr != nil {
 			return coordinate.ModuleCoordinate{}, proxyAdapterError(proxyErr)
 		}

@@ -25,6 +25,7 @@ type GenerateNoticeUseCase struct {
 	facts           fetchports.FactStore
 	blobs           fetchports.BlobStore
 	pipelineVersion string
+	isPrivate       func(path string) bool
 }
 
 // NewGenerateNoticeUseCase constructs a GenerateNoticeUseCase.
@@ -32,18 +33,21 @@ type GenerateNoticeUseCase struct {
 // pipelineVersion is the LICENCE pipeline version, which keys the licence records
 // this use case reads. It takes no fetch pipeline version: the licence texts come
 // from whatever measurement the fetch ledger holds, and which generation of the
-// fetch pipeline took it is not a property of the module.
+// fetch pipeline took it is not a property of the module. isPrivate names the
+// module paths GOPRIVATE/GONOPROXY makes private; nil means none is.
 func NewGenerateNoticeUseCase(
 	licenses licenseports.LicenseStore,
 	facts fetchports.FactStore,
 	blobs fetchports.BlobStore,
 	pipelineVersion string,
+	isPrivate func(path string) bool,
 ) *GenerateNoticeUseCase {
 	return &GenerateNoticeUseCase{
 		licenses:        licenses,
 		facts:           facts,
 		blobs:           blobs,
 		pipelineVersion: pipelineVersion,
+		isPrivate:       isPrivate,
 	}
 }
 
@@ -525,7 +529,7 @@ func (uc *GenerateNoticeUseCase) noticeRequireFetchRecord(
 		return fetchdomain.FactRecord{}, fmt.Errorf("checking fetch record: %w", err)
 	}
 	if !ok {
-		return fetchdomain.FactRecord{}, fmt.Errorf("%w: %s: %s", licenseports.ErrModuleNotFetched, coord, fetchdomain.NotFetchedRemedy(coord))
+		return fetchdomain.FactRecord{}, fmt.Errorf("%w: %s: %s", licenseports.ErrModuleNotFetched, coord, fetchdomain.NotFetchedRemedy(coord, uc.isPrivate))
 	}
 	return r.FactRecord, nil
 }

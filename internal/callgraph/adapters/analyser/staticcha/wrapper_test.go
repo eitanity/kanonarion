@@ -1,6 +1,7 @@
 package staticcha_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"log/slog"
 	"reflect"
@@ -95,7 +96,7 @@ func Main() {
 
 func analyseWrapModule(t *testing.T) domain.CallGraphRecord {
 	t.Helper()
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipPath := writeZipToTemp(t, makeZip(t, wrapCoord, wrapModuleFiles))
 	rec, err := a.Analyse(context.Background(), zipPath, wrapCoord, domain.AnalysisInputs{})
 	if err != nil {

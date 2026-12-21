@@ -18,8 +18,7 @@ import (
 // parse common #define statements to Go constant expressions.
 
 var (
-	prefixParseFns map[token.Token]func(*tokenizer) (ast.Expr, *scanner.Error)
-	precedences    = map[token.Token]int{
+	precedences = map[token.Token]int{
 		token.OR:  precedenceOr,
 		token.XOR: precedenceXor,
 		token.AND: precedenceAnd,
@@ -45,17 +44,21 @@ const (
 	precedencePrefix
 )
 
-func init() {
-	// This must be done in an init function to avoid an initialization order
-	// failure.
-	prefixParseFns = map[token.Token]func(*tokenizer) (ast.Expr, *scanner.Error){
-		token.IDENT:  parseIdent,
-		token.INT:    parseBasicLit,
-		token.FLOAT:  parseBasicLit,
-		token.STRING: parseBasicLit,
-		token.CHAR:   parseBasicLit,
-		token.LPAREN: parseParenExpr,
-		token.SUB:    parseUnaryExpr,
+// prefixParseFn is the parse function for an expression starting with tok, or
+// nil. A switch, not a map: the functions read it, so a map would be an
+// initialisation cycle.
+func prefixParseFn(tok token.Token) func(*tokenizer) (ast.Expr, *scanner.Error) {
+	switch tok {
+	case token.IDENT:
+		return parseIdent
+	case token.INT, token.FLOAT, token.STRING, token.CHAR:
+		return parseBasicLit
+	case token.LPAREN:
+		return parseParenExpr
+	case token.SUB:
+		return parseUnaryExpr
+	default:
+		return nil
 	}
 }
 
@@ -135,7 +138,7 @@ func parseConstExpr(t *tokenizer, precedence int) (ast.Expr, *scanner.Error) {
 			Msg: "empty constant",
 		}
 	}
-	prefix := prefixParseFns[t.curToken]
+	prefix := prefixParseFn(t.curToken)
 	if prefix == nil {
 		return nil, &scanner.Error{
 			Pos: t.fset.Position(t.curPos),

@@ -33,10 +33,10 @@ func writeModule(t *testing.T, files map[string]string) string {
 const goMod = "module example.com/probe\n\ngo 1.22\n"
 
 func TestNew_GoBinDefaultAndOverride(t *testing.T) {
-	if got := New("").goBin(); got != "go" {
+	if got := New(goenv.New(), "").goBin(); got != "go" {
 		t.Errorf("empty goBinary: goBin() = %q, want %q", got, "go")
 	}
-	if got := New("/opt/go/bin/go").goBin(); got != "/opt/go/bin/go" {
+	if got := New(goenv.New(), "/opt/go/bin/go").goBin(); got != "/opt/go/bin/go" {
 		t.Errorf("override: goBin() = %q, want %q", got, "/opt/go/bin/go")
 	}
 }
@@ -46,7 +46,7 @@ func TestFindMainPackages_BinaryModule(t *testing.T) {
 		"go.mod":  goMod,
 		"main.go": "package main\n\nfunc main() {}\n",
 	})
-	mains, err := New("").findMainPackages(context.Background(), goenv.NewToolchains(), root)
+	mains, err := New(goenv.New(), "").findMainPackages(context.Background(), goenv.New().NewToolchains(), root)
 	if err != nil {
 		t.Fatalf("findMainPackages: %v", err)
 	}
@@ -60,7 +60,7 @@ func TestFindMainPackages_LibraryModuleHasNoMain(t *testing.T) {
 		"go.mod":     goMod,
 		"lib/lib.go": "package lib\n\nfunc Exported() {}\n",
 	})
-	mains, err := New("").findMainPackages(context.Background(), goenv.NewToolchains(), root)
+	mains, err := New(goenv.New(), "").findMainPackages(context.Background(), goenv.New().NewToolchains(), root)
 	if err != nil {
 		t.Fatalf("findMainPackages: %v", err)
 	}
@@ -71,7 +71,7 @@ func TestFindMainPackages_LibraryModuleHasNoMain(t *testing.T) {
 
 func TestFindMainPackages_NotAGoModule(t *testing.T) {
 	root := t.TempDir() // no go.mod
-	if _, err := New("").findMainPackages(context.Background(), goenv.NewToolchains(), root); err == nil {
+	if _, err := New(goenv.New(), "").findMainPackages(context.Background(), goenv.New().NewToolchains(), root); err == nil {
 		t.Fatal("expected error for non-module directory")
 	}
 }
@@ -84,7 +84,7 @@ func TestProbe_BinaryTarget(t *testing.T) {
 			"func main() { _ = ProbeMarkerFunc() }\n",
 	})
 
-	res, err := New("").Probe(context.Background(), root)
+	res, err := New(goenv.New(), "").Probe(context.Background(), root)
 	if err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
@@ -123,7 +123,7 @@ func TestProbe_LibraryTarget(t *testing.T) {
 			"func ProbeMethodBound[T interface{ M() }](x T) {}\n",
 	})
 
-	res, err := New("").Probe(context.Background(), root)
+	res, err := New(goenv.New(), "").Probe(context.Background(), root)
 	if err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
@@ -160,7 +160,7 @@ func TestProbe_LibraryTarget_GenericMethod(t *testing.T) {
 			"type Parser struct{}\n\n" +
 			"func (Parser) ProbeOwnParam[T any](x T) T { return x }\n",
 	})
-	res, err := New("").Probe(context.Background(), root)
+	res, err := New(goenv.New(), "").Probe(context.Background(), root)
 	if err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
@@ -176,7 +176,7 @@ func TestProbe_LibraryTarget_WorkspaceThatDoesNotCompile(t *testing.T) {
 		"go.mod":     goMod,
 		"lib/lib.go": "package lib\n\nfunc Broken() int { return notDeclared }\n",
 	})
-	_, err := New("").Probe(context.Background(), root)
+	_, err := New(goenv.New(), "").Probe(context.Background(), root)
 	if err == nil || !strings.Contains(err.Error(), "undefined: notDeclared") {
 		t.Fatalf("err = %v, want the compiler's report", err)
 	}
@@ -191,7 +191,7 @@ func TestReadSymbolTable_InvalidBinary(t *testing.T) {
 	if err := os.WriteFile(bogus, []byte("nope"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	_, err := readSymbolTable(context.Background(), goenv.NewToolchains(), root, bogus, "go")
+	_, err := readSymbolTable(context.Background(), goenv.New().NewToolchains(), root, bogus, "go")
 	if err == nil {
 		t.Fatal("expected error from go tool nm on non-binary input")
 	}
@@ -233,7 +233,7 @@ const betaMainGood = "package main\n\nimport \"example.com/probe/lib\"\n\n" +
 func TestProbe_TwoMains_SymbolInSecondIsFound(t *testing.T) {
 	root := twoMainModule(t, betaMainGood)
 
-	res, err := New("").Probe(context.Background(), root)
+	res, err := New(goenv.New(), "").Probe(context.Background(), root)
 	if err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
@@ -274,7 +274,7 @@ func TestProbe_TwoMains_UnbuildableSecondIsNotFatal(t *testing.T) {
 	root := twoMainModule(t,
 		"package main\n\nfunc main() { thisIdentifierDoesNotExist() }\n")
 
-	res, err := New("").Probe(context.Background(), root)
+	res, err := New(goenv.New(), "").Probe(context.Background(), root)
 	if err != nil {
 		t.Fatalf("Probe: %v (an unbuildable main must not fail the probe)", err)
 	}
@@ -311,7 +311,7 @@ func TestProbe_AllMainsUnbuildable_IsAnError(t *testing.T) {
 		"cmd/alpha/main.go": "package main\n\nfunc main() { nopeAlpha() }\n",
 	})
 
-	if _, err := New("").Probe(context.Background(), root); err == nil {
+	if _, err := New(goenv.New(), "").Probe(context.Background(), root); err == nil {
 		t.Fatal("expected an error when no main package could be probed")
 	}
 }
@@ -327,7 +327,7 @@ func TestProbe_IgnoresAmbientResolution(t *testing.T) {
 		"main.go": "package main\n\nfunc main() {}\n",
 	})
 
-	res, err := New("").Probe(context.Background(), root)
+	res, err := New(goenv.New(), "").Probe(context.Background(), root)
 	if err != nil {
 		t.Fatalf("Probe under an inherited GOWORK: %v", err)
 	}

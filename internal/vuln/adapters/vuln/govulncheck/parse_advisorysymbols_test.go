@@ -1,6 +1,7 @@
 package govulncheck
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"slices"
 	"strings"
 	"testing"
@@ -105,7 +106,7 @@ const packageLevelCallFixture = `
 // answer to "which of my dependencies pulls this in", and it is what separates
 // this case from the all-initialisation one, where there is no call at all.
 func TestParseResultsByModule_PackageLevelCallIsARouteWithNoSymbolClaim(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	byModule, err := s.parseResultsByModule(t.Context(), strings.NewReader(packageLevelCallFixture), domain.ScanModeSource)
 	if err != nil {
@@ -193,7 +194,7 @@ func assertSymbolLevelControl(t *testing.T, byModule map[coordinate.ModuleCoordi
 // places, so a fix applied to one and not the other is invisible to either test
 // alone.
 func TestParseResults_PackageLevelCallIsARouteWithNoSymbolClaim(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	findings, err := s.parseResults(t.Context(), strings.NewReader(packageLevelCallFixture), "example.com/router", domain.ScanModeSource)
 	if err != nil {

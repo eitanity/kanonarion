@@ -26,11 +26,13 @@ type Scanner struct {
 	// none was declared.
 	tinygo goenv.TinyGo
 	logger *slog.Logger
+	env    *goenv.Env
 }
 
 // New returns a new Scanner.
-func New(pipelineVersion string, vulnStore ports.VulnerabilityStore) *Scanner {
+func New(env *goenv.Env, pipelineVersion string, vulnStore ports.VulnerabilityStore) *Scanner {
 	return &Scanner{
+		env:             env,
 		pipelineVersion: pipelineVersion,
 		vulnStore:       vulnStore,
 		logger:          slog.Default(),

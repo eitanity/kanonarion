@@ -19,7 +19,7 @@ func gapDetail(found string) string {
 // A release no table covers is kanonarion's limit: the remedy names the release
 // found and those covered, never the module cache, and re-runs the TinyGo build.
 func TestIncompleteGraphRemedy_UncoveredTinyGoRelease(t *testing.T) {
-	defer domain.SetTinyGoLoweringReleases([]string{"0.42.0", "0.43.0", "0.44.0"})()
+	lowered := []string{"0.42.0", "0.43.0", "0.44.0"}
 	local, err := coordinate.NewLocalCoordinate("example.com/app")
 	if err != nil {
 		t.Fatal(err)
@@ -27,7 +27,7 @@ func TestIncompleteGraphRemedy_UncoveredTinyGoRelease(t *testing.T) {
 	// Unrecorded is what this build files; environment is what 0.16.0 filed
 	// before, and such a record reads the same.
 	for _, cause := range []domain.FailureCause{domain.FailureCauseUnrecorded, domain.FailureCauseEnvironment} {
-		got := domain.IncompleteGraphRemedy(local, cause, gapDetail("0.99.0"), "/work/tree", wasmFrame)
+		got := domain.IncompleteGraphRemedy(local, cause, gapDetail("0.99.0"), "/work/tree", wasmFrame, lowered)
 		for _, want := range []string{"TinyGo 0.99.0", "0.42.0, 0.43.0, 0.44.0", "lowering table covers TinyGo 0.99.0",
 			"\n  kanonarion local /work/tree --tinygo wasm"} {
 			if !strings.Contains(got, want) {
@@ -41,7 +41,7 @@ func TestIncompleteGraphRemedy_UncoveredTinyGoRelease(t *testing.T) {
 		}
 	}
 	// This binary covers what an older one did not: re-analysing closes it.
-	got := domain.IncompleteGraphRemedy(local, domain.FailureCauseUnrecorded, gapDetail("0.44.0"), "/work/tree", wasmFrame)
+	got := domain.IncompleteGraphRemedy(local, domain.FailureCauseUnrecorded, gapDetail("0.44.0"), "/work/tree", wasmFrame, lowered)
 	if !strings.Contains(got, "this one has one") || strings.Contains(got, "Use a kanonarion") ||
 		!strings.HasSuffix(got, "kanonarion local /work/tree --tinygo wasm") {
 		t.Errorf("a gap this binary closes:\n%s", got)
@@ -50,13 +50,12 @@ func TestIncompleteGraphRemedy_UncoveredTinyGoRelease(t *testing.T) {
 
 // The gap's remedy stands beside the remedy for what else the load reported.
 func TestIncompleteGraphRemedy_LoweringGapBesideACompileError(t *testing.T) {
-	defer domain.SetTinyGoLoweringReleases([]string{"0.42.0"})()
 	local, err := coordinate.NewLocalCoordinate("example.com/app")
 	if err != nil {
 		t.Fatal(err)
 	}
 	detail := gapDetail("0.99.0") + "; x.go:3:9: undefined: rand.Text"
-	got := domain.IncompleteGraphRemedy(local, domain.FailureCauseModule, detail, "/work/tree", wasmFrame)
+	got := domain.IncompleteGraphRemedy(local, domain.FailureCauseModule, detail, "/work/tree", wasmFrame, []string{"0.42.0"})
 	if !strings.Contains(got, "TinyGo 0.99.0") || !strings.Contains(got, "Fix the package so it compiles, then re-analyse:\n  kanonarion local /work/tree --tinygo wasm") {
 		t.Errorf("remedy:\n%s", got)
 	}
@@ -143,7 +142,7 @@ func TestIncompleteGraphRemedy_StatesTheGapOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := domain.IncompleteGraphRemedy(local, domain.FailureCauseUnrecorded, gapDetail("0.99.0"), "/work/tree", wasmFrame)
+	got := domain.IncompleteGraphRemedy(local, domain.FailureCauseUnrecorded, gapDetail("0.99.0"), "/work/tree", wasmFrame, nil)
 	if strings.Contains(got, "outside kanonarion's lowering table") || strings.Contains(got, "compiler-inserted runtime calls") {
 		t.Errorf("the remedy restates the gap:\n%s", got)
 	}
@@ -164,7 +163,7 @@ func TestFrameReanalysisInstruction_KeepsTheFrameFlag(t *testing.T) {
 	if got := domain.FrameReanalysisInstruction(local, "/t", host, false); got != "kanonarion local /t" {
 		t.Errorf("host: %q", got)
 	}
-	got := domain.IncompleteGraphRemedy(local, domain.FailureCauseEnvironment, "", "/t", wasip1)
+	got := domain.IncompleteGraphRemedy(local, domain.FailureCauseEnvironment, "", "/t", wasip1, nil)
 	if !strings.HasSuffix(got, "kanonarion local /t --target wasip1/wasm") {
 		t.Errorf("cold-cache remedy under wasip1/wasm:\n%s", got)
 	}

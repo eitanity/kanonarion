@@ -1272,7 +1272,7 @@ func auditStalenessLookup(goproxy string, ledger staleports.Ledger, logger *slog
 	if modcacheMode {
 		return offline, nil
 	}
-	proxy, perr := proxyadapter.New(goproxy, false)
+	proxy, perr := proxyadapter.New(runCaches.env, goproxy, false)
 	switch {
 	case errors.Is(perr, proxyadapter.ErrProxyOff):
 		return offline, nil

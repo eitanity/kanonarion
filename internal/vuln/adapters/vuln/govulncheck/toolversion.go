@@ -55,13 +55,13 @@ func scannerTooOld(detail string) (required, built string, ok bool) {
 // operator reaches for and it does not work — measured with and without it, the
 // failure is identical. The type checker is inside the binary; only rebuilding
 // the binary changes it.
-func scannerTooOldRefusal(bin, built, required string) string {
+func scannerTooOldRefusal(env *goenv.Env, bin, built, required string) string {
 	if built == "" {
 		built = "an older release"
 	}
 	gobin := filepath.Dir(bin)
 	remedy := fmt.Sprintf("GOTOOLCHAIN=%s GOBIN=%s go install golang.org/x/vuln/cmd/govulncheck@latest",
-		rebuildToolchain(required), gobin)
+		rebuildToolchain(env, required), gobin)
 	return fmt.Sprintf(
 		"govulncheck cannot read this project's source: %s was built with %s and the project requires %s. "+
 			"govulncheck type-checks the source with the go/types compiled into it, so the go on PATH and "+
@@ -77,8 +77,8 @@ func scannerTooOldRefusal(bin, built, required string) string {
 // unpacked on this host is preferred, because that is the one the rebuild can
 // use with nothing downloaded; failing that, the first release of the required
 // line is named and the go command fetches it.
-func rebuildToolchain(required string) string {
-	if found := goenv.OnDiskToolchainsAtLeast(required); len(found) > 0 {
+func rebuildToolchain(env *goenv.Env, required string) string {
+	if found := env.OnDiskToolchainsAtLeast(required); len(found) > 0 {
 		return found[0].Name
 	}
 	if strings.Count(required, ".") == 1 {

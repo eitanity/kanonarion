@@ -1,6 +1,7 @@
 package golist
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"encoding/json"
 	"os"
@@ -144,7 +145,7 @@ func TestAnalyseImports_IgnoresAmbientResolution(t *testing.T) {
 		}
 	}
 
-	if _, err := New("").AnalyseImports(context.Background(), root); err != nil {
+	if _, err := New(goenv.New(), "").AnalyseImports(context.Background(), root); err != nil {
 		t.Fatalf("AnalyseImports under an inherited GOWORK: %v", err)
 	}
 }
@@ -185,7 +186,7 @@ func writeTestScopeFixture(t *testing.T) string {
 // entirely, so a dependency a developer only reaches from _test.go was reported
 // as unused.
 func TestAnalyseImports_ReportsTestOnlyImports(t *testing.T) {
-	mods, err := New("").AnalyseImports(context.Background(), writeTestScopeFixture(t))
+	mods, err := New(goenv.New(), "").AnalyseImports(context.Background(), writeTestScopeFixture(t))
 	if err != nil {
 		t.Fatalf("AnalyseImports: %v", err)
 	}
@@ -206,7 +207,7 @@ func TestAnalyseImports_ReportsTestOnlyImports(t *testing.T) {
 // carries the production imports too, so a classification that read that
 // variant wholesale would move every one of them into the test set.
 func TestAnalyseImports_PackageImportedByBothScopesIsProduction(t *testing.T) {
-	mods, err := New("").AnalyseImports(context.Background(), writeTestScopeFixture(t))
+	mods, err := New(goenv.New(), "").AnalyseImports(context.Background(), writeTestScopeFixture(t))
 	if err != nil {
 		t.Fatalf("AnalyseImports: %v", err)
 	}
@@ -222,7 +223,7 @@ func TestAnalyseImports_PackageImportedByBothScopesIsProduction(t *testing.T) {
 // binary anything measuring the artefact is scoped to.
 func TestBuildModules_StaysAtProductionScope(t *testing.T) {
 	root := writeTestScopeFixture(t)
-	mods, err := New("").BuildModules(context.Background(), root)
+	mods, err := New(goenv.New(), "").BuildModules(context.Background(), root)
 	if err != nil {
 		t.Fatalf("BuildModules: %v", err)
 	}

@@ -24,7 +24,7 @@ func toolchain(t *testing.T) goenv.OnDiskToolchain {
 func TestProbe_ReadsTheFourOutputs(t *testing.T) {
 	fake := tinygotest.Install(t, map[string]tinygotest.Target{"pico": tinygotest.Pico()})
 
-	f, err := tinygo.Probe(context.Background(), fake.Bin, "pico", toolchain(t))
+	f, err := tinygo.NewProbes().Probe(context.Background(), fake.Bin, "pico", toolchain(t))
 	if err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
@@ -53,27 +53,35 @@ func TestProbe_IsMemoisedPerBinaryAndTarget(t *testing.T) {
 	fake := tinygotest.Install(t, map[string]tinygotest.Target{"pico": tinygotest.Pico(), "other": tinygotest.Pico()})
 	ctx := context.Background()
 	tc := toolchain(t)
+	probes := tinygo.NewProbes()
 
 	for range 3 {
-		if _, err := tinygo.Probe(ctx, fake.Bin, "pico", tc); err != nil {
+		if _, err := probes.Probe(ctx, fake.Bin, "pico", tc); err != nil {
 			t.Fatalf("Probe: %v", err)
 		}
 	}
 	if n := len(fake.Calls(t)); n != 4 {
 		t.Errorf("three probes of one target ran %d tinygo commands, want the 4 of the first", n)
 	}
-	if _, err := tinygo.Probe(ctx, fake.Bin, "other", tc); err != nil {
+	if _, err := probes.Probe(ctx, fake.Bin, "other", tc); err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
 	if n := len(fake.Calls(t)); n != 8 {
 		t.Errorf("a second target ran %d commands in all, want 8", n)
+	}
+	// A second cache shares nothing with the first, so it asks tinygo again.
+	if _, err := tinygo.NewProbes().Probe(ctx, fake.Bin, "pico", tc); err != nil {
+		t.Fatalf("Probe: %v", err)
+	}
+	if n := len(fake.Calls(t)); n != 12 {
+		t.Errorf("a second cache ran %d commands in all, want 12: it holds none of the first's frames", n)
 	}
 }
 
 func TestProbe_NoTinyGoOnPath(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 
-	_, err := tinygo.Probe(context.Background(), "", "pico", toolchain(t))
+	_, err := tinygo.NewProbes().Probe(context.Background(), "", "pico", toolchain(t))
 
 	if err == nil || err.Error() != "a TinyGo build target needs the tinygo command on PATH" {
 		t.Fatalf("Probe = %v", err)
@@ -86,7 +94,7 @@ func TestProbe_NoTinyGoOnPath(t *testing.T) {
 func TestProbe_UnknownTarget(t *testing.T) {
 	fake := tinygotest.Install(t, nil)
 
-	_, err := tinygo.Probe(context.Background(), fake.Bin, "nosuchboard", toolchain(t))
+	_, err := tinygo.NewProbes().Probe(context.Background(), fake.Bin, "nosuchboard", toolchain(t))
 
 	want := "tinygo does not know the target \"nosuchboard\": run `tinygo targets` for the names it offers"
 	if err == nil || err.Error() != want {
@@ -135,7 +143,7 @@ if [ "$1" = info ]; then echo '{"goarch":"arm"}'; exit 0; fi
 echo '{"Dir":"/opt/src/runtime"}'`, []string{"described the target \"pico\" incompletely", "GOOS"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := tinygo.Probe(context.Background(), script(t, tc.body), "pico", toolchain(t))
+			_, err := tinygo.NewProbes().Probe(context.Background(), script(t, tc.body), "pico", toolchain(t))
 			if err == nil {
 				t.Fatal("a failed probe was accepted")
 			}
@@ -156,7 +164,7 @@ func TestProbe_AnInfoThatCouldNotStartIsNotAnUnknownTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err := tinygo.Probe(context.Background(), bin, "pico", toolchain(t))
+	_, err := tinygo.NewProbes().Probe(context.Background(), bin, "pico", toolchain(t))
 
 	if err == nil || !strings.Contains(err.Error(), "tinygo info") {
 		t.Fatalf("Probe = %v", err)
@@ -171,7 +179,7 @@ func TestProbe_ACancelledInfoIsNotAnUnknownTarget(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	defer cancel()
 
-	_, err := tinygo.Probe(ctx, bin, "pico", toolchain(t))
+	_, err := tinygo.NewProbes().Probe(ctx, bin, "pico", toolchain(t))
 
 	if err == nil {
 		t.Fatal("a cancelled probe succeeded")
@@ -187,7 +195,7 @@ func TestProbe_AVersionLineWithoutAPlatformLeavesTheHostUnnamed(t *testing.T) {
 	fake := tinygotest.Install(t, map[string]tinygotest.Target{"pico": tinygotest.Pico()})
 	bin := script(t, `if [ "$1" = version ]; then echo "tinygo version 0.42.0 (using go version go1.27.2 and LLVM version 22.1.4)"; exit 0; fi
 exec "`+fake.Bin+`" "$@"`)
-	f, err := tinygo.Probe(context.Background(), bin, "pico", toolchain(t))
+	f, err := tinygo.NewProbes().Probe(context.Background(), bin, "pico", toolchain(t))
 	if err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
@@ -210,7 +218,7 @@ func TestProbe_RunsEveryChildUnderTheToolchain(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := tinygo.Probe(context.Background(), fake.Bin, "pico", tc); err != nil {
+	if _, err := tinygo.NewProbes().Probe(context.Background(), fake.Bin, "pico", tc); err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
 
@@ -242,16 +250,17 @@ exec "`+fake.Bin+`" "$@"`)
 		}
 	}
 	ctx := context.Background()
+	probes := tinygo.NewProbes()
 
-	fa, err := tinygo.Probe(ctx, bin, "pico", a)
+	fa, err := probes.Probe(ctx, bin, "pico", a)
 	if err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
-	fb, err := tinygo.Probe(ctx, bin, "pico", b)
+	fb, err := probes.Probe(ctx, bin, "pico", b)
 	if err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
-	again, err := tinygo.Probe(ctx, bin, "pico", a)
+	again, err := probes.Probe(ctx, bin, "pico", a)
 	if err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
@@ -270,7 +279,7 @@ exec "`+fake.Bin+`" "$@"`)
 func TestProbe_RefusesAnUnnamedToolchain(t *testing.T) {
 	fake := tinygotest.Install(t, map[string]tinygotest.Target{"pico": tinygotest.Pico()})
 
-	_, err := tinygo.Probe(context.Background(), fake.Bin, "pico", goenv.OnDiskToolchain{})
+	_, err := tinygo.NewProbes().Probe(context.Background(), fake.Bin, "pico", goenv.OnDiskToolchain{})
 
 	if err == nil || !strings.Contains(err.Error(), "resolved for a Go toolchain") {
 		t.Fatalf("Probe = %v", err)
@@ -285,7 +294,7 @@ func TestProbe_ReportsADirectoryItCannotCreate(t *testing.T) {
 	tc := toolchain(t)
 	t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "absent"))
 
-	_, err := tinygo.Probe(context.Background(), fake.Bin, "pico", tc)
+	_, err := tinygo.NewProbes().Probe(context.Background(), fake.Bin, "pico", tc)
 
 	if err == nil || !strings.Contains(err.Error(), "a directory to ask tinygo in") {
 		t.Fatalf("Probe = %v", err)

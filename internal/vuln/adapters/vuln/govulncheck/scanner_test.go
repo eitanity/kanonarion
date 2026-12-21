@@ -3,6 +3,7 @@ package govulncheck
 import (
 	"archive/zip"
 	"bytes"
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"errors"
 	"io"
 	"log/slog"
@@ -27,7 +28,7 @@ func TestPreflight_AbsentReturnsActionableError(t *testing.T) {
 	// PATH points at an empty dir so govulncheck cannot be resolved.
 	t.Setenv("PATH", t.TempDir())
 
-	err := New("v1", nil).Preflight(t.Context())
+	err := New(goenv.New(), "v1", nil).Preflight(t.Context())
 	if err == nil {
 		t.Fatal("Preflight: expected error when govulncheck is absent, got nil")
 	}
@@ -47,13 +48,13 @@ func TestPreflight_PresentReturnsNil(t *testing.T) {
 	}
 	t.Setenv("PATH", dir)
 
-	if err := New("v1", nil).Preflight(t.Context()); err != nil {
+	if err := New(goenv.New(), "v1", nil).Preflight(t.Context()); err != nil {
 		t.Errorf("Preflight: expected nil when govulncheck is on PATH, got %v", err)
 	}
 }
 
 func TestScanner_ParseResults_OrderIssue(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	// JSON stream where Finding comes BEFORE OSV
 	jsonStream := `
@@ -71,7 +72,7 @@ func TestScanner_ParseResults_OrderIssue(t *testing.T) {
 }
 
 func TestScanner_ParseResults_MockGin(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	// Simulating some findings for Gin v1.6.2
 	// Based on govulncheck JSON output format
@@ -98,7 +99,7 @@ func TestScanner_ClassifyScanFailure(t *testing.T) {
 	// field vuln-show and audit read for ScanFailed), not UnscannableReason —
 	// otherwise the reason is dropped and the user sees "unknown reason".
 	t.Run("scan failure puts reason in ErrorDetail with stderr", func(t *testing.T) {
-		f := classifyScanFailure(
+		f := classifyScanFailure(goenv.New(),
 			errors.New("exit status 1"),
 			"govulncheck: loading packages: invalid array length",
 			resolvedTool{bin: "/usr/bin/govulncheck", builtWith: "go1.26.5"},
@@ -128,7 +129,7 @@ func TestScanner_ClassifyScanFailure(t *testing.T) {
 	oomCases := []string{"signal: killed", "killed", "Killed", "exit status 137"}
 	for _, errStr := range oomCases {
 		t.Run("OOM: "+errStr, func(t *testing.T) {
-			f := classifyScanFailure(errors.New(errStr), "", resolvedTool{})
+			f := classifyScanFailure(goenv.New(), errors.New(errStr), "", resolvedTool{})
 			if f.status != domain.StatusUnscannable {
 				t.Errorf("status = %s, want %s", f.status, domain.StatusUnscannable)
 			}
@@ -153,7 +154,7 @@ func TestScanner_ClassifyScanFailure(t *testing.T) {
 // for govulncheck reports vulnerable dependencies of the scanned
 // module too; those must NOT be attributed to the scanned module's record.
 func TestScanner_ParseResults_FiltersDependencyFindings(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	jsonStream := `
 {"osv": {"id": "GO-SELF-0001", "summary": "Vuln in the scanned module"}}
@@ -187,7 +188,7 @@ func TestScanner_ParseResults_FiltersDependencyFindings(t *testing.T) {
 // for AffectedSymbols must be the vulnerable symbol (Trace[0]), not
 // the caller frames that follow it up the call stack.
 func TestScanner_ParseResults_VulnerableSymbolNotCallers(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	// Trace[0] is the vulnerable symbol; the rest are its callers.
 	jsonStream := `
@@ -366,7 +367,7 @@ func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''
 func capturingScanner(t *testing.T, buf *bytes.Buffer, level slog.Level) *Scanner {
 	t.Helper()
 	handler := slog.NewTextHandler(buf, &slog.HandlerOptions{Level: level})
-	return New("test", fixtureSnapshotStore(t)).WithLogger(slog.New(handler))
+	return New(goenv.New(), "test", fixtureSnapshotStore(t)).WithLogger(slog.New(handler))
 }
 
 // fixtureSnapshotVersion is the generation vulnDBZip stamps into index/db.json,
@@ -491,7 +492,7 @@ func TestScan_GoModDownloadFailureLogsAtDebugNotWarn(t *testing.T) {
 // that owns the vulnerable symbol, so a per-module verdict can be derived for
 // the whole build. Stdlib advisories collapse onto the {stdlib, ""} key.
 func TestScanner_ParseResultsByModule_GroupsAllModules(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	jsonStream := `
 {"osv": {"id": "GO-SELF-0001", "summary": "Vuln in x/crypto"}}
@@ -605,7 +606,7 @@ func TestScan_ExistingGoModIsNotReplacedBySynthesis(t *testing.T) {
 // no go.mod are separate conditions, and neither is the module-zip no-go-mod
 // reason, which names a property of a published artefact instead.
 func TestScanProject_InputFaultsCarryDistinctReasons(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 	s.logger = slog.New(slog.NewTextHandler(io.Discard, nil))
 
 	missing := filepath.Join(t.TempDir(), "does-not-exist")

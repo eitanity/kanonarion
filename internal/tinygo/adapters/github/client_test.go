@@ -123,7 +123,7 @@ func TestAssets(t *testing.T) {
 			http.Error(w, "limited", http.StatusForbidden)
 		}
 	})
-	c := github.NewWithBaseURL(srv.URL + "/")
+	c := github.NewWithBaseURL(goenv.New(), srv.URL+"/")
 	assets, found, err := c.Assets(context.Background(), "v0.42.0")
 	if err != nil || !found || len(assets) != 1 || assets[0].URL != "https://x/tgz" || assets[0].Digest != "sha256:ab" {
 		t.Errorf("Assets = %+v, %v, %v", assets, found, err)
@@ -142,10 +142,10 @@ func assetsRefusals(t *testing.T, c *github.Client) {
 	if _, _, err := c.Assets(context.Background(), "v0.0.1"); err == nil || !strings.Contains(err.Error(), "403") {
 		t.Errorf("a refused listing err = %v", err)
 	}
-	if _, _, err := github.NewWithBaseURL("http://127.0.0.1:0/").Assets(context.Background(), "v0.42.0"); err == nil {
+	if _, _, err := github.NewWithBaseURL(goenv.New(), "http://127.0.0.1:0/").Assets(context.Background(), "v0.42.0"); err == nil {
 		t.Error("an unreachable API answered")
 	}
-	if _, _, err := github.NewWithBaseURL("://bad").Assets(context.Background(), "v0.42.0"); err == nil {
+	if _, _, err := github.NewWithBaseURL(goenv.New(), "://bad").Assets(context.Background(), "v0.42.0"); err == nil {
 		t.Error("an unparseable URL was requested")
 	}
 }
@@ -167,7 +167,7 @@ func TestRead_MeasuresTheArchiveAndItsSourceTree(t *testing.T) {
 			http.NotFound(w, r)
 		}
 	})
-	c := github.New()
+	c := github.New(goenv.New())
 	for name, tc := range map[string]struct{ url, asset, digest string }{
 		"tar.gz": {srv.URL + "/a.tar.gz", "tinygo0.42.0.linux-amd64.tar.gz", sum(tgzTrailing)},
 		"zip":    {srv.URL + "/a.zip", "tinygo0.42.0.windows-amd64.zip", sum(zp)},
@@ -197,7 +197,7 @@ func TestRead_ACorruptTarIsRefused(t *testing.T) {
 	srv, _ := serve(t, func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write(tgz[:len(tgz)/2]) //nolint:errcheck // seen by the client
 	})
-	if _, err := github.New().Read(context.Background(), srv.URL, "a.tar.gz"); err == nil {
+	if _, err := github.New(goenv.New()).Read(context.Background(), srv.URL, "a.tar.gz"); err == nil {
 		t.Error("a truncated archive was measured")
 	}
 }
@@ -206,7 +206,7 @@ func TestRead_ACorruptTarIsRefused(t *testing.T) {
 // environment declares no network, measured against a server ready to answer.
 func TestClient_RefusedUnderAirGap(t *testing.T) {
 	srv, hits := serve(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`{}`)) }) //nolint:errcheck // seen by the client
-	if _, _, err := github.NewWithBaseURL(srv.URL+"/").Assets(context.Background(), "v0.42.0"); err != nil {
+	if _, _, err := github.NewWithBaseURL(goenv.New(), srv.URL+"/").Assets(context.Background(), "v0.42.0"); err != nil {
 		t.Fatalf("control: %v", err)
 	}
 	if hits.Load() != 1 {
@@ -218,7 +218,7 @@ func TestClient_RefusedUnderAirGap(t *testing.T) {
 	}
 	t.Setenv("GOENV", path)
 	t.Setenv("GOPROXY", "")
-	c := github.NewWithBaseURL(srv.URL + "/")
+	c := github.NewWithBaseURL(goenv.New(), srv.URL+"/")
 	if _, _, err := c.Assets(context.Background(), "v0.42.0"); !errors.Is(err, goenv.ErrNetworkForbidden) {
 		t.Errorf("Assets err = %v, want the no-network refusal", err)
 	}

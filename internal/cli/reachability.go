@@ -1759,9 +1759,9 @@ func runLocalReachabilityInner(ctx context.Context, abs string, stderr io.Writer
 	// anchor above selected the walk of that frame.
 	uc := localapp.NewLocalReachabilityUseCase(
 		localsnapshot.Builder{},
-		localimporter.New("").WithTarget(declaredTarget).WithTinyGo(declaredTinyGo),
+		localimporter.New(runCaches.env, "").WithTarget(declaredTarget).WithTinyGo(declaredTinyGo),
 		vulnLoader,
-		localprober.New("").WithTarget(declaredTarget).WithTinyGo(declaredTinyGo),
+		localprober.New(runCaches.env, "").WithTarget(declaredTarget).WithTinyGo(declaredTinyGo),
 		clock.System{},
 	).WithFrame(invocationFrame())
 

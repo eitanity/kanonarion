@@ -1,6 +1,7 @@
 package staticcha
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"errors"
 	"io"
@@ -19,7 +20,7 @@ import (
 const analysedDir = "/tmp/analysed-module"
 
 func quietAnalyser() *Analyser {
-	return New("0.0.0-test", "", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return New(goenv.New(), "0.0.0-test", "", slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 // swapProbe installs a probe outcome for the duration of one test.

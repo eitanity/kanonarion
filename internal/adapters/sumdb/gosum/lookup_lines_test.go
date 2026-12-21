@@ -1,6 +1,7 @@
 package gosum
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"crypto/rand"
 	"net/http"
@@ -45,6 +46,7 @@ func newCountingSignedServerClient(t *testing.T, record string) (*Client, *atomi
 	host := ts.Listener.Addr().String()
 	cacheDir := t.TempDir()
 	return &Client{
+		env:    goenv.New(),
 		server: host,
 		newOps: func() *ops {
 			return &ops{server: host, key: vkey, cacheDir: cacheDir, httpCli: ts.Client()}

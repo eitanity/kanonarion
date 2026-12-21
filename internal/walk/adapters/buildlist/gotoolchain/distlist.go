@@ -25,7 +25,7 @@ import (
 // host, and the host needs no validating.
 func (r *Resolver) SupportedTargets(ctx context.Context) ([]goenv.Target, error) {
 	bin := r.goBin()
-	if cached, ok := loadDistList(bin); ok {
+	if cached, ok := r.distLists.load(bin); ok {
 		return cached, nil
 	}
 	// The environment is deliberately NOT this resolver's target: `go tool dist
@@ -56,7 +56,7 @@ func (r *Resolver) SupportedTargets(ctx context.Context) ([]goenv.Target, error)
 		// against, and answering "unsupported" from it would refuse every pair.
 		return nil, fmt.Errorf("go tool dist list named no platform; this toolchain cannot say what it builds for")
 	}
-	storeDistList(bin, targets)
+	r.distLists.store(bin, targets)
 	return targets, nil
 }
 
@@ -81,25 +81,28 @@ func (r *Resolver) Supports(ctx context.Context, t goenv.Target) (bool, []goenv.
 	return false, targets, nil
 }
 
-// distLists memoises `go tool dist list` per go binary, which is what "queried
-// once from the toolchain in hand" means when one process runs several children
-// under one toolchain. Only successes are stored: a failed probe is a fact about
-// this moment rather than about the toolchain, and caching it would make one
-// stumble answer for the rest of the run.
-var (
-	distListMu sync.Mutex
-	distLists  = map[string][]goenv.Target{}
-)
+// DistLists memoises `go tool dist list` per go binary, which is what "queried
+// once from the toolchain in hand" means when one composition runs several
+// children under one toolchain. Only successes are stored: a failed probe is a
+// fact about this moment rather than about the toolchain, and caching it would
+// make one stumble answer for the rest of the run.
+type DistLists struct {
+	mu    sync.Mutex
+	lists map[string][]goenv.Target
+}
 
-func loadDistList(bin string) ([]goenv.Target, bool) {
-	distListMu.Lock()
-	defer distListMu.Unlock()
-	list, ok := distLists[bin]
+// NewDistLists returns a cache that holds no list yet.
+func NewDistLists() *DistLists { return &DistLists{lists: map[string][]goenv.Target{}} }
+
+func (d *DistLists) load(bin string) ([]goenv.Target, bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	list, ok := d.lists[bin]
 	return list, ok
 }
 
-func storeDistList(bin string, list []goenv.Target) {
-	distListMu.Lock()
-	defer distListMu.Unlock()
-	distLists[bin] = list
+func (d *DistLists) store(bin string, list []goenv.Target) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.lists[bin] = list
 }

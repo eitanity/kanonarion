@@ -41,6 +41,20 @@ import (
 // errors.Is.
 var ErrNetworkForbidden = errors.New("GOPROXY=off")
 
+// Env resolves Go environment values for one composition. It holds what it
+// has read, so two instances in one process share nothing.
+type Env struct {
+	fileMu     sync.Mutex
+	filePath   string
+	fileVals   map[string]string
+	fileRead   bool
+	patternMu  sync.Mutex
+	patternMap map[string][]string
+}
+
+// New returns an Env that has read nothing yet.
+func New() *Env { return &Env{patternMap: map[string][]string{}} }
+
 // Value returns the value of a Go environment variable, resolved as the go
 // command resolves it.
 //
@@ -48,23 +62,23 @@ var ErrNetworkForbidden = errors.New("GOPROXY=off")
 // env file is consulted. An empty-but-set variable falls through to the file,
 // which is what the go command does and is not the same as unset: it means
 // "this shell says nothing", not "this shell says empty".
-func Value(key string) string {
+func (e *Env) Value(key string) string {
 	if v := os.Getenv(key); v != "" {
 		return v
 	}
-	return fileValues()[key]
+	return e.fileValues()[key]
 }
 
 // Proxy returns the effective GOPROXY: the value a command line declared with
 // Declare, else the resolved environment value, empty when none names one.
-func Proxy() string {
+func (e *Env) Proxy() string {
 	declaredMu.Lock()
 	v := declared
 	declaredMu.Unlock()
 	if v != "" {
 		return v
 	}
-	return Value("GOPROXY")
+	return e.Value("GOPROXY")
 }
 
 var (
@@ -114,7 +128,7 @@ func Declare(value string) (func() error, error) {
 // Only `off` forbids the network. `direct` does not: it selects VCS-origin
 // fetching, which is a different route to the network rather than the absence
 // of one, and an adapter that cannot serve it refuses for that reason instead.
-func NetworkForbidden() bool { return FirstProxyEntry(Proxy()) == "off" }
+func (e *Env) NetworkForbidden() bool { return FirstProxyEntry(e.Proxy()) == "off" }
 
 // FirstProxyEntry returns the first usable entry of a GOPROXY-shaped list, or
 // "" when the list names none.
@@ -150,13 +164,6 @@ func envFilePath() string {
 	return filepath.Join(dir, "go", "env")
 }
 
-var (
-	fileMu     sync.Mutex
-	cachedPath string
-	cachedVals map[string]string
-	cached     bool
-)
-
 // fileValues returns the parsed env file, reading it at most once per path.
 //
 // The cache is keyed on the resolved path rather than being a plain sync.Once
@@ -165,15 +172,15 @@ var (
 // than replaying the first one. Within one path the file is read once: this is
 // consulted on every egress decision, and a per-decision stat/read would be a
 // syscall added to paths that make no I/O at all.
-func fileValues() map[string]string {
+func (e *Env) fileValues() map[string]string {
 	path := envFilePath()
-	fileMu.Lock()
-	defer fileMu.Unlock()
-	if cached && cachedPath == path {
-		return cachedVals
+	e.fileMu.Lock()
+	defer e.fileMu.Unlock()
+	if e.fileRead && e.filePath == path {
+		return e.fileVals
 	}
-	cachedPath, cachedVals, cached = path, parseEnvFile(path), true
-	return cachedVals
+	e.filePath, e.fileVals, e.fileRead = path, parseEnvFile(path), true
+	return e.fileVals
 }
 
 // parseEnvFile reads and parses Go's env file. An absent or unreadable file is

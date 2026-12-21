@@ -64,7 +64,7 @@ func TestOnDiskToolchainsAtLeast_SearchesTheInstalledSDKBeforeTheModuleCache(t *
 	fakeSDK(t, filepath.Join(modcache, "golang.org",
 		"toolchain@v0.0.1-go1.26.6."+runtime.GOOS+"-"+runtime.GOARCH), "go1.26.6")
 
-	found := goenv.OnDiskToolchainsAtLeast("1.26.6")
+	found := goenv.New().OnDiskToolchainsAtLeast("1.26.6")
 
 	if len(found) != 1 {
 		t.Fatalf("found %v, want the one toolchain offered once", names(found))
@@ -82,7 +82,7 @@ func TestOnDiskToolchainsAtLeast_FindsAToolchainTheGoCommandUnpacked(t *testing.
 	root := fakeSDK(t, filepath.Join(modcache, "golang.org",
 		"toolchain@v0.0.1-go1.26.6."+runtime.GOOS+"-"+runtime.GOARCH), "go1.26.6")
 
-	found := goenv.OnDiskToolchainsAtLeast("1.26.6")
+	found := goenv.New().OnDiskToolchainsAtLeast("1.26.6")
 
 	if len(found) != 1 || found[0].Root != root {
 		t.Fatalf("found %v, want the module cache toolchain at %s", names(found), root)
@@ -97,7 +97,7 @@ func TestOnDiskToolchainsAtLeast_NamesAToolchainByItsOwnVersionFile(t *testing.T
 	home, _ := isolate(t)
 	fakeSDK(t, filepath.Join(home, "sdk", "go1.20.0"), "go1.30.1")
 
-	found := goenv.OnDiskToolchainsAtLeast("1.26.6")
+	found := goenv.New().OnDiskToolchainsAtLeast("1.26.6")
 
 	if len(found) != 1 || found[0].Name != "go1.30.1" {
 		t.Fatalf("found %v, want go1.30.1 — the version the toolchain states, not the one its directory is called", names(found))
@@ -120,7 +120,7 @@ func TestOnDiskToolchainsAtLeast_ExcludesWhatCannotServe(t *testing.T) {
 		t.Fatalf("Chmod: %v", err)
 	}
 
-	if found := goenv.OnDiskToolchainsAtLeast("1.26.6"); len(found) != 0 {
+	if found := goenv.New().OnDiskToolchainsAtLeast("1.26.6"); len(found) != 0 {
 		t.Fatalf("found %v, want nothing offered", names(found))
 	}
 }
@@ -134,7 +134,7 @@ func TestOnDiskToolchainsAtLeast_RefusesAnUnreadableRequirement(t *testing.T) {
 	fakeSDK(t, filepath.Join(home, "sdk", "go1.30.0"), "go1.30.0")
 
 	for _, min := range []string{"1.27rc1", "", "tip", "1"} {
-		if found := goenv.OnDiskToolchainsAtLeast(min); len(found) != 0 {
+		if found := goenv.New().OnDiskToolchainsAtLeast(min); len(found) != 0 {
 			t.Errorf("min %q offered %v, want nothing", min, names(found))
 		}
 	}
@@ -147,7 +147,7 @@ func TestToolchainShims_NamesEachLinkAsTheGoCommandLooksForIt(t *testing.T) {
 	home, _ := isolate(t)
 	sdk := fakeSDK(t, filepath.Join(home, "sdk", "go1.30.0"), "go1.30.0")
 
-	dir, err := goenv.ToolchainShims(goenv.OnDiskToolchainsAtLeast("1.26.6"))
+	dir, err := goenv.ToolchainShims(goenv.New().OnDiskToolchainsAtLeast("1.26.6"))
 	if err != nil {
 		t.Fatalf("ToolchainShims: %v", err)
 	}
@@ -257,7 +257,7 @@ func lastEnv(env []string, key string) (string, bool) {
 func TestToolchains_SettlesOncePerOperation(t *testing.T) {
 	home, _ := isolate(t)
 	fakeSDK(t, filepath.Join(home, "sdk", "go1.30.0"), "go1.30.0")
-	tc := goenv.NewToolchains()
+	tc := goenv.New().NewToolchains()
 	t.Cleanup(func() {
 		if err := tc.Close(); err != nil {
 			t.Errorf("Close: %v", err)
@@ -293,7 +293,7 @@ func TestToolchains_SettlesOncePerOperation(t *testing.T) {
 // cannot tell their own shell from this tool's posture.
 func TestToolchains_RefusesInKanonarionsOwnName(t *testing.T) {
 	isolate(t)
-	tc := goenv.NewToolchains()
+	tc := goenv.New().NewToolchains()
 	reported := "go: go.mod requires go >= 1.28 (running go 1.26.5; GOTOOLCHAIN=local)"
 
 	retry, refusal := tc.Escalate(reported)
@@ -323,7 +323,7 @@ func TestToolchains_RefusesInKanonarionsOwnName(t *testing.T) {
 // is shown depend on which child happened to fail first.
 func TestToolchains_RepeatsTheRefusalToEveryChildOfTheOperation(t *testing.T) {
 	isolate(t)
-	tc := goenv.NewToolchains()
+	tc := goenv.New().NewToolchains()
 	reported := "go: go.mod requires go >= 1.28 (running go 1.26.5; GOTOOLCHAIN=local)"
 
 	_, first := tc.Escalate(reported)
@@ -347,7 +347,7 @@ func TestToolchains_RepeatsTheRefusalToEveryChildOfTheOperation(t *testing.T) {
 func TestToolchains_IgnoresAFailureThatIsNotTheToolchainGap(t *testing.T) {
 	home, _ := isolate(t)
 	fakeSDK(t, filepath.Join(home, "sdk", "go1.30.0"), "go1.30.0")
-	tc := goenv.NewToolchains()
+	tc := goenv.New().NewToolchains()
 
 	for _, detail := range []string{
 		"go: module lookup disabled by GOPROXY=off",
@@ -374,7 +374,7 @@ func TestToolchains_NeverEscalatesUnderATinyGoFrame(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewTinyGo: %v", err)
 	}
-	tc := goenv.NewToolchainsFor(f)
+	tc := goenv.New().NewToolchainsFor(f)
 	base := []string{"PATH=/usr/bin", "GOTOOLCHAIN=local"}
 
 	retry, refusal := tc.Escalate("go: go.mod requires go >= 1.28 (running go 1.27.2; GOTOOLCHAIN=local)")
@@ -388,10 +388,10 @@ func TestToolchains_NeverEscalatesUnderATinyGoFrame(t *testing.T) {
 	if want := filepath.Join(root, "bin", "go"); tc.GoBinary() != want {
 		t.Errorf("GoBinary = %s, want the frame's %s", tc.GoBinary(), want)
 	}
-	if got := goenv.NewToolchains().GoBinary(); got != "go" {
+	if got := goenv.New().NewToolchains().GoBinary(); got != "go" {
 		t.Errorf("with no frame GoBinary = %s, want go from PATH", got)
 	}
-	if got := goenv.NewToolchainsFor(goenv.TinyGo{}).GoBinary(); got != "go" {
+	if got := goenv.New().NewToolchainsFor(goenv.TinyGo{}).GoBinary(); got != "go" {
 		t.Errorf("with an undeclared frame GoBinary = %s, want go from PATH", got)
 	}
 }
@@ -401,11 +401,11 @@ func TestToolchains_NeverEscalatesUnderATinyGoFrame(t *testing.T) {
 func TestOnDiskToolchainNamed_IsExact(t *testing.T) {
 	home, _ := isolate(t)
 	fakeSDK(t, filepath.Join(home, "sdk", "go1.27.4"), "go1.27.4")
-	if tc, ok := goenv.OnDiskToolchainNamed("go1.27.3"); ok {
+	if tc, ok := goenv.New().OnDiskToolchainNamed("go1.27.3"); ok {
 		t.Errorf("go1.27.3 was served by %+v", tc)
 	}
 	root := fakeSDK(t, filepath.Join(home, "sdk", "go1.27.3"), "go1.27.3")
-	if tc, ok := goenv.OnDiskToolchainNamed("go1.27.3"); !ok || tc.Root != root {
+	if tc, ok := goenv.New().OnDiskToolchainNamed("go1.27.3"); !ok || tc.Root != root {
 		t.Errorf("OnDiskToolchainNamed = %+v, %t, want %s", tc, ok, root)
 	}
 }

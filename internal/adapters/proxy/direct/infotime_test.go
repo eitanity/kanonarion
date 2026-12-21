@@ -1,6 +1,7 @@
 package direct_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -23,7 +24,7 @@ func TestProxy_Info_DecodesTime(t *testing.T) {
 				t.Errorf("writing .info: %v", err)
 			}
 		}))
-		p, err := proxyadapter.New(srv.URL, true)
+		p, err := proxyadapter.New(goenv.New(), srv.URL, true)
 		if err != nil {
 			t.Fatalf("New: %v", err)
 		}

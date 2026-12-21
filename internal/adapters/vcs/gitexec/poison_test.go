@@ -1,6 +1,7 @@
 package gitexec_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"fmt"
 	"net"
@@ -227,7 +228,7 @@ func TestGitEnv_ReadsNoAmbientConfigFile(t *testing.T) {
 	t.Setenv("GIT_CONFIG_KEY_0", "core.hooksPath")
 	t.Setenv("GIT_CONFIG_VALUE_0", "/poisoned")
 
-	c := gitexec.New()
+	c := gitexec.New(goenv.New())
 	out := runGitWithAdapterEnv(t, c, t.TempDir(), "config", "--list", "--show-origin")
 
 	for line := range strings.SplitSeq(strings.TrimSpace(out), "\n") {
@@ -257,7 +258,7 @@ func TestGitEnv_TokenConfigIsTheOnlyConfigInEffect(t *testing.T) {
 	poisonHome(t, "[core]\n\thooksPath = /poisoned\n")
 	t.Setenv("GITHUB_TOKEN", "fixture-token-not-a-credential")
 
-	c := gitexec.New()
+	c := gitexec.New(goenv.New())
 	out := runGitWithAdapterEnv(t, c, t.TempDir(), "config", "--list")
 
 	// Keys alone cannot decide this: the adapter sets core.hooksPath itself, so

@@ -59,6 +59,7 @@ type Client struct {
 	// declaration switched the checksum database off, which is the difference
 	// between "the operator chose this" and "something went wrong".
 	disabledReason string
+	env            *goenv.Env
 }
 
 // ErrInvalidGOSUMDB marks a GOSUMDB value the go command would refuse.
@@ -149,19 +150,19 @@ func isLoopback(host string) bool {
 //
 // A GOSUMDB value the go command would refuse is an error wrapping
 // ErrInvalidGOSUMDB: it names no database, so no lookup could stand for it.
-func New(cacheDir string) (*Client, error) {
-	gosumdb := goenv.Value("GOSUMDB")
+func New(env *goenv.Env, cacheDir string) (*Client, error) {
+	gosumdb := env.Value("GOSUMDB")
 	switch {
 	case gosumdb == "off":
-		return &Client{disabledReason: "GOSUMDB=off"}, nil
-	case goenv.NetworkForbidden():
+		return &Client{disabledReason: "GOSUMDB=off", env: env}, nil
+	case env.NetworkForbidden():
 		// The go command reaches the checksum database through $GOPROXY, so
 		// GOPROXY=off withdraws this traffic exactly as it withdraws a module
 		// fetch. Reported as a policy answer, not a failure: retrying cannot
 		// change an operator's declaration.
-		return &Client{disabledReason: "GOPROXY=off: the environment declares no checksum-database traffic"}, nil
-	case noSumCheckDisablesAll():
-		return &Client{disabledReason: "GONOSUMCHECK=" + goenv.Value("GONOSUMCHECK")}, nil
+		return &Client{disabledReason: "GOPROXY=off: the environment declares no checksum-database traffic", env: env}, nil
+	case noSumCheckDisablesAll(env):
+		return &Client{disabledReason: "GONOSUMCHECK=" + env.Value("GONOSUMCHECK"), env: env}, nil
 	}
 
 	db, err := parseGOSUMDB(gosumdb)
@@ -170,7 +171,7 @@ func New(cacheDir string) (*Client, error) {
 	}
 
 	if cacheDir == "" {
-		cacheDir = resolveCacheDir(db.name)
+		cacheDir = resolveCacheDir(env, db.name)
 	}
 
 	newOps := func() *ops {
@@ -184,13 +185,13 @@ func New(cacheDir string) (*Client, error) {
 			},
 		}
 	}
-	return &Client{newOps: newOps, server: db.name}, nil
+	return &Client{newOps: newOps, server: db.name, env: env}, nil
 }
 
 // CheckConfig reports the error New would return for the environment as it
 // stands, so a command can refuse before it opens a store or fetches anything.
-func CheckConfig() error {
-	_, err := New("")
+func CheckConfig(env *goenv.Env) error {
+	_, err := New(env, "")
 	return err
 }
 
@@ -240,7 +241,7 @@ func (c *Client) Lookup(_ context.Context, coord coordinate.ModuleCoordinate) po
 			Unavailability: ports.SumDBUnavailabilityPolicy,
 		}
 	}
-	if name, ok := goenv.NoSumDB(coord.Path()); ok {
+	if name, ok := c.env.NoSumDB(coord.Path()); ok {
 		return ports.SumDBResult{
 			Available:      false,
 			Reason:         "module matches GONOSUMCHECK/GOPRIVATE pattern; the setting in force is " + name,
@@ -537,11 +538,11 @@ func (o *ops) configPath(file string) string {
 // Both variables are resolved the go command's way, so a cache relocated with
 // `go env -w GOMODCACHE=...` is the one this writes to rather than a second
 // copy beside it.
-func resolveCacheDir(server string) string {
-	if modcache := goenv.Value("GOMODCACHE"); modcache != "" {
+func resolveCacheDir(env *goenv.Env, server string) string {
+	if modcache := env.Value("GOMODCACHE"); modcache != "" {
 		return filepath.Join(modcache, "download", "sumdb", server)
 	}
-	if gopath := goenv.Value("GOPATH"); gopath != "" {
+	if gopath := env.Value("GOPATH"); gopath != "" {
 		return filepath.Join(gopath, "pkg", "mod", "cache", "download", "sumdb", server)
 	}
 	// Fall back to UserCacheDir so Merkle tiles persist across invocations
@@ -556,14 +557,16 @@ func resolveCacheDir(server string) string {
 
 // matchesNoSum reports whether the module path is excluded from sumdb
 // checking; the rule is the shared private-module matcher's.
-func matchesNoSum(modulePath string) bool {
-	_, ok := goenv.NoSumDB(modulePath)
+func matchesNoSum(env *goenv.Env, modulePath string) bool {
+	_, ok := env.NoSumDB(modulePath)
 	return ok
 }
 
-func noSumPatterns() []string { return goenv.NoSumDBPatterns() }
+func noSumPatterns(env *goenv.Env) []string { return env.NoSumDBPatterns() }
 
 // noSumCheckDisablesAll reports whether GONOSUMCHECK carries its legacy boolean
 // meaning — switch the checksum database off for everything — rather than a
 // pattern list.
-func noSumCheckDisablesAll() bool { return goenv.IsBooleanTrue(goenv.Value("GONOSUMCHECK")) }
+func noSumCheckDisablesAll(env *goenv.Env) bool {
+	return goenv.IsBooleanTrue(env.Value("GONOSUMCHECK"))
+}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/constant"
+	"go/importer"
 	"go/parser"
 	"go/token"
 	"go/types"
@@ -2002,5 +2003,234 @@ func TestOverrideHostIsTestOnly(t *testing.T) {
 	}
 	if !seen {
 		t.Fatal("goenv was not among the loaded packages: the guard would pass vacuously")
+	}
+}
+
+// mutableGlobalExemptions names each package-level variable outside internal/cli
+// that is written while the program runs, with the reason it stays.
+//
+// Every other such variable is shared by every caller in a process that
+// imports the library, so its state belongs on a value a composition root
+// builds. Key: repo-relative package directory, ".", variable name.
+var mutableGlobalExemptions = map[string]string{
+	"internal/adapters/sqlitestore.retries": "process counter: the store-lock retries a run reports once, at its end",
+	"internal/adapters/interrupt.counts":    "process counter: the operations a signal stopped, which a run reports once",
+	"internal/adapters/goenv.declared": "--goproxy, which an entry point installs as this process's GOPROXY and " +
+		"exports to its children",
+	"internal/adapters/goenv.declaredMu":    "guards declared",
+	"internal/adapters/recordseal.location": "the store the running invocation reads, which an entry point installs for a refusal to name",
+	"internal/composition/storage.registry": "the storage backends this binary links, which main registers",
+	"internal/adapters/goenv.hostTarget":    "test seam: a test pins the host platform",
+	"internal/gotoolchain.analysingGo":      "test seam: a test pins the Go this binary was built with",
+	"internal/callgraph/adapters/analyser/staticcha.toolchainProbe": "the go-command probe an entry point installs " +
+		"for the analysis it runs; a test replaces it",
+	"internal/callgraph/adapters/analyser/staticcha.sourceDirsProbe": "the go-command probe an entry point " +
+		"installs for the analysis it runs; a test replaces it",
+}
+
+// TestNoMutablePackageState fails on a package-level variable outside
+// internal/cli that is a sync or sync/atomic value, or that non-test code
+// assigns, or assigns an element or field of, outside its declaration. It also
+// fails on an exemption that no longer names such a variable.
+func TestNoMutablePackageState(t *testing.T) {
+	cfg := &packages.Config{
+		Mode: packages.NeedName | packages.NeedSyntax | packages.NeedTypes | packages.NeedTypesInfo,
+		Dir:  "..",
+	}
+	pkgs, err := packages.Load(cfg, "./internal/...", "./pkg/...", "./cmd/...")
+	if err != nil {
+		t.Fatalf("packages.Load: %v", err)
+	}
+	if packages.PrintErrors(pkgs) > 0 {
+		t.Fatalf("packages.Load reported errors")
+	}
+	seen := map[string]bool{}
+	checked := 0
+	for _, pkg := range pkgs {
+		dir := rel(pkg.PkgPath)
+		if dir == "internal/cli" || strings.HasPrefix(dir, "internal/cli/") {
+			continue
+		}
+		checked++
+		for _, v := range mutableGlobals(pkg.Syntax, pkg.Types, pkg.TypesInfo) {
+			key := dir + "." + v
+			if _, ok := mutableGlobalExemptions[key]; ok {
+				seen[key] = true
+				continue
+			}
+			t.Errorf("%s is package-level state written at run time, shared by every caller in a process: "+
+				"hold it on a value the composition root builds and passes in, or add it to "+
+				"mutableGlobalExemptions with the reason it stays", key)
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no package was checked: the load is reading the wrong place")
+	}
+	for key, reason := range mutableGlobalExemptions {
+		if !seen[key] {
+			t.Errorf("mutableGlobalExemptions names %s (%s), which is no longer package-level state written "+
+				"at run time — remove the entry", key, reason)
+		}
+	}
+}
+
+// mutableGlobals returns, sorted, the package-level variables of pkg that are
+// a sync or sync/atomic value or that a statement in files assigns, assigns an
+// element or field of, increments, or deletes from.
+func mutableGlobals(files []*ast.File, pkg *types.Package, info *types.Info) []string {
+	found := map[string]bool{}
+	scope := pkg.Scope()
+	for _, name := range scope.Names() {
+		if v, ok := scope.Lookup(name).(*types.Var); ok && holdsSyncValue(v.Type(), map[types.Type]bool{}) {
+			found[name] = true
+		}
+	}
+	for _, f := range files {
+		ast.Inspect(f, func(n ast.Node) bool {
+			for _, target := range writtenExprs(n, info) {
+				if v := rootGlobal(target, scope, info); v != nil {
+					found[v.Name()] = true
+				}
+			}
+			return true
+		})
+	}
+	out := make([]string, 0, len(found))
+	for name := range found {
+		out = append(out, name)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// writtenExprs returns what n writes to: an assignment's left-hand sides, an
+// increment's operand, or the map a delete or clear empties.
+func writtenExprs(n ast.Node, info *types.Info) []ast.Expr {
+	switch s := n.(type) {
+	case *ast.AssignStmt:
+		return s.Lhs
+	case *ast.IncDecStmt:
+		return []ast.Expr{s.X}
+	case *ast.CallExpr:
+		if id, ok := s.Fun.(*ast.Ident); ok && len(s.Args) > 0 {
+			if b, ok := info.Uses[id].(*types.Builtin); ok && (b.Name() == "delete" || b.Name() == "clear") {
+				return s.Args[:1]
+			}
+		}
+	}
+	return nil
+}
+
+// rootGlobal is the package-level variable e writes through, or nil: e itself,
+// or the variable an index, field, dereference or parenthesis is taken of.
+func rootGlobal(e ast.Expr, scope *types.Scope, info *types.Info) *types.Var {
+	for {
+		switch x := e.(type) {
+		case *ast.IndexExpr:
+			e = x.X
+		case *ast.IndexListExpr:
+			e = x.X
+		case *ast.SelectorExpr:
+			e = x.X
+		case *ast.StarExpr:
+			e = x.X
+		case *ast.ParenExpr:
+			e = x.X
+		case *ast.Ident:
+			if v, ok := info.Uses[x].(*types.Var); ok && v.Parent() == scope {
+				return v
+			}
+			return nil
+		default:
+			return nil
+		}
+	}
+}
+
+// holdsSyncValue reports a type declared in sync or sync/atomic, or one that
+// holds such a value: through a pointer, an element, a field or a named type
+// this module declares. Another module's type keeps its locks to itself, as
+// strings.Replacer does.
+func holdsSyncValue(t types.Type, seen map[types.Type]bool) bool {
+	if seen[t] {
+		return false
+	}
+	seen[t] = true
+	switch x := t.(type) {
+	case *types.Named:
+		pkg := x.Obj().Pkg()
+		switch {
+		case pkg == nil:
+			return false
+		case pkg.Path() == "sync" || pkg.Path() == "sync/atomic":
+			return true
+		case pkg.Path() != modulePath && !strings.HasPrefix(pkg.Path(), modulePath+"/"):
+			return false
+		}
+		return holdsSyncValue(x.Underlying(), seen)
+	case *types.Pointer:
+		return holdsSyncValue(x.Elem(), seen)
+	case *types.Array:
+		return holdsSyncValue(x.Elem(), seen)
+	case *types.Slice:
+		return holdsSyncValue(x.Elem(), seen)
+	case *types.Map:
+		return holdsSyncValue(x.Elem(), seen)
+	case *types.Struct:
+		for i := range x.NumFields() {
+			if holdsSyncValue(x.Field(i).Type(), seen) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// TestMutableGlobalsCatchesACache runs the checker on an adapter holding a
+// package-level cache, so a checker that stopped seeing one fails here.
+func TestMutableGlobalsCatchesACache(t *testing.T) {
+	const src = `package adapter
+
+import "sync"
+
+var (
+	mu    sync.Mutex
+	cache = map[string]string{}
+	table = map[string]string{"a": "b"}
+	limit = 3
+	hits  int
+	built = build()
+	seen  [2]struct{ n sync.Once }
+)
+
+func build() map[string]bool {
+	m := map[string]bool{}
+	m["x"] = true
+	return m
+}
+
+func Get(k string) string {
+	mu.Lock()
+	defer mu.Unlock()
+	if v, ok := cache[k]; ok {
+		return v
+	}
+	cache[k] = table[k]
+	hits++
+	return cache[k] + string(rune(limit))
+}
+`
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "adapter.go", src, 0)
+	if err != nil {
+		t.Fatalf("parse synthetic source: %v", err)
+	}
+	info := &types.Info{Uses: map[*ast.Ident]types.Object{}, Defs: map[*ast.Ident]types.Object{}}
+	pkg, err := (&types.Config{Importer: importer.ForCompiler(fset, "source", nil)}).Check("adapter", fset, []*ast.File{f}, info)
+	if err != nil {
+		t.Fatalf("type-check synthetic source: %v", err)
+	}
+	if got, want := strings.Join(mutableGlobals([]*ast.File{f}, pkg, info), " "), "cache hits mu seen"; got != want {
+		t.Errorf("mutableGlobals = %q, want %q", got, want)
 	}
 }

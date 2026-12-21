@@ -45,21 +45,10 @@ func withoutTinyGoLoweringGap(detail string) string {
 	return strings.TrimSuffix(strings.TrimPrefix(rest, "; "), "; ")
 }
 
-// tinyGoLoweringReleases are the releases this binary's lowering table covers,
-// set by the analyser that owns the table.
-var tinyGoLoweringReleases []string
-
-// SetTinyGoLoweringReleases records the releases this binary's lowering table
-// covers and returns the restore.
-func SetTinyGoLoweringReleases(v []string) (restore func()) {
-	prev := tinyGoLoweringReleases
-	tinyGoLoweringReleases = slices.Clone(v)
-	return func() { tinyGoLoweringReleases = prev }
-}
-
-// ClosedByThisBinary reports whether this kanonarion's table covers the release.
-func (g TinyGoLoweringGap) ClosedByThisBinary() bool {
-	return slices.Contains(tinyGoLoweringReleases, g.Found)
+// ClosedByThisBinary reports whether covered, the releases this kanonarion's
+// table covers, includes the release that ran.
+func (g TinyGoLoweringGap) ClosedByThisBinary(covered []string) bool {
+	return slices.Contains(covered, g.Found)
 }
 
 // Statement says whose gap it is; the record's detail has already named it.

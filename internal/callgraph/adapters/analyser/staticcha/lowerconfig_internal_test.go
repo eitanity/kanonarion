@@ -35,7 +35,7 @@ func TestLowerConfig_ReadsTheUnwindTag(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		cfg := New("0.0.0-test", "", slog.Default()).WithTinyGo(f).lowerConfig()
+		cfg := New(goenv.New(), "0.0.0-test", "", slog.Default()).WithTinyGo(f).lowerConfig()
 		if cfg.Unwind != tc.unwind || cfg.Recover != tc.recover {
 			t.Errorf("%s %v: unwind %q recover %v, want %q %v", tc.triple, tc.tags, cfg.Unwind, cfg.Recover, tc.unwind, tc.recover)
 		}

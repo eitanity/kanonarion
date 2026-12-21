@@ -27,22 +27,31 @@ var templateParse = map[string]bool{
 // templateUnbounded is each call that gives a template text this analysis
 // cannot read, or reads it with other delimiters: a module making one has no
 // known name set.
-var templateUnbounded = map[string]bool{}
+var templateUnbounded = newTemplateUnbounded()
 
 // templateExecute is each call that runs a template's lookups.
-var templateExecute = map[string]bool{}
+var templateExecute = newTemplateExecute()
 
-func init() {
+func newTemplateUnbounded() map[string]bool {
+	m := map[string]bool{}
 	for _, pkg := range []string{"text/template", "html/template"} {
 		for _, fn := range []string{"ParseFiles", "ParseGlob", "ParseFS"} {
-			templateUnbounded[pkg+"."+fn] = true
-			templateUnbounded[pkg+".(*Template)."+fn] = true
+			m[pkg+"."+fn] = true
+			m[pkg+".(*Template)."+fn] = true
 		}
-		templateUnbounded[pkg+".(*Template).Delims"] = true
-		templateUnbounded[pkg+".(*Template).AddParseTree"] = true
-		templateExecute[pkg+".(*Template).Execute"] = true
-		templateExecute[pkg+".(*Template).ExecuteTemplate"] = true
+		m[pkg+".(*Template).Delims"] = true
+		m[pkg+".(*Template).AddParseTree"] = true
 	}
+	return m
+}
+
+func newTemplateExecute() map[string]bool {
+	m := map[string]bool{}
+	for _, pkg := range []string{"text/template", "html/template"} {
+		m[pkg+".(*Template).Execute"] = true
+		m[pkg+".(*Template).ExecuteTemplate"] = true
+	}
+	return m
 }
 
 // templateNames collects, per caller module, the field and method names its

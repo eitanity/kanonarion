@@ -1,6 +1,7 @@
 package staticcha_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"log/slog"
 	"strings"
@@ -65,7 +66,7 @@ type Ext struct{ twrap.Base }
 func TestExt(t *testing.T) { twrap.Use(&Ext{}) }
 `,
 	}
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	rec, err := a.Analyse(context.Background(), writeZipToTemp(t, makeZip(t, coord, files)), coord, domain.AnalysisInputs{})
 	if err != nil {
 		t.Fatalf("Analyse: %v", err)

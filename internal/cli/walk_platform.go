@@ -64,7 +64,7 @@ func (e walkBuildEnv) toolchainFilter() *string {
 // filter that guessed would exclude the walks it was meant to find.
 func currentWalkBuildEnv(ctx context.Context, goBinary, projectDir string, logger *slog.Logger) walkBuildEnv {
 	resolved := declaredTarget.OrHost()
-	goVersion, _, _ := gotoolchain.New(goBinary, logger).WithTarget(declaredTarget).WithTinyGo(declaredTinyGo).BuildEnvironment(ctx, projectDir)
+	goVersion, _, _ := gotoolchain.New(goBinary, runCaches.distLists, logger).WithTarget(declaredTarget).WithTinyGo(declaredTinyGo).BuildEnvironment(ctx, projectDir)
 	return walkBuildEnv{
 		platform:      walkports.BuildEnvFilter{GOOS: resolved.GOOS(), GOARCH: resolved.GOARCH(), TinyGoTarget: declaredTinyGo.Target()},
 		toolchain:     goVersion,

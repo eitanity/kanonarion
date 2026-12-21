@@ -37,14 +37,16 @@ type Resolver struct {
 	// none was declared.
 	tinygo goenv.TinyGo
 	logger *slog.Logger
+	// distLists holds the `go tool dist list` answers this composition has read.
+	distLists *DistLists
 }
 
 // New constructs a Resolver. goBinary may be empty (uses "go" from PATH).
-func New(goBinary string, logger *slog.Logger) *Resolver {
+func New(goBinary string, distLists *DistLists, logger *slog.Logger) *Resolver {
 	if logger == nil {
 		logger = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
-	return &Resolver{goBinary: goBinary, logger: logger}
+	return &Resolver{goBinary: goBinary, logger: logger, distLists: distLists}
 }
 
 // WithTarget returns a copy of the resolver whose children resolve for the

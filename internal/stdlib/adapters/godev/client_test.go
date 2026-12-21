@@ -1,6 +1,7 @@
 package godev_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -23,7 +24,7 @@ func TestClient_FetchReleasesAndDownload(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	c := godev.NewWithManifestURL(srv.URL + "/dl/?mode=json&include=all")
+	c := godev.NewWithManifestURL(goenv.New(), srv.URL+"/dl/?mode=json&include=all")
 
 	releases, err := c.FetchReleases(context.Background())
 	if err != nil {
@@ -51,7 +52,7 @@ func TestClient_Non200IsError(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	c := godev.NewWithManifestURL(srv.URL)
+	c := godev.NewWithManifestURL(goenv.New(), srv.URL)
 	if _, err := c.FetchReleases(context.Background()); err == nil {
 		t.Error("expected error on 500 response")
 	}
@@ -66,7 +67,7 @@ func TestClient_BadJSONIsError(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	c := godev.NewWithManifestURL(srv.URL)
+	c := godev.NewWithManifestURL(goenv.New(), srv.URL)
 	if _, err := c.FetchReleases(context.Background()); err == nil {
 		t.Error("expected decode error")
 	}

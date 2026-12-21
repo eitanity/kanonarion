@@ -3,6 +3,7 @@ package staticcha_test
 import (
 	"archive/zip"
 	"bytes"
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"io"
 	"log/slog"
@@ -77,7 +78,7 @@ func writeZipToTemp(t *testing.T, data []byte) string {
 }
 
 func TestAnalyse_BasicCallGraph(t *testing.T) {
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 
 	zipData := makeZip(t, testCoord, testModuleFiles)
 	zipPath := writeZipToTemp(t, zipData)
@@ -144,7 +145,7 @@ func TestAnalyse_BasicCallGraph(t *testing.T) {
 }
 
 func TestAnalyse_DirectConfidence(t *testing.T) {
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipData := makeZip(t, testCoord, testModuleFiles)
 	zipPath := writeZipToTemp(t, zipData)
 	rec, err := a.Analyse(context.Background(), zipPath, testCoord, domain.AnalysisInputs{})
@@ -186,7 +187,7 @@ func CallDoer(d Doer) {
 }
 `,
 	}
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipData := makeZip(t, testCoord, files)
 	zipPath := writeZipToTemp(t, zipData)
 	rec, err := a.Analyse(context.Background(), zipPath, testCoord, domain.AnalysisInputs{})
@@ -211,7 +212,7 @@ func CallDoer(d Doer) {
 }
 
 func TestAnalyse_Deterministic(t *testing.T) {
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipData := makeZip(t, testCoord, testModuleFiles)
 	zipPath := writeZipToTemp(t, zipData)
 
@@ -233,7 +234,7 @@ func TestAnalyse_Deterministic(t *testing.T) {
 }
 
 func TestAnalyse_InvalidZip(t *testing.T) {
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipPath := writeZipToTemp(t, []byte("not a zip"))
 	rec, err := a.Analyse(context.Background(), zipPath, testCoord, domain.AnalysisInputs{})
 	if err != nil {
@@ -245,7 +246,7 @@ func TestAnalyse_InvalidZip(t *testing.T) {
 }
 
 func TestAnalyse_IsExportedAPI(t *testing.T) {
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipData := makeZip(t, testCoord, testModuleFiles)
 	zipPath := writeZipToTemp(t, zipData)
 	rec, err := a.Analyse(context.Background(), zipPath, testCoord, domain.AnalysisInputs{})
@@ -270,7 +271,7 @@ func TestAnalyse_IsExportedAPI(t *testing.T) {
 }
 
 func TestAnalyserMetadata(t *testing.T) {
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	meta := a.AnalyserMetadata()
 	if meta.Algorithm != domain.AlgorithmCHA {
 		t.Errorf("Algorithm = %q, want CHA", meta.Algorithm)
@@ -296,7 +297,7 @@ func greet() {
 }
 `,
 	}
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipData := makeZip(t, testCoord, files)
 	zipPath := writeZipToTemp(t, zipData)
 	rec, err := a.Analyse(context.Background(), zipPath, testCoord, domain.AnalysisInputs{})
@@ -341,7 +342,7 @@ func TestAnalyse_PathTraversalInZip(t *testing.T) {
 
 	zw.Close() //nolint:errcheck,gosec
 
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipPath := writeZipToTemp(t, buf.Bytes())
 	rec, err := a.Analyse(context.Background(), zipPath, testCoord, domain.AnalysisInputs{})
 	if err != nil {
@@ -365,7 +366,7 @@ func UseReflect(v any) string {
 }
 `,
 	}
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipData := makeZip(t, testCoord, files)
 	zipPath := writeZipToTemp(t, zipData)
 	rec, err := a.Analyse(context.Background(), zipPath, testCoord, domain.AnalysisInputs{})
@@ -421,7 +422,7 @@ func TestAnalyse_ZipWithDirectoryEntries(t *testing.T) {
 		t.Fatal(cerr)
 	}
 
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipPath := writeZipToTemp(t, buf.Bytes())
 	rec, err := a.Analyse(context.Background(), zipPath, testCoord, domain.AnalysisInputs{})
 	if err != nil {
@@ -446,7 +447,7 @@ func Good() {}
 func(  // intentional syntax error
 `,
 	}
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipData := makeZip(t, testCoord, files)
 	zipPath := writeZipToTemp(t, zipData)
 	rec, err := a.Analyse(context.Background(), zipPath, testCoord, domain.AnalysisInputs{})
@@ -494,7 +495,7 @@ func helper() {}
 func Broken() int { return notDefined() }
 `,
 	}
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipData := makeZip(t, testCoord, files)
 	zipPath := writeZipToTemp(t, zipData)
 	rec, err := a.Analyse(context.Background(), zipPath, testCoord, domain.AnalysisInputs{})
@@ -522,7 +523,7 @@ func Broken() int { return notDefined() }
 }
 
 func TestAnalyse_ContextCancellation(t *testing.T) {
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipData := makeZip(t, testCoord, testModuleFiles)
 	zipPath := writeZipToTemp(t, zipData)
 
@@ -584,7 +585,7 @@ func Root() {
 }
 `,
 	}
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipData := makeZip(t, testCoord, files)
 	zipPath := writeZipToTemp(t, zipData)
 	rec, err := a.Analyse(context.Background(), zipPath, testCoord, domain.AnalysisInputs{})
@@ -677,7 +678,7 @@ func (a *A) Run() { func() { sinkA() }() }
 func (b *B) Run() { func() { sinkB() }() }
 `,
 	}
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipPath := writeZipToTemp(t, makeZip(t, testCoord, files))
 	rec, err := a.Analyse(context.Background(), zipPath, testCoord, domain.AnalysisInputs{})
 	if err != nil {
@@ -748,7 +749,7 @@ func (c *C) Work() {
 }
 `,
 	}
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipPath := writeZipToTemp(t, makeZip(t, testCoord, files))
 	rec, err := a.Analyse(context.Background(), zipPath, testCoord, domain.AnalysisInputs{})
 	if err != nil {
@@ -792,7 +793,7 @@ func helper() {}
 func (e *Engine) Exported() { func() { helper() }() }
 `,
 	}
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipPath := writeZipToTemp(t, makeZip(t, testCoord, files))
 	rec, err := a.Analyse(context.Background(), zipPath, testCoord, domain.AnalysisInputs{})
 	if err != nil {
@@ -883,7 +884,7 @@ func main() {
 }
 `,
 	}
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipPath := writeZipToTemp(t, makeZip(t, testCoord, files))
 	rec, err := a.Analyse(context.Background(), zipPath, testCoord, domain.AnalysisInputs{})
 	if err != nil {
