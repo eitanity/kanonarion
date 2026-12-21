@@ -4,16 +4,20 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 
+	"code.eitanity.com/kanonarion/internal/adapters/sqlitestore"
 	"code.eitanity.com/kanonarion/internal/cli/testfakes"
 	"code.eitanity.com/kanonarion/internal/coordinate"
 
+	cgsqlite "code.eitanity.com/kanonarion/internal/callgraph/adapters/store/sqlite"
 	cgapp "code.eitanity.com/kanonarion/internal/callgraph/application"
 	cgdomain "code.eitanity.com/kanonarion/internal/callgraph/domain"
 	capapp "code.eitanity.com/kanonarion/internal/capability/application"
+	fetchdomain "code.eitanity.com/kanonarion/internal/fetch/domain"
 )
 
 // sensitiveRecord is a module whose exported function reads the environment and
@@ -202,12 +206,32 @@ func TestContextCapability_Text(t *testing.T) {
 	}
 }
 
+// seedLocalDepGraph writes a worktree call graph of the fixture dependency at
+// <path>@local into the store at storeRoot.
+func seedLocalDepGraph(t *testing.T, storeRoot, dir string) {
+	t.Helper()
+	db, err := sqlitestore.Open(filepath.Join(storeRoot, "mirror.db"), nil, sqlitestore.IntentRead)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	r := sensitiveRecord(seedLocalDep)
+	r.SchemaVersion, r.Ecosystem, r.Algorithm = cgdomain.CallGraphSchemaVersion, fetchdomain.EcosystemGo, cgdomain.AlgorithmCHA
+	r.Completeness, r.AnalysisSource, r.AnalysisRoot = cgdomain.CompletenessBuiltWithBodies, cgdomain.AnalysisSourceWorktree, dir
+	r.WorktreeDigest, r.WorktreeScanDigest = "analysed-sha256:d", "scanned-sha256:d"
+	r.NodeCount, r.EdgeCount = len(r.Nodes), len(r.Edges)
+	r.ExtractedAt, r.PipelineVersion, r.Frame = jsonDocAt, cgapp.PipelineVersion, hostFrame()
+	putSealedGraph(t, cgsqlite.New(db), r)
+}
+
 // Every route that builds a call-graph section builds the capability section
 // beside it, from the same read: the coordinate, --gomod and --walk-id, in JSON
 // and in text.
 func TestContextCapability_EveryRoute(t *testing.T) {
 	fx := newJSONStdoutFixture(t)
 	chdirWithGoMod(t, "")
+	// --gomod reads the fixture tree's directory replace at <path>@local.
+	seedLocalDepGraph(t, fx.storeRoot, filepath.Join(fx.populatedTreeDir, "dep"))
 	for name, args := range map[string][]string{
 		"coordinate": {"context", jsonDocDepCoord},
 		"gomod":      {"context", "--gomod", fx.populatedGoMod()},

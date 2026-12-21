@@ -477,18 +477,16 @@ func TestLocalReachability_AllSupersededCoversNothingAndExits4(t *testing.T) {
 // an unpinned read refuses. The second scan's write completes, and every read
 // that names the build answers from the new walk's record alone.
 func TestLocalReachability_AGoUpgradeOnOneSnapshotAnswersFromTheNewWalk(t *testing.T) {
-	probeRoot, probeTree, host := upgradeStoreHost(t)
-	specs := func() []seedWalkSpec {
-		return []seedWalkSpec{
-			{walkID: seedOldWalkID, runID: seedOldRunID, toolchain: seedOldToolchain, at: jsonDocAt,
-				snapshotV: "v2026-03-01", status: vulndomain.StatusClean},
-			{walkID: seedNewWalkID, runID: seedNewRunID, toolchain: host.toolchain, at: jsonDocAt.Add(48 * time.Hour),
-				snapshotV: "v2026-03-01", snapAt: jsonDocAt, status: vulndomain.StatusAffected, findingID: jsonDocFindingID},
-		}
-	}
-	seedWalkStore(t, probeRoot, probeTree, host, localDep(specs()), false)
+	fixtureRoot, treeDir, host := upgradeStoreHost(t)
+	seedWalkStore(t, fixtureRoot, treeDir, host, localDep([]seedWalkSpec{
+		{walkID: seedOldWalkID, runID: seedOldRunID, toolchain: seedOldToolchain, at: jsonDocAt,
+			snapshotV: "v2026-03-01", status: vulndomain.StatusClean},
+		{walkID: seedNewWalkID, runID: seedNewRunID, toolchain: host.toolchain, at: jsonDocAt.Add(48 * time.Hour),
+			snapshotV: "v2026-03-01", snapAt: jsonDocAt, status: vulndomain.StatusAffected, findingID: jsonDocFindingID},
+	}), false)
+	gomod, local := filepath.Join(treeDir, "go.mod"), seedLocalDep.String()
 
-	stdout, stderr, err := runAside("reachability", "--local", probeTree, "--store-root", probeRoot)
+	stdout, stderr, err := runAside("reachability", "--local", treeDir, "--store-root", fixtureRoot)
 	if err != nil {
 		t.Fatalf("reachability --local: exit %d: %v\n%s", ExitCodeForError(err), err, stderr)
 	}
@@ -496,24 +494,19 @@ func TestLocalReachability_AGoUpgradeOnOneSnapshotAnswersFromTheNewWalk(t *testi
 		t.Errorf("the probe does not cover the build from the new walk:\n%s", stdout)
 	}
 
-	// The reads below still look a directory replace up under its require
-	// version, so they keep a store seeded there.
-	fixtureRoot, treeDir := t.TempDir(), t.TempDir()
-	writeJSONDocPopulatedTree(t, treeDir)
-	seedWalkStore(t, fixtureRoot, treeDir, host, specs(), false)
-	if _, _, unpinned := runAside("vuln-show", jsonDocDepCoord, "--store-root", fixtureRoot); unpinned == nil ||
+	if _, _, unpinned := runAside("vuln-show", local, "--store-root", fixtureRoot); unpinned == nil ||
 		!strings.Contains(unpinned.Error(), "two Go toolchains scanned it") {
 		t.Errorf("the unpinned read did not refuse on the two toolchains: %v", unpinned)
 	}
-	stdout, stderr, err = runAside("vuln-show", jsonDocDepCoord, "--gomod", filepath.Join(treeDir, "go.mod"), "--store-root", fixtureRoot)
+	stdout, stderr, err = runAside("vuln-show", local, "--gomod", gomod, "--store-root", fixtureRoot)
 	if err != nil || !strings.Contains(stdout, jsonDocFindingID) {
 		t.Errorf("vuln-show --gomod: err %v\n%s%s", err, stdout, stderr)
 	}
 	stdout, _, err = runAside("vuln-by-id", jsonDocFindingID, "--store-root", fixtureRoot)
-	if err != nil || !strings.Contains(stdout, jsonDocDepCoord) {
+	if err != nil || !strings.Contains(stdout, local) {
 		t.Errorf("vuln-by-id does not name the new toolchain's affected record: err %v\n%s", err, stdout)
 	}
-	for _, pin := range [][]string{{"--gomod", filepath.Join(treeDir, "go.mod")}, {"--walk-id", seedNewWalkID}} {
+	for _, pin := range [][]string{{"--gomod", gomod}, {"--walk-id", seedNewWalkID}} {
 		args := append([]string{"context", "--json", "--store-root", fixtureRoot}, pin...)
 		stdout, stderr, err = runAside(args...)
 		if err != nil || strings.Contains(stdout, `"read_error"`) || !strings.Contains(stdout, jsonDocFindingID) {

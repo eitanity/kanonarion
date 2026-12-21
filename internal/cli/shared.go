@@ -344,7 +344,7 @@ const goListBuildListFmt = `{{if not .Main}}` + goListModuleRecordFmt + `{{end}}
 // one had to discard the other.
 type scopeModule struct {
 	// coord is what compiles. It is the zero value only for a local-path
-	// replace, which has no fetchable replacement coordinate.
+	// replace that withLocalIdentity has not named <path>@local.
 	coord coordinate.ModuleCoordinate
 	// original is the require entry a replace acted on; zero when the module
 	// was not replaced.
@@ -356,9 +356,9 @@ type scopeModule struct {
 // answering is the coordinate a command's answer is ABOUT: the replacement
 // where one exists, and the require entry otherwise.
 //
-// A local-path replace has no replacement coordinate at all — the build compiles
-// a directory — so there the require entry is the only name the module has, and
-// it is returned with localPath stating what is compiled in its place.
+// A local-path replace has no replacement coordinate until withLocalIdentity
+// names it <path>@local; before that the require entry is returned, with
+// localPath stating what is compiled in its place.
 func (m scopeModule) answering() coordinate.ModuleCoordinate {
 	if !m.coord.IsZero() {
 		return m.coord

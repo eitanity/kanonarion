@@ -410,9 +410,8 @@ In JSON it is `module.replace`:
 The key is **absent** where no directive applies, and on the coordinate and
 `--walk-id` forms, which read no manifest.
 
-A `replace` to a **local path** has no replacement coordinate at all: the module
-is named by its require entry, and `replace.local_path` names the directory the
-build compiles instead.
+A `replace` to a **local path** is named `<path>@local`, as the walk records it,
+and `replace.local_path` names the directory the build compiles instead.
 
 ## Section field reference
 

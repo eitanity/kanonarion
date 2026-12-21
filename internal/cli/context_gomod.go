@@ -41,6 +41,10 @@ func runContextGoMod(ctx context.Context, f contextFlags, scope depScope, stdout
 	if err != nil {
 		return fmt.Errorf("resolving %s scope: %w", scope, err)
 	}
+	// A directory replace is read under <path>@local, the node the walk and every
+	// extraction record it as. Applied here, not in the shared resolver, because
+	// latest --gomod states the go.mod pin for the same module.
+	mods = withLocalIdentity(mods)
 	// The scope the document set was selected by, stated before the documents,
 	// on the channel the vulnerability frame is stated on. An empty scope states
 	// it too: which set came back empty is the whole answer there.
