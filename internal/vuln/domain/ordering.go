@@ -11,11 +11,10 @@ import (
 //
 // A collection whose order carries no meaning is an arrangement, and an
 // arrangement that reaches the seal makes the seal describe the arrangement
-// rather than the measurement. Measured on the real store: two scans of one
-// walk against one advisory snapshot produced six records out of 128 that
-// differed on nothing but the order of affected_symbols inside a finding, and
-// the routes that follow those symbols. The values were equal as sets every
-// time.
+// rather than the measurement: two scans of one walk against one advisory
+// snapshot produced records that differed on nothing but the order of
+// affected_symbols inside a finding, and the routes that follow those symbols.
+// The values were equal as sets every time.
 //
 // Each comparator below is keyed on every field its collection puts on the
 // wire, so no two distinct elements compare equal and the sorted order is a
@@ -56,21 +55,19 @@ const (
 //     by ID alone.
 //   - findings[].affected_symbols — appended as each reached symbol arrives, one
 //     govulncheck finding message per symbol (see processFinding). This is the
-//     collection the disagreement was measured on: 52 of the 392 multi-symbol
-//     findings in the store are in an order sorting would change.
+//     collection the disagreement was found on.
 //   - findings[].reachable.routes — appended beside those same messages, so the
 //     routes ARRIVE in the symbols' order and move with them. It is classified
-//     here on its own evidence rather than by following the symbols: 47 of the
-//     59 multi-route findings in the store are in an order sorting would change.
+//     here on its own evidence rather than by following the symbols:
+//     multi-route findings arrive in an order sorting would change.
 //   - findings[].aliases and findings[].references — copied out of the matched
 //     OSV entry's own arrays. They are sets of identifiers and of {type, url}
-//     pairs; the OSV document presents aliases sorted today (146 multi-alias
-//     findings in the store, none out of order), but does NOT present references
-//     in any order a record can depend on. Measured on the pinned snapshot —
-//     4134 advisories, 4130 with references, 15132 URLs — 253 of the 3748
-//     advisories carrying more than one reference arrive in an order sorting
-//     changes, so this is the arrangement affected_symbols already proved a seal
-//     must not depend on rather than a hypothetical one.
+//     pairs; the OSV document presents aliases sorted today, but does NOT
+//     present references in any order a record can depend on. Measured on the
+//     pinned snapshot — 4134 advisories, 4130 with references, 15132 URLs — 253
+//     of the 3748 advisories carrying more than one reference arrive in an
+//     order sorting changes, so this is the arrangement affected_symbols
+//     already proved a seal must not depend on rather than a hypothetical one.
 //   - findings[].reachable.routes[] — a single ReachabilityRoute, which is a
 //     CALL STACK: entry point first, vulnerable symbol last. Its order is the
 //     one thing it says. ReachabilityRoute's own doc records that the two

@@ -121,7 +121,7 @@ func Migrations() []sqlitestore.Migration {
 		// measurements can share an instant: a coarse clock, or a fixed one, gives
 		// them the same fetched_at, and without the tiebreaker the second would
 		// collide with the first and be lost. Losing a measurement is precisely
-		// what this ticket exists to stop, so the key distinguishes them.
+		// what this key exists to stop, so the key distinguishes them.
 		//
 		// ON CONFLICT DO NOTHING then covers the one remaining collision: the
 		// byte-identical record written twice. That is the same measurement, not a
@@ -130,9 +130,7 @@ func Migrations() []sqlitestore.Migration {
 		//
 		// Existing rows carry in as the first generation. Nothing is purged: they
 		// all still verify their content hashes, and they hold the only history the
-		// store has. Measured on the maintainer's 6629 rows, no pair of records for
-		// one coordinate disagrees on any hash they both carry, so the divergence
-		// rule fires on nothing at migration.
+		// store has.
 		{Module: "fetch", Version: 9, SQL: `
             ALTER TABLE fetch_records ADD COLUMN measurement_kind TEXT NOT NULL DEFAULT '';
             ALTER TABLE fetch_records ADD COLUMN sumdb_check TEXT NOT NULL DEFAULT '';
@@ -263,7 +261,7 @@ const recordColumns = `schema_version, ecosystem, module_path, module_version, p
 // and the record's own content hash, so two distinct measurements are always two
 // rows even when they share an instant. The only collision left is the same
 // record written twice, which the conflict clause makes a no-op because it is
-// one measurement rather than two. This is the property the whole ticket turns
+// one measurement rather than two. This is the property the whole store turns
 // on — an overwriting store destroys the evidence an investigation needs, and it
 // did.
 //
@@ -351,10 +349,7 @@ func (s *Store) GetFetchRecord(ctx context.Context, coord coordinate.ModuleCoord
 // Composing across generations does not weaken the divergence guard, which is
 // the one thing a wider read could plausibly break. FindDivergence fires on
 // disagreement about a hash two records BOTH carry, so widening the input can
-// only find MORE disagreement, never less. Measured on the maintainer's store of
-// 7732 records over 5652 coordinates — 1834 of them present at more than one
-// fetch pipeline version — widening the read introduces zero divergences: no
-// coordinate disagrees on module_hash and none on go_mod_hash across versions.
+// only find MORE disagreement, never less.
 func (s *Store) ComposeFetchRecord(ctx context.Context, coord coordinate.ModuleCoordinate) (domain2.CompositeRecord, bool, error) {
 	// The zero coordinate names no module, so this is a question about nothing.
 	// Answering it with absence would report "no record here" for a module that

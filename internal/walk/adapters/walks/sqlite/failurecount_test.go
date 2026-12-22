@@ -97,7 +97,7 @@ func TestPutWalk_StoresOnlyTheFailureStatusesAsFailures(t *testing.T) {
 	}
 
 	// The control: a walk whose only non-succeeded node is a local replace has
-	// nothing to report, which is the loki case.
+	// nothing to report.
 	replaced := walkRecordWithNodeStatuses(t, "01FAILCOUNT000000000LOCAL",
 		domain.NodeSucceeded, domain.NodeLocalReplace)
 	if err := s.PutWalk(ctx, replaced); err != nil {

@@ -260,8 +260,8 @@ func (c walkChoice) basisNotes() string {
 // A restriction that is not named is not disclosed: the notices already name the
 // walk, the platform, the module count and the toolchain, so a caller whose
 // --tool was ignored read ordinary provenance and had nothing to notice. Scopes
-// select different module sets — measured, 22 versions against 246 for one
-// project — so the scope belongs on the same footing as the platform.
+// select very different module sets for one project, so the scope belongs on
+// the same footing as the platform.
 //
 // A walk written before scopes were recorded says so rather than being shown as
 // the default; "code" is a measurement, not a value to assume.

@@ -68,9 +68,7 @@ import (
 // main module, so it was the only build in which they applied, and every one of
 // them dangled. The record then said the module's own root package failed to
 // type-check, filed the cause as the MODULE, and carried zero exported-API nodes
-// — over which 'usage' asserted absence. Measured on this store: 43 coordinates,
-// and github.com/aws/aws-sdk-go-v2/config@v1.32.25 went from a Partial of 86
-// nodes with no public API to Extracted with 1342.
+// — over which 'usage' asserted absence.
 //
 // The same bump carries the other half of that misattribution: a load that could
 // not obtain a module the analysed module's own go.mod requires now states the
@@ -100,9 +98,8 @@ import (
 // 180 of cobra@v1.10.2's 226 distinct files were absolute paths with the leading
 // separator stripped, so they read as relative and were not.
 //
-// Measured on this store: 275 of the 597 coordinates at 0.6.0 carry a
-// non-external build-cache position, four had already recorded divergence and
-// six refuse outright. Without the bump a re-derivation lands beside the old
+// Many coordinates at 0.6.0 carry a non-external build-cache position. Without
+// the bump a re-derivation lands beside the old
 // generation at the same completeness and composition — correctly — reports two
 // graphs of one artefact as non-determinism in the analyser: cobra@v1.10.2,
 // which has no cgo at all, refuses on nothing but its two synthetic .test mains.

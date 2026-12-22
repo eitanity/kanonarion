@@ -17,11 +17,8 @@ import (
 	"code.eitanity.com/kanonarion/internal/adapters/meminfo"
 	fetchproxy "code.eitanity.com/kanonarion/internal/adapters/proxy/direct"
 	mcproxy "code.eitanity.com/kanonarion/internal/adapters/proxy/modcache"
-	privateproxy "code.eitanity.com/kanonarion/internal/adapters/proxy/private"
 	noopsigner "code.eitanity.com/kanonarion/internal/adapters/signer/noop"
-	fetchsumdb "code.eitanity.com/kanonarion/internal/adapters/sumdb/gosum"
 	gosumfile "code.eitanity.com/kanonarion/internal/adapters/sumdb/gosumfile"
-	sumdbretry "code.eitanity.com/kanonarion/internal/adapters/sumdb/retrying"
 	fetchvcs "code.eitanity.com/kanonarion/internal/adapters/vcs/gitexec"
 
 	cganalyser "code.eitanity.com/kanonarion/internal/callgraph/adapters/analyser/staticcha"
@@ -874,12 +871,12 @@ func selectFetchAdapters(sumdbDir, goproxy, goBinary string, localBlobs fetchpor
 		// a policy answer (GOSUMDB=off, GOPRIVATE, no hash line) returns on the first
 		// attempt. In --from-modcache mode the go.sum adapter above reads a local
 		// file with no network to flake, so it is left undecorated.
-		client, serr := fetchsumdb.New(runCaches.env, sumdbDir)
+		client, serr := composition.NewSumDB(runCaches.env, sumdbDir, logger)
 		if serr != nil {
 			_ = closeStore() //nolint:errcheck // the refusal is the error returned
-			return nil, nil, nil, fmt.Errorf("creating checksum-database client: %w", serr)
+			return nil, nil, nil, serr
 		}
-		sumdb = sumdbretry.New(client, logger)
+		sumdb = client
 		dp, perr := fetchproxy.New(runCaches.env, goproxy, false)
 		switch {
 		case fetchproxy.IsRefusal(perr):
@@ -909,20 +906,10 @@ func selectFetchAdapters(sumdbDir, goproxy, goBinary string, localBlobs fetchpor
 	return blobs, sumdb, proxyAdapter, nil
 }
 
-// withPrivateRoute sends every module GOPRIVATE/GONOPROXY names to the module
-// cache, where the go command fetches it as the user, so no proxy ever sees its
-// path. goSum is the project's; without a pattern the proxy is unchanged.
+// withPrivateRoute routes private modules to the module cache, as the driver
+// does; see composition.PrivateRoute.
 func withPrivateRoute(proxyAdapter fetchports.ModuleProxy, goBinary, goSum string, logger *slog.Logger) fetchports.ModuleProxy {
-	if !runCaches.env.HasNoProxyPatterns() {
-		return proxyAdapter
-	}
-	return privateproxy.New(proxyAdapter, runCaches.env.NoProxy, func(ctx context.Context) (fetchports.ModuleProxy, error) {
-		dir, err := goEnvGOMODCACHE(ctx)
-		if err != nil {
-			return nil, err
-		}
-		return mcproxy.New(dir, goBinary, filepath.Dir(goSum), logger), nil
-	})
+	return composition.PrivateRoute(runCaches.env, proxyAdapter, goBinary, goSum, logger)
 }
 
 // withPrivateModules anchors the private modules withPrivateRoute sends to the
@@ -940,20 +927,9 @@ func withPrivateModules(fetchUC *fetchapp.FetchModuleUseCase, closeStore func() 
 }
 
 // privateFetchUseCase anchors private modules on goSum, or refuses them when
-// goSum is empty. Without a private pattern fetchUC is unchanged.
+// goSum is empty; see composition.PrivateModules.
 func privateFetchUseCase(fetchUC *fetchapp.FetchModuleUseCase, goSum string, logger *slog.Logger) (*fetchapp.FetchModuleUseCase, error) {
-	if !runCaches.env.HasNoProxyPatterns() {
-		return fetchUC, nil
-	}
-	var anchor fetchports.SumDBClient
-	if goSum != "" {
-		gsClient, gerr := gosumfile.New(goSum, logger)
-		if gerr != nil {
-			return nil, fmt.Errorf("loading project go.sum for private modules: %w", gerr)
-		}
-		anchor = gsClient
-	}
-	return fetchUC.WithPrivateModules(runCaches.env.NoProxy, anchor), nil
+	return composition.PrivateModules(runCaches.env, fetchUC, goSum, logger)
 }
 
 // withProjectGoSumAnchor layers the walk root's go.sum on the network path as
@@ -967,18 +943,13 @@ func withProjectGoSumAnchor(fetchUC *fetchapp.FetchModuleUseCase, closeStore fun
 	return uc, nil
 }
 
-// projectGoSumAnchor layers goSum on fetchUC's network path. An empty goSum
-// leaves it unchanged, as does --from-modcache, where go.sum is already the
-// sole anchor.
+// projectGoSumAnchor layers goSum on fetchUC's network path. Under
+// --from-modcache go.sum is already the sole anchor, so fetchUC is unchanged.
 func projectGoSumAnchor(fetchUC *fetchapp.FetchModuleUseCase, goSum string, logger *slog.Logger) (*fetchapp.FetchModuleUseCase, error) {
-	if modcacheMode || goSum == "" {
+	if modcacheMode {
 		return fetchUC, nil
 	}
-	gsClient, err := gosumfile.New(goSum, logger)
-	if err != nil {
-		return nil, fmt.Errorf("loading project go.sum for verification: %w", err)
-	}
-	return fetchUC.WithProjectGoSum(gsClient), nil
+	return composition.ProjectGoSumAnchor(fetchUC, goSum, logger)
 }
 
 // withAnalysisModuleCache gives the analyser the module cache its isolated

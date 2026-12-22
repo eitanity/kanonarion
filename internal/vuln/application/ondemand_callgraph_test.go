@@ -510,8 +510,8 @@ func TestOnDemandCallGraph_SemaphoreSerialises(t *testing.T) {
 // TestReachability_FailedAnalysisIsRecordedNotOnlyLogged: an analysis that was
 // requested and could not be computed must travel with the finding.
 //
-// Observed on a 128-module walk scanned with --reachability: the call graph for
-// several coordinates could not be loaded, each failure was logged at WARN, and
+// The defect, on a walk scanned with --reachability: the call graph for several
+// coordinates could not be loaded, each failure was logged at WARN, and
 // every affected finding kept a nil Reachable and nothing else. That is the same
 // record a scan run WITHOUT --reachability leaves behind, so the run reported its
 // finding set as though reachability had not been needed, and the read side

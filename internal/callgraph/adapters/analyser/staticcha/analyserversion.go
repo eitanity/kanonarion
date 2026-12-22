@@ -31,10 +31,10 @@ var observedAnalyser = sync.OnceValue(func() domain.AnalyserIdentity {
 // analyserFromBuildInfo extracts the analyser identity from build info.
 //
 // It is separated from the read so it can be measured: a `go test` binary
-// carries NO dependency list at all — measured on this repository, ten build
-// settings and zero deps — so a test that called the real reader would assert
-// only that the suite is a test binary. The production binary does carry it;
-// `go version -m` on a built kanonarion shows the dep line this walks.
+// carries NO dependency list at all, so a test that called the real reader
+// would assert only that the suite is a test binary. The production binary does
+// carry it; `go version -m` on a built kanonarion shows the dep line this
+// walks.
 //
 // A build with no info, or one whose dependency list does not name x/tools,
 // yields the zero identity: "this binary cannot say" is the honest answer, and

@@ -60,7 +60,7 @@ func TestFailureCauseSurvivesTheStore(t *testing.T) {
 
 // TestFailureCauseIsReadableAsAColumn pins the denormalised copy, which is what
 // lets the population be counted without decompressing a blob per row — the
-// measurement the ticket for this axis had to write a Go program to take.
+// measurement that once needed a Go program to take.
 func TestFailureCauseIsReadableAsAColumn(t *testing.T) {
 	s := openTestStore(t)
 	ctx := context.Background()

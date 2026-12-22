@@ -169,8 +169,7 @@ func retryOnBusyOpen(what string, write func() error) error {
 // not a fault: the canonical response is to wait and try again. Before this,
 // nothing in the tree treated it as retryable, so ten seconds of contention
 // ended a stage and discarded whatever it was carrying — which made coverage a
-// property of lock timing rather than of the module. Measured on a 172-module
-// extraction: forty-eight contention events and one call-graph record lost.
+// property of lock timing rather than of the module.
 //
 // write must be re-runnable. Every caller is a transaction that rolls back on
 // failure, so an attempt that lost the lock left nothing behind.

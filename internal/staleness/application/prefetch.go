@@ -196,8 +196,7 @@ func (r *Resolver) askOnce(ctx context.Context, rr ports.RoundResolver, settles 
 // above a release tag if it carries prerelease or +incompatible metadata, so
 // only those pins are looked up. A plain release pin the go command reports no
 // update for is the newest tag in its major by construction. This is an
-// inference from the shape of the version string, not a measurement, and it is
-// tested against every such row in the road-test corpus.
+// inference from the shape of the version string, not a measurement.
 func (r *Resolver) tagCandidate(mod ports.PinnedModule) bool {
 	b, ok := r.batched[mod.Path]
 	if !ok || b.Updated {

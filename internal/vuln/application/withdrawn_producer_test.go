@@ -16,7 +16,7 @@ import (
 // published.
 var bboltWithdrawnAt = time.Date(2026, 4, 8, 13, 33, 56, 0, time.UTC)
 
-// TestScanModule_WithdrawnAdvisoryIsNotAnAffectedVerdict is the ticket's
+// TestScanModule_WithdrawnAdvisoryIsNotAnAffectedVerdict is the
 // acceptance criterion at the producer, on the exact coordinate the false finding
 // was reported for.
 //

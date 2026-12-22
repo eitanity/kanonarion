@@ -18,7 +18,7 @@ import (
 )
 
 // The compile-time assignments pin each published driver use case to the internal
-// use case it must alias (§1). Both directions compile only when the two
+// use case it must alias. Both directions compile only when the two
 // names denote the identical type, so a forked or re-wired alias fails the build.
 var (
 	_ *kanonarion.ServeModuleUseCase       = (*fetchapp.ServeModuleUseCase)(nil)

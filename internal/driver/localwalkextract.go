@@ -36,38 +36,31 @@ type extractRunner interface {
 	Execute(ctx context.Context, req extractapp.ExtractRequest) (extractdomain.ExtractionRun, error)
 }
 
-// workspaceProbe names the go.work directory in force for a directory, or ""
-// outside a workspace. The Go toolchain build-list resolver satisfies it.
-type workspaceProbe interface {
-	Workspace(ctx context.Context, dir string) (string, error)
-}
-
 // LocalWalkExtractUseCase runs a project-rooted walk over a local working tree
 // and its extraction stages, returning the records. It powers the
 // local-walking gRPC client: source never leaves the machine. It is a narrow
 // driver — it composes the existing ExecuteWalk and Extract use cases — not the
 // bulk pipeline, which stays behind the composition root.
 type LocalWalkExtractUseCase struct {
-	walk          walkRunner
+	walkFor       func(projectDir string) (walkRunner, error)
 	extract       extractRunner
 	defaultStages []string
-	workspace     workspaceProbe // nil: never resolves through the toolchain for a workspace
 }
 
-// WithWorkspaceProbe wires the probe that tells a project inside a go.work
-// workspace apart, so its members are resolved and analysed.
-func (uc *LocalWalkExtractUseCase) WithWorkspaceProbe(p workspaceProbe) *LocalWalkExtractUseCase {
-	uc.workspace = p
-	return uc
-}
-
-// NewLocalWalkExtractUseCase constructs the driver over an ExecuteWalk use case,
-// an Extract use case, and the default stage set to run when a request names no
-// stages. The stage set is copied defensively so a later caller cannot mutate
-// the driver's default through the shared slice.
-func NewLocalWalkExtractUseCase(walk *walkapp.ExecuteWalkUseCase, extract *extractapp.ExtractUseCase, defaultStages []string) *LocalWalkExtractUseCase {
+// NewLocalWalkExtractUseCase constructs the driver over walkFor, which builds
+// the walk for one project directory, an Extract use case, and the default
+// stage set to run when a request names no stages. The stage set is copied
+// defensively so a later caller cannot mutate the driver's default through the
+// shared slice.
+func NewLocalWalkExtractUseCase(walkFor func(projectDir string) (*walkapp.ExecuteWalkUseCase, error), extract *extractapp.ExtractUseCase, defaultStages []string) *LocalWalkExtractUseCase {
 	stages := append([]string(nil), defaultStages...)
-	return &LocalWalkExtractUseCase{walk: walk, extract: extract, defaultStages: stages}
+	return &LocalWalkExtractUseCase{
+		walkFor: func(projectDir string) (walkRunner, error) {
+			return walkFor(projectDir)
+		},
+		extract:       extract,
+		defaultStages: stages,
+	}
 }
 
 // LocalWalkExtractRequest is the input to Run.
@@ -125,33 +118,21 @@ func (uc *LocalWalkExtractUseCase) Run(ctx context.Context, req LocalWalkExtract
 	if cErr != nil {
 		return LocalWalkExtractResult{}, fmt.Errorf("project coordinate for %s: %w", modulePath, cErr)
 	}
-	// The driver is always project-rooted — it just read this project's go.mod
-	// off disk — so the walk always records where it happened. Resolution
-	// authority is a separate question: only local-root analysis hands the Go
-	// toolchain in that directory the last word on the module set, and without
-	// it the internal resolver serves the walk exactly as before.
+	// The walk is the CLI's go.mod walk: the toolchain in the project directory
+	// names the module set and the standard library, and the project's go.sum
+	// anchors its fetches. AnalyseLocalRoot decides only whether the project's
+	// own packages are extracted.
 	projectDir, err := filepath.Abs(dir)
 	if err != nil {
 		return LocalWalkExtractResult{}, fmt.Errorf("resolving project directory %s: %w", dir, err)
 	}
-	var resolutionDir string
-	if req.AnalyseLocalRoot {
-		resolutionDir = projectDir
-	}
-	// Only the toolchain knows a workspace's members, so a project inside one
-	// resolves through it; a project outside one resolves as it always has.
-	if resolutionDir == "" && uc.workspace != nil {
-		workDir, werr := uc.workspace.Workspace(ctx, projectDir)
-		if werr != nil {
-			return LocalWalkExtractResult{}, fmt.Errorf("probing %s for a go.work workspace: %w", dir, werr)
-		}
-		if workDir != "" {
-			resolutionDir = projectDir
-		}
+	walk, err := uc.walkFor(projectDir)
+	if err != nil {
+		return LocalWalkExtractResult{}, fmt.Errorf("building the walk for %s: %w", dir, err)
 	}
 	// The driver analyses the whole project, so it walks the complete build list
 	// (build + tooling); ScopeModules is nil (no scope restriction).
-	walkRes, err := uc.walk.Execute(ctx, walkapp.WalkRequest{
+	walkRes, err := walk.Execute(ctx, walkapp.WalkRequest{
 		Target:           target,
 		Force:            req.Force,
 		Scope:            walkdomain.WalkScopeComplete,
@@ -159,7 +140,7 @@ func (uc *LocalWalkExtractUseCase) Run(ctx context.Context, req LocalWalkExtract
 		MainModuleGoMod:  goModBytes,
 		AnalyseLocalRoot: req.AnalyseLocalRoot,
 		ProjectDir:       projectDir,
-		ResolutionDir:    resolutionDir,
+		ResolutionDir:    projectDir,
 	})
 	if err != nil {
 		return LocalWalkExtractResult{}, fmt.Errorf("walking local project %s: %w", modulePath, err)

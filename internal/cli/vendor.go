@@ -407,7 +407,7 @@ func printVendorMeasurementSize(stdout io.Writer, s vendorSection) error {
 //
 // `go mod vendor` writes a replaced module's files under the ORIGINAL path, so
 // the tree gives a reader no way to see that upstream's name covers a fork's
-// bytes. Without this block a clean run reports "github.com/PaesslerAG/gval
+// bytes. Without this block a clean run reports "example.com/upstream/lib
 // v1.2.1" as verified, and the reader would reasonably take that to mean the
 // upstream module was checked. It was not; a fork was, and the line says so.
 func printVendorReplacements(stdout io.Writer, s vendorSection) error {

@@ -219,7 +219,7 @@ toolchains**, it names the one it chose, because that choice decides which
 standard library the answer is about:
 
 ```
-notice: no walk was named and the store holds 2 for this target, so one was chosen: walk "01M0RE94X8VJ8C0PT9Z3VJJQ0S" (frame linux/amd64), the most recent — ...; the candidates were resolved by go1.26.5 and go1.26.6 and this one by go1.26.6, which is the standard library the answer is about; pin one with --walk-id ...
+notice: no walk was named and the store holds 2 for this target, so one was chosen: walk "01KR0000000000000000000019" (frame linux/amd64), the most recent — ...; the candidates were resolved by go1.26.5 and go1.26.6 and this one by go1.26.6, which is the standard library the answer is about; pin one with --walk-id ...
 ```
 
 Where every walk of the target was resolved by one toolchain there is nothing to
@@ -265,7 +265,7 @@ still answers from the newest and states which standard library that answer is
 about:
 
 ```
-notice: results restricted to the 22 module versions resolved by walk "01M0RE94X8VJ8C0PT9Z3VJJQ0S" (code scope, frame linux/amd64); ...; that project resolves go1.26.6 today: this answer describes go1.26.5's standard library, not the one a build taken there now would use
+notice: results restricted to the 22 module versions resolved by walk "01KR0000000000000000000019" (code scope, frame linux/amd64); ...; that project resolves go1.26.6 today: this answer describes go1.26.5's standard library, not the one a build taken there now would use
 ```
 
 That is the same sentence `walk-show` and `vuln-show` print in their `build:`

@@ -1314,9 +1314,8 @@ func runVulnScanByModule(ctx context.Context, f vulnScanFlags, stdout, stderr io
 
 	// Deliberately NOT platform-filtered, unlike the project-scope entry. A walk
 	// rooted at a published coordinate is resolved through the module path, which
-	// records no build environment at all — measured on the real store: of 92
-	// walks, the 20 with no frame are exactly the module-rooted ones, and both
-	// sites that write a BuildEnv sit under the project resolver. Filtering here
+	// records no build environment at all: both sites that write a BuildEnv sit
+	// under the project resolver. Filtering here
 	// would refuse every module-rooted walk there is, forever, so the frame is
 	// stated rather than required.
 	summaries, err := ctr.QueryWalks.ListWalks(ctx, walkports.WalkFilter{

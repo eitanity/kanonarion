@@ -17,8 +17,8 @@ import (
 )
 
 // republishedForkFiles is a module republished under a path it never updated its
-// own go.mod to match. It is not a hypothetical: github.com/cortezaproject/gval
-// declares module github.com/PaesslerAG/gval, and consumers reach it through a
+// own go.mod to match. It is not a hypothetical: a fork at example.com/fork/lib
+// can declare module example.com/upstream/lib, and consumers reach it through a
 // replace directive, so every import of it anywhere names the DECLARED path.
 var republishedForkFiles = map[string]string{
 	"go.mod": "module example.com/upstream\n\ngo 1.17\n",

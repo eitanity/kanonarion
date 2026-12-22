@@ -67,8 +67,8 @@ func TestVendoredModuleLess_StaysTotalOnVersionsSemverRefuses(t *testing.T) {
 
 // The control on the hash cost. A record holding at most one version per module
 // path serialises in exactly the order it did before, so its content hash is
-// unchanged and no stored record is darkened. That is the measured shape of the
-// maintainer's store: every vendor record it holds has one version per path.
+// unchanged and no stored record is darkened. That is the shape almost every
+// vendor record has.
 func TestHash_OneVersionPerPathIsUnchangedByTheComparator(t *testing.T) {
 	t.Parallel()
 	mods := []domain.VendoredModule{

@@ -217,10 +217,10 @@ func TestClassifyNegativeAnswer_PluginLeafSink(t *testing.T) {
 	}
 }
 
-// TestClassifyNegativeAnswer_InterfaceDispatchScan reproduces the zenbpm hop: an
-// over-approximated invoke site dispatches on the queried method name while the
-// queried method received no caller edge. A callers query (ScanDispatch) must
-// report UNRESOLVED naming the invoke site; a callees query must not scan.
+// TestClassifyNegativeAnswer_InterfaceDispatchScan reproduces a dispatch hop:
+// an over-approximated invoke site dispatches on the queried method name while
+// the queried method received no caller edge. A callers query (ScanDispatch)
+// must report UNRESOLVED naming the invoke site; a callees query must not scan.
 func TestClassifyNegativeAnswer_InterfaceDispatchScan(t *testing.T) {
 	edges := []domain.CallEdge{
 		// An interface dispatch that CHA over-approximated to another implementer.

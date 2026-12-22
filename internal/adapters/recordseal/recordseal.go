@@ -16,11 +16,8 @@
 // What it is not is evidence of tampering, and until this package existed the
 // store said it was. A field added to a canonical shape changes the bytes today's
 // code emits, so every record written before the change stops reproducing and is
-// reported in the words reserved for a detected tamper. That happened: 638
-// licence records, every one of them written by this project's own earlier build,
-// were reported as failing their integrity check. Measured against the
-// maintainer's store, all 643 rows of that generation hash exactly to their
-// stored seal — nothing was altered, and the store could not say so.
+// reported in the words reserved for a detected tamper, though nothing was
+// altered and the store could not say so.
 //
 // SelfConsistent answers the other question, on the stored bytes alone and with
 // no struct involved: do these bytes hash to the seal they carry? When they do

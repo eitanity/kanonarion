@@ -21,13 +21,12 @@ import (
 )
 
 // Result types (received by consumers). Each is a TYPE ALIAS to the internal
-// serialized record so the Go type and its JSON projection cannot drift
-// (§2.1): there is exactly one definition, and the façade re-exports it
+// serialized record so the Go type and its JSON projection cannot drift:
+// there is exactly one definition, and the façade re-exports it
 // by reference rather than copying its shape. Consumers receive these from the
 // query use cases; they MUST ignore unknown fields and MUST NOT construct them
 // positionally or assume field exhaustiveness — within a major version a field
-// may be added (a minor change), but removing or retyping one is breaking
-// (§4).
+// may be added (a minor change), but removing or retyping one is breaking.
 
 // ModuleCoordinate uniquely identifies a Go module at a specific version
 // (path + version). It is the coordinate every other result type is keyed by.
@@ -39,13 +38,13 @@ import (
 // whose author remembered the constructor.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Methods may
-// be added within a major (§4).
+// be added within a major.
 type ModuleCoordinate = coordinate.ModuleCoordinate
 
 // NewModuleCoordinate validates and constructs a ModuleCoordinate. The path
 // must be non-empty and the version must be valid semver.
 //
-// Stability: constructor (called by consumers); unstable pre-v1 (§4).
+// Stability: constructor (called by consumers); unstable pre-v1.
 func NewModuleCoordinate(path, version string) (ModuleCoordinate, error) {
 	c, err := coordinate.NewModuleCoordinate(path, version)
 	if err != nil {
@@ -57,7 +56,7 @@ func NewModuleCoordinate(path, version string) (ModuleCoordinate, error) {
 // ParseModuleCoordinate parses and validates the canonical "path@version"
 // form — the same string ModuleCoordinate.String emits.
 //
-// Stability: constructor (called by consumers); unstable pre-v1 (§4).
+// Stability: constructor (called by consumers); unstable pre-v1.
 func ParseModuleCoordinate(s string) (ModuleCoordinate, error) {
 	c, err := coordinate.ParseModuleCoordinate(s)
 	if err != nil {
@@ -72,8 +71,7 @@ func ParseModuleCoordinate(s string) (ModuleCoordinate, error) {
 // stays internal); all fields are exported primitives with stable JSON tags.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type FactRecord = fetchdomain.FactRecord
 
 // RepoSubdir is the repository directory a fetch record's VCS check hashed: "."
@@ -92,56 +90,49 @@ type VersionTime = fetchdomain.VersionTime
 // graph, per-node fetch results, and overall status for a target module.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type WalkRecord = walkdomain.WalkRecord
 
 // LicenseRecord is the persisted result of a module's license extraction: the
 // SPDX expression, per-file and per-package findings, and copyright provenance.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type LicenseRecord = licensedomain.LicenseRecord
 
 // InterfaceRecord is the persisted result of a module's public-API extraction:
 // the exported types, funcs, consts, and vars of every package.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type InterfaceRecord = ifacedomain.InterfaceRecord
 
 // CallGraphRecord is the persisted result of a module's call-graph extraction:
 // the nodes and edges, plus the exclusion policy in force at extraction time.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type CallGraphRecord = callgraphdomain.CallGraphRecord
 
 // ExampleRecord is the persisted result of a module's Example* function harvest,
 // each example associated with the symbol it documents.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type ExampleRecord = exampledomain.ExampleRecord
 
 // ExtractionRun is the persisted result of a coordinated extraction operation
 // over a walk: per-module stage outcomes and the pipeline versions that ran.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type ExtractionRun = extractdomain.ExtractionRun
 
 // VulnerabilityRecord is the aggregated result of a module's vulnerability scan:
 // the findings, scan status, and the database snapshot scanned against.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type VulnerabilityRecord = vulndomain.VulnerabilityRecord
 
 // DatabaseSnapshot is the pinned generation of the advisory database a
@@ -204,47 +195,41 @@ func ParseDatabaseSnapshot(s string) (DatabaseSnapshot, error) {
 // per-module record references, overall status, and the snapshot scanned against.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type WalkScanRun = vulndomain.WalkScanRun
 
 // FindingTimeline is one advisory's changes of state on one coordinate within
 // one analysis frame, as QueryVulnUseCase.FindingTimelines returns it.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type FindingTimeline = vulndomain.FindingTimeline
 
 // TimelineEntry is one change of state, or one generation disagreement,
 // between two consecutive records of a FindingTimeline.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type TimelineEntry = vulndomain.TimelineEntry
 
 // TimelineState is what one record says about the advisory: its kind and,
 // when reported, the record's own reachability word.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type TimelineState = vulndomain.TimelineState
 
 // TimelineBoundary is a first-reported or no-longer-reported claim and the
 // record it rests on.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type TimelineBoundary = vulndomain.TimelineBoundary
 
 // TimelinePoint names the record a TimelineEntry or TimelineBoundary rests on.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type TimelinePoint = vulndomain.TimelinePoint
 
 // TimelineStateKind is whether a record reports, withdraws or does not report
@@ -269,16 +254,14 @@ type TimelineEntryKind = vulndomain.TimelineEntryKind
 // bytes, their format, and the content digest that identifies them.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type SBOMRecord = sbomdomain.SBOMRecord
 
 // Component is one resolved SBOM component: the module it identifies and the
 // SPDX license and copyright attached to it.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type Component = sbomdomain.Component
 
 // DirectiveRecord is the persisted result of a project directive scan: the
@@ -286,16 +269,14 @@ type Component = sbomdomain.Component
 // versions used for classification, and the scan's identity and timing.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type DirectiveRecord = directivedomain.Record
 
 // GoDebugRecord is the persisted result of a project godebug scan: the
 // detected //go:debug settings classified under a versioned taxonomy.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type GoDebugRecord = godebugdomain.Record
 
 // VendorRecord is the persisted result of a vendored-closure scan: the
@@ -303,8 +284,7 @@ type GoDebugRecord = godebugdomain.Record
 // overall status.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type VendorRecord = vendordomain.Record
 
 // FIPSRecord is the persisted result of a project FIPS assessment: the
@@ -312,6 +292,5 @@ type VendorRecord = vendordomain.Record
 // and the eligibility-vs-validation-caveated compliance assessment.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type FIPSRecord = fipsdomain.Record

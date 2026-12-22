@@ -40,7 +40,7 @@ const (
 	standInCoordinate = "example.com/mod@v1.0.0"
 	standInPath       = "example.com/mod"
 	standInVersion    = "v1.0.0"
-	standInWalkID     = "01M0VG1267S1XDJGDFZTVRPM84"
+	standInWalkID     = "01KR0000000000000000000021"
 	// standInOpaque marks a value the source does not describe. It is a byte no
 	// printed line can contain, so a slot carrying one is visibly unproven rather
 	// than quietly plausible.

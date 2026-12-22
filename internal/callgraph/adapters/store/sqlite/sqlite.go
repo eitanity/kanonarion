@@ -258,9 +258,9 @@ ALTER TABLE callgraph_edges ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0`},
 		// BUILT_WITH_BODIES one's — the distinction the whole composition ladder is
 		// built on. They are rekeyed onto record_content_hash, unique per row because
 		// extracted_at is inside the hashed shape. The back-fill joins on the
-		// coordinate, which is exact here and only here: measured read-only on the
-		// maintainer's store before the change, no (path, version, pipeline) group
-		// held more than one callgraph_records row. That property stops being true
+		// coordinate, which is exact here and only here: before the change, no
+		// (path, version, pipeline) group held more than one callgraph_records row.
+		// That property stops being true
 		// the moment this migration lands, which is why the rekey happens in the same
 		// step. The coordinate columns stay on the satellite as denormalised copies:
 		// they are no longer identity, but every edge query answers with a
@@ -357,9 +357,8 @@ CREATE INDEX IF NOT EXISTS callgraph_records_generation_idx
 		// so a row whose column says '' while its own blob says BUILT_WITH_BODIES is a
 		// denormalised copy that contradicts what it copies.
 		//
-		// Measured on the maintainer's store when this was found: 234 rows carried an
-		// empty column while their records stated 189 BUILT_WITH_BODIES, 41
-		// METADATA_ONLY, 3 FAILED and 1 TYPE_ONLY. Nothing read the column into a
+		// Rows carried an empty column while their records stated a completeness.
+		// Nothing read the column into a
 		// wrong answer — composition reads the decoded record, not the column — but a
 		// column that has to be distrusted is worse than no column, because the next
 		// reader will not know to distrust it.
@@ -383,10 +382,8 @@ CREATE INDEX IF NOT EXISTS callgraph_records_generation_idx
 		// the row is frozen at whatever the tree looked like on the last run before
 		// the upgrade, it can never be superseded, and an unscoped caller/callee query
 		// spans every stored coordinate — so it answers alongside the live @local
-		// record forever. Measured on the maintainer's store: every symbol in the
-		// project reported TWICE, and the stale half named a test that had since been
-		// deleted. Any user who had ever run `kanonarion local` inherits this on
-		// upgrade.
+		// record forever, and every symbol in the project is reported TWICE. Any user
+		// who had ever run `kanonarion local` inherits this on upgrade.
 		//
 		// WHY THIS PURGE, WHEN MIGRATION 8 ARGUES AGAINST PURGING. Migration 8's
 		// argument is about ANALYSER SHAPE CHANGES: a superseded generation of the
@@ -404,9 +401,8 @@ CREATE INDEX IF NOT EXISTS callgraph_records_generation_idx
 		// exactly "v0.0.0", AND the record names no artefact, AND it names no analysis
 		// source. A fetched record always names the artefact it read — the store now
 		// refuses one that does not — and a working-tree record written since the
-		// change names its source and lives at @local. Measured before writing this:
-		// of 240 rows, exactly 3 satisfy it, and they are exactly the three local
-		// ingests. The artefact identity lives inside the compressed blob, which is
+		// change names its source and lives at @local, so only local ingests satisfy
+		// it. The artefact identity lives inside the compressed blob, which is
 		// why this needs a Go step.
 		{Module: "callgraph", Version: 10, Fn: retireSyntheticLocalRecords},
 		// Migration v11: add the failure_cause column.
@@ -436,9 +432,7 @@ CREATE INDEX IF NOT EXISTS callgraph_records_generation_idx
 		// What DOES change for the existing rows is cache eligibility, and only for
 		// the failures among them: a record that failed and states no cause is
 		// re-attempted once, because "no cause recorded" is not evidence the module
-		// was at fault. Measured read-only on the maintainer's store before writing
-		// this: of 264 rows, 46 are failures (5 at FAILED completeness, 41 at
-		// METADATA_ONLY) and 218 carry a graph and are untouched by the rule.
+		// was at fault. Rows that carry a graph are untouched by the rule.
 		{Module: "callgraph", Version: 11, SQL: `
 ALTER TABLE callgraph_records ADD COLUMN failure_cause TEXT NOT NULL DEFAULT ''`},
 		// Migration v12: edges gain a kind, so a function value taken can be told
@@ -558,11 +552,9 @@ ALTER TABLE callgraph_records ADD COLUMN analyser TEXT NOT NULL DEFAULT ''`,
 		// and the version resolution gave each. What that leaves is a read problem:
 		// `callers` is answered out of callgraph_edges alone, and deciding whether an
 		// answer's rows are one of those modules' nodes meant composing the record
-		// they came from. Measured against one store with three binaries differing
-		// only in that read: a one-row `callers` answer over a 16,005-node,
-		// 213,828-edge working-tree record cost 1,574 ms unqualified, 2,078 ms
-		// qualified from a composed record, and 1,582 ms qualified from this column —
-		// for a set that is empty on almost every record in the store.
+		// they came from, which costs a full composition for a set that is empty on
+		// almost every record in the store; reading this column costs nothing
+		// measurable.
 		//
 		// THIS TABLE ALREADY DENORMALISES EXACTLY THIS CLASS OF FIELD. completeness,
 		// node_count and edge_count are each a column AND a field inside the sealed
@@ -1237,9 +1229,8 @@ func (s *Store) composeFor(ctx context.Context, coord coordinate.ModuleCoordinat
 	// one and needs none of the others — see domain.Compose. Loading N generations
 	// to return the Nth is pure waste, and it is unbounded waste: `kanonarion
 	// local` appends a generation on every run, forever, and each one costs a full
-	// blob decode plus a reconstruction of its entire edge set. Measured before
-	// this path existed, on a 115k-edge project: every additional generation added
-	// ~0.45s to EVERY callers/callees/implementers query, permanently.
+	// blob decode plus a reconstruction of its entire edge set, added to EVERY
+	// callers/callees/implementers query, permanently.
 	//
 	// Reading only the newest row makes that O(1) in the depth of the history. It
 	// is exactly equivalent, not an approximation: the sequence rule's "last" is by
@@ -2679,8 +2670,7 @@ LIMIT 2`
 // the whole point of the column. An edge query is answered out of callgraph_edges
 // alone; composing the record to learn one small set would pay a decompress, a
 // full unmarshal, an edge reconstruction and a seal check for a value that is
-// empty on almost every record in the store. Measured before the column: 483 ms
-// added to a one-row answer over a 213,828-edge record.
+// empty on almost every record in the store.
 //
 // It is keyed on the SERVED generation, through the same resolution the edge
 // query itself uses, because the rows being qualified are that generation's rows.
@@ -2698,10 +2688,8 @@ func (s *Store) ForeignModulesBuilt(ctx context.Context, coord coordinate.Module
 	// the answer is known without deciding which one that is.
 	//
 	// Without it a coordinate with many generations pays a composition here, and
-	// those are exactly the coordinates where it hurts. Measured on the
-	// maintainer's store: the local working-tree coordinate holds 80 generations,
-	// one per ingest, and composing them cost 2,073 ms against 1,710 ms for the
-	// same answer before the axis existed.
+	// those are exactly the coordinates where it hurts: a local working-tree
+	// coordinate holds one generation per ingest.
 	pred, fargs := frameFilter(s.readFrame)
 	qDistinct := `SELECT DISTINCT foreign_modules_built FROM callgraph_records
 WHERE module_path = ? AND module_version = ? AND pipeline_version = ?` + pred + `

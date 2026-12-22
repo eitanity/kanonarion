@@ -133,9 +133,7 @@ func routeFrom(cg ports.CallGraphProjection, path []string) domain.ReachabilityR
 // search looks for less than the advisory named, and an absence it reports is an
 // absence of the wrong thing.
 //
-// Measured on a working store, over the only two coordinates holding both a
-// negative and a graph: every pointer-receiver symbol was missed — three of
-// three on github.com/yuin/goldmark, four of eight on golang.org/x/crypto.
+// Without it, pointer-receiver symbols were missed.
 //
 // Dropping the star cannot over-match. Go forbids declaring the same method name
 // on both the value and the pointer receiver of one type, so at most one node

@@ -221,8 +221,7 @@ func reachabilityLabel(f vuldomain.VulnerabilityFinding, notReachable string) st
 		// The genuine negative: the entry an operator acts on by NOT upgrading, so
 		// the label says how thorough the search behind it was. A bare "[not
 		// reachable]" reads the same whether a call graph was searched or an
-		// analyser simply never mentioned the module, and on a working store every
-		// one of them was the second.
+		// analyser simply never mentioned the module.
 		if soundness, _ := vuldomain.NegativeSoundness(f); soundness != vuldomain.SoundnessNotStated {
 			return strings.TrimSuffix(notReachable, "]") + " — " + soundness.String() + "]"
 		}
@@ -376,9 +375,8 @@ func printFindingRoute(stdout io.Writer, f vuldomain.VulnerabilityFinding, root 
 // become aware", which the first-validated stamp does not.
 //
 // The stamp is anchored per (module, version, pipeline version, snapshot) by
-// design, so it resets whenever a new advisory snapshot rolls — measured across
-// this project's own store, every coordinate scanned against more than one
-// snapshot reset, most of them with no pipeline change at all. The value is
+// design, so it resets whenever a new advisory snapshot rolls, mostly with no
+// pipeline change at all. The value is
 // correct for the question it answers; the name is what invites the other one,
 // and every surface that shows the stamp shows this beside it.
 func firstObservationCommand(coord coordinate.ModuleCoordinate) string {

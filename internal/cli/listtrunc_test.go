@@ -30,9 +30,8 @@ import (
 
 // The defect this file pins: a listing that stopped at its default limit printed
 // exactly that many rows and said nothing, so counting its rows produced the
-// wrong population with nothing in the output to contradict it. Measured on a
-// live store at 50 of 635 license records; reproduced here at 3 of 5 so the
-// fixture states the same fact in a unit test.
+// wrong population with nothing in the output to contradict it. Reproduced here
+// at 3 of 5 so the fixture states the same fact in a unit test.
 
 // listingSurface is one command's listing, in the shape every one of them shares:
 // a limit goes in, rows and a scope statement come out.
@@ -340,9 +339,7 @@ func directivesSurface() listingSurface {
 }
 
 // listingSurfaces is the adjacent-fuzz corpus: every listing in the CLI that
-// applies a default row cap, driven by the same over-limit fixture. Six were
-// measured on a live store; `extract list` and `directives list` came out of the
-// sweep for the seventh and carry the identical flag.
+// applies a default row cap, driven by the same over-limit fixture.
 func listingSurfaces(t *testing.T) []listingSurface {
 	t.Helper()
 	return []listingSurface{
@@ -471,8 +468,7 @@ func TestListings_PopulatedPageCarriesNoZeroStatement(t *testing.T) {
 
 // The paired control, and the reason the marker cannot be unconditional: a
 // listing whose population fits inside its limit has withheld nothing and must
-// not claim otherwise. This is the case both `vuln-scan-list` and `walk-list`
-// were in on the store the defect was measured on.
+// not claim otherwise.
 func TestListings_UnderLimitDoesNotClaimTruncation(t *testing.T) {
 	for _, s := range listingSurfaces(t) {
 		t.Run(s.name, func(t *testing.T) {

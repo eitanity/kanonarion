@@ -130,10 +130,9 @@ func TestCallGraphSummaryJSON_IsTheRecordDocumentWithoutTheTwoArrays(t *testing.
 	}
 }
 
-// TestCallGraphSummaryJSON_CarriesTheFactsAKnownRunUsed pins the fields the one
-// recorded use of this surface read: benchmark run K2c took the worktree digest
-// and the node and edge counts out of `local . --json` and used the delta as its
-// answer. They are not optional.
+// TestCallGraphSummaryJSON_CarriesTheFactsAKnownRunUsed pins the fields a known
+// use of this surface reads: the worktree digest and the node and edge counts
+// out of `local . --json`, whose delta is its answer. They are not optional.
 func TestCallGraphSummaryJSON_CarriesTheFactsAKnownRunUsed(t *testing.T) {
 	r := makeCGRecord(t)
 	r.WorktreeDigest = "sha256:106255e0"

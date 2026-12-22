@@ -145,7 +145,7 @@ func TestExitCodeContract_MissingRecordIsNotFound(t *testing.T) {
 }
 
 // Every command that reads a walk by ID must answer a missing one identically.
-// This is the specific drift that was measured: verification-coverage carried a
+// This is the specific drift: verification-coverage carried a
 // comment explaining why the not-found code exists, and its neighbour dependents
 // returned ExitConfig for the same condition three files away.
 func TestExitCodeContract_WalkByIDAgreesAcrossCommands(t *testing.T) {
@@ -470,8 +470,8 @@ func TestExitCodeContract_SupersededRecordIsNotFoundEverywhere(t *testing.T) {
 	})
 }
 
-// Only the code moved. The message an operator reads is the one the ticket
-// measured, byte for byte — it names both pipeline versions, states that the
+// Only the code moved. The message an operator reads is the one measured,
+// byte for byte — it names both pipeline versions, states that the
 // empty answer is for want of a measurement rather than a claim about the code,
 // and picks the remedy from the coordinate.
 func TestExitCodeContract_SupersededMessageIsUnchanged(t *testing.T) {

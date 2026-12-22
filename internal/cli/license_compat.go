@@ -56,7 +56,7 @@ one walk of the coordinate, the answer states which walk it used and why.`,
 		Example: `  kanonarion license-compat github.com/spf13/cobra@v1.8.1 --target-license Apache-2.0
   kanonarion license-compat github.com/spf13/cobra@v1.8.1 --target-license Apache-2.0 --json
   kanonarion license-compat example.com/project@local
-  kanonarion license-compat example.com/project@local --walk-id 01KZ42BGN0T95D932JMC1GXX3C`,
+  kanonarion license-compat example.com/project@local --walk-id 01KR0000000000000000000012`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
 				return usageErr(cmd)
@@ -505,7 +505,7 @@ func printUnmodelledPairs(stdout io.Writer, unknown []domain.CompatibilityConfli
 	// The two states have two different next actions, so each gets its own
 	// statement and neither is printed for the other's modules. Each is
 	// stated ONCE, here, rather than on every row it applies to: a real
-	// closure holds nine of these in a row (corteza), and the same sentence
+	// closure can hold nine of these in a row, and the same sentence
 	// repeated nine times is what a reader skips. The row says which state
 	// it is; this says what to do about it.
 	if unmeasured > 0 {

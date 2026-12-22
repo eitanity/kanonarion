@@ -55,8 +55,7 @@ const (
 	// including a bit reading true: a project-rooted analysis reports a symbolic
 	// trace for the advisory as a whole, and where the entry matching THIS module
 	// path names no symbols that trace is not evidence that this module's
-	// vulnerable code runs. Measured on a working store, 24 findings carry the bit
-	// true beside an advisory naming no symbols for their path.
+	// vulnerable code runs.
 	StatePackageLevelOnly ReachabilityState = "package_level_only"
 	// StateWithdrawn means the advisory was retracted upstream. It is answered
 	// ahead of reachability because it makes the reachability question moot, and it

@@ -77,9 +77,7 @@ const (
 	// maxZipBytes matches Go's own limit for module zips (500 MB).
 	maxZipBytes = 500 << 20
 	// metadataTimeout bounds a single METADATA request — .info, /@v/list,
-	// /@latest, .mod. It is measured, not chosen: 120 successful /@latest calls
-	// from this host answered with p50 0.08s, p90 0.11s, p99 0.58s and a slowest
-	// of 1.49s, so 10s is roughly seven times the slowest observed success and a
+	// /@latest, .mod. 10s is several times the slowest observed success, so a
 	// genuinely slow link still gets its answer.
 	//
 	// The value it replaces was a 60s whole-client timeout, which almost never

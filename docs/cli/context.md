@@ -87,7 +87,7 @@ test packages, and tag a module only test code reaches with `[test]`. The
 ```
 $ kanonarion context . --symbol
 code.eitanity.com/kanonarion
-  Root:            /home/mb/dev/kanonarion
+  Root:            /home/you/src/app
   Version:         local-7c28ebbc23b3709a...
   Analysis level:  symbol
   Test scope:      included — users declared only in test files are tagged [test]
@@ -119,7 +119,7 @@ a per-dependency `test_only`, both emitted always, `false` included:
 ```json
 {
   "workspace": {
-    "root": "/home/mb/dev/kanonarion",
+    "root": "/home/you/src/app",
     "module": "code.eitanity.com/kanonarion",
     "version_id": "local-7c28ebbc23b3709a...",
     "analysis_level": "symbol",
@@ -157,7 +157,7 @@ Fork Heuristic: none (name-path heuristic, catalogue 1.0.0)
 
 === Dependencies ===
 Status:  succeeded
-Walk ID: 01KQN2KMSRQ6EJHMAYBG8139NG
+Walk ID: 01KR0000000000000000000003
 Frame:   linux/amd64
   github.com/davecgh/go-spew@v1.1.1
   github.com/kr/pretty@v0.1.0
@@ -190,7 +190,7 @@ Extracted At: 2026-05-02T19:29:15Z
 === Vulnerabilities ===
 Status:       Clean
 Scanned At:   2026-04-30T09:54:43Z
-Walk ID:      01KQEWSFEAK5RZFVKMQX6MJA5M
+Walk ID:      01KR0000000000000000000001
 Snapshot:     2026-04-21T18:59:51Z
 ```
 
@@ -200,7 +200,7 @@ Compact mode (the default) renders one line per section:
 go.uber.org/goleak@v1.3.0
   Verification:    Verified (git: https://github.com/uber-go/goleak)
   Provenance:      no fork indicators (name-path heuristic, catalogue 1.0.0)
-  Dependencies:    6 direct (succeeded) [walk 01M0VG1267S1XDJGDFZTVRPM84, frame target-rooted:github.com/cortezaproject/corteza/server@local]
+  Dependencies:    6 direct (succeeded) [walk 01KR0000000000000000000021, frame target-rooted:example.com/app@local]
   License:         MIT
   Interface:       (not run)
   Call Graph:      93 nodes, 134 edges (Extracted)
@@ -333,7 +333,7 @@ print, has this shape:
   },
   "dependencies": {
     "status": "succeeded",
-    "walk_id": "01KQN2KMSRQ6EJHMAYBG8139NG",
+    "walk_id": "01KR0000000000000000000003",
     "frame": "linux/amd64",
     "rooting": "target-rooted:example.com/app@local",
     "count": 6,
@@ -372,7 +372,7 @@ print, has this shape:
   "vulnerabilities": {
     "extracted_at": "2026-04-30T09:54:43Z",
     "status": "Clean",
-    "walk_id": "01KQEWSFEAK5RZFVKMQX6MJA5M",
+    "walk_id": "01KR0000000000000000000001",
     "snapshot_version": "2026-04-21T18:59:51Z"
   }
 }
@@ -387,10 +387,10 @@ module the document is headed by, and the require entry the directive acted on
 is stated beside it:
 
 ```
-==> github.com/cortezaproject/gval@v1.2.4
-github.com/cortezaproject/gval@v1.2.4
-  Replace:         replaces github.com/PaesslerAG/gval@v1.2.1 under a go.mod replace directive
-  Verification:    Verified (git: https://github.com/cortezaproject/gval)
+==> example.com/fork/lib@v1.2.4
+example.com/fork/lib@v1.2.4
+  Replace:         replaces example.com/upstream/lib@v1.2.1 under a go.mod replace directive
+  Verification:    Verified (git: https://example.com/fork/lib)
   License:         BSD-3-Clause
 ```
 
@@ -398,10 +398,10 @@ In JSON it is `module.replace`:
 
 ```json
 "module": {
-  "path": "github.com/cortezaproject/gval",
+  "path": "example.com/fork/lib",
   "version": "v1.2.4",
   "replace": {
-    "require_module": "github.com/PaesslerAG/gval",
+    "require_module": "example.com/upstream/lib",
     "require_version": "v1.2.1"
   }
 }
@@ -636,7 +636,7 @@ window covered everything and there is nothing to disclose.
 `--gomod` names it on stderr, and says what the naming does not prove:
 
 ```
-notice: vulnerability statuses read in walk "01KZ3VA296P8KTP265M6CDBCHB" (code scope, frame linux/amd64); ./go.mod was not re-resolved for this read, so an edit made to it since that walk is not reflected — kanonarion walk --gomod ./go.mod records the current resolution
+notice: vulnerability statuses read in walk "01KR0000000000000000000009" (code scope, frame linux/amd64); ./go.mod was not re-resolved for this read, so an edit made to it since that walk is not reflected — kanonarion walk --gomod ./go.mod records the current resolution
 ```
 
 The anchoring walk is the one of the **scope this invocation asked for** —

@@ -382,8 +382,7 @@ func reachabilityCases(emptyStore string) []cmdCase {
 		// --json surface. Before this, the search over an application's graph was
 		// rooted at every function the module owns, so the vulnerable symbol was
 		// itself a root, every search reached it in zero hops, and this rung could
-		// not be produced for any record in any store. Measured on a working store
-		// at the time: 37 negatives, every one inferred, zero confirmed.
+		// not be produced for any record in any store.
 		{
 			name: "reachability_json_confirmed_negative",
 			args: []string{"reachability", "example.com/mod@v1.2.0", "--vuln", "GO-2026-0003", "--json"},

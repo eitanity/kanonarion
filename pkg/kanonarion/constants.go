@@ -31,7 +31,7 @@ import (
 //
 // Stability: supporting constants of the AnalyserProvenance type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	AnalyserInferred             = callgraphdomain.AnalyserInferred
 	AnalyserObserved             = callgraphdomain.AnalyserObserved
@@ -42,7 +42,7 @@ const (
 //
 // Stability: supporting constants of the AnalyserVersion type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	AnalyserVersionUnrecorded = callgraphdomain.AnalyserUnrecorded
 )
@@ -51,7 +51,7 @@ const (
 //
 // Stability: supporting constants of the AnalysisSource type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	AnalysisSourceModuleZip       = callgraphdomain.AnalysisSourceModuleZip
 	AnalysisSourceToolchainSource = callgraphdomain.AnalysisSourceToolchainSource
@@ -63,7 +63,7 @@ const (
 //
 // Stability: supporting constants of the AnalysisSurface type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	AnalysisSurfaceFetched  = vulndomain.AnalysisSurfaceFetched
 	AnalysisSurfaceVendored = vulndomain.AnalysisSurfaceVendored
@@ -84,7 +84,7 @@ const (
 //
 // Stability: supporting constants of the ArtifactKind type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	ArtifactApplication    = callgraphdomain.ArtifactApplication
 	ArtifactLibrary        = callgraphdomain.ArtifactLibrary
@@ -95,7 +95,7 @@ const (
 //
 // Stability: supporting constants of the AuditEventType type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	AuditEventAdvisorySnapshotRecorded = audit.EventAdvisorySnapshotRecorded
 	AuditEventCallGraphExtracted       = audit.EventCallGraphExtracted
@@ -130,7 +130,7 @@ const (
 //
 // Stability: supporting constants of the CallGraphAlgorithm type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	CallGraphAlgorithmCHA    = callgraphdomain.AlgorithmCHA
 	CallGraphAlgorithmRTA    = callgraphdomain.AlgorithmRTA
@@ -141,7 +141,7 @@ const (
 //
 // Stability: supporting constants of the CallGraphStatus type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	CallGraphStatusCancelled        = callgraphdomain.CallGraphStatusCancelled
 	CallGraphStatusExcludedByConfig = callgraphdomain.CallGraphStatusExcludedByConfig
@@ -157,7 +157,7 @@ const (
 //
 // Stability: supporting constants of the ChainOfTitleConfidence type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	ChainOfTitleHigh        = licensedomain.ChainOfTitleHigh
 	ChainOfTitleLow         = licensedomain.ChainOfTitleLow
@@ -169,7 +169,7 @@ const (
 //
 // Stability: supporting constants of the CompletenessLevel type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	CompletenessBuiltWithBodies = callgraphdomain.CompletenessBuiltWithBodies
 	CompletenessFailed          = callgraphdomain.CompletenessFailed
@@ -182,7 +182,7 @@ const (
 //
 // Stability: supporting constants of the CopyrightStatus type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	CopyrightStatusExtractionFailed = licensedomain.CopyrightStatusExtractionFailed
 	CopyrightStatusFound            = licensedomain.CopyrightStatusFound
@@ -194,7 +194,7 @@ const (
 //
 // Stability: supporting constants of the CoverageStatus type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	CoverageComplete = vulndomain.CoverageComplete
 	CoverageFailed   = vulndomain.CoverageFailed
@@ -205,7 +205,7 @@ const (
 //
 // Stability: supporting constants of the DirectiveKind type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	DirectiveKindExclude = directivedomain.KindExclude
 	DirectiveKindReplace = directivedomain.KindReplace
@@ -215,7 +215,7 @@ const (
 //
 // Stability: supporting constants of the DispatchKind type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	DispatchDirect       = vulndomain.DispatchDirect
 	DispatchFramework    = vulndomain.DispatchFramework
@@ -232,7 +232,7 @@ const (
 //
 // Stability: supporting constants of the EdgeConfidence type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	EdgeConfidenceCHAOverapprox = callgraphdomain.ConfidenceCHAOverapprox
 	EdgeConfidenceDirect        = callgraphdomain.ConfidenceDirect
@@ -245,7 +245,7 @@ const (
 //
 // Stability: supporting constants of the EdgeKind type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	EdgeKindCall             = callgraphdomain.EdgeKindCall
 	EdgeKindCompilerInserted = callgraphdomain.EdgeKindCompilerInserted
@@ -257,7 +257,7 @@ const (
 //
 // Stability: supporting constants of the ExampleStatus type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	ExampleStatusCancelled        = exampledomain.ExampleStatusCancelled
 	ExampleStatusExtractionFailed = exampledomain.ExampleStatusExtractionFailed
@@ -270,7 +270,7 @@ const (
 //
 // Stability: supporting constants of the ExportKind type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	ExportC         = callgraphdomain.ExportC
 	ExportInterrupt = callgraphdomain.ExportInterrupt
@@ -281,7 +281,7 @@ const (
 //
 // Stability: supporting constants of the HandlerKind type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	HandlerInterruptNew = callgraphdomain.HandlerInterruptNew
 )
@@ -290,7 +290,7 @@ const (
 //
 // Stability: supporting constants of the EscapeKind type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	EscapeConversion   = callgraphdomain.EscapeConversion
 	EscapeTypeArgument = callgraphdomain.EscapeTypeArgument
@@ -300,7 +300,7 @@ const (
 //
 // Stability: supporting constants of the ExtractionRunStatus type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	ExtractionRunCancelled  = extractdomain.ExtractionRunCancelled
 	ExtractionRunFailed     = extractdomain.ExtractionRunFailed
@@ -313,7 +313,7 @@ const (
 //
 // Stability: supporting constants of the FIPSCategory type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	FIPSCategoryCompliant = fipsdomain.CategoryCompliant
 	FIPSCategoryDeviation = fipsdomain.CategoryDeviation
@@ -324,7 +324,7 @@ const (
 //
 // Stability: supporting constants of the FIPSFindingKind type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	FIPSFindingAlgorithm    = fipsdomain.FindingAlgorithm
 	FIPSFindingCgoCrypto    = fipsdomain.FindingCgoCrypto
@@ -336,7 +336,7 @@ const (
 //
 // Stability: supporting constants of the FailureCause type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	FailureCauseEnvironment = failurecause.Environment
 	FailureCauseModule      = failurecause.Module
@@ -347,7 +347,7 @@ const (
 //
 // Stability: supporting constants of the FindingsStatus type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	FindingsAffected     = vulndomain.FindingsAffected
 	FindingsClean        = vulndomain.FindingsClean
@@ -358,7 +358,7 @@ const (
 //
 // Stability: supporting constants of the GateOutcome type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	GateOutcomeBypassed   = callgraphdomain.GateOutcomeBypassed
 	GateOutcomeConsulted  = callgraphdomain.GateOutcomeConsulted
@@ -369,7 +369,7 @@ const (
 //
 // Stability: supporting constants of the GoDebugTier type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	GoDebugTierAmber   = godebugdomain.TierAmber
 	GoDebugTierGreen   = godebugdomain.TierGreen
@@ -381,7 +381,7 @@ const (
 //
 // Stability: supporting constants of the InterfaceStatus type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	InterfaceStatusCancelled        = ifacedomain.InterfaceStatusCancelled
 	InterfaceStatusExtracted        = ifacedomain.InterfaceStatusExtracted
@@ -394,7 +394,7 @@ const (
 //
 // Stability: supporting constants of the InterfaceTypeKind type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	InterfaceTypeKindAlias     = ifacedomain.TypeKindAlias
 	InterfaceTypeKindDefined   = ifacedomain.TypeKindDefined
@@ -408,7 +408,7 @@ const (
 //
 // Stability: supporting constants of the LegProvenance type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	LegAbsent        = fetchdomain.LegAbsent
 	LegInherited     = fetchdomain.LegInherited
@@ -421,7 +421,7 @@ const (
 //
 // Stability: supporting constants of the LicenseCoverage type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	LicenseCoverageAttributionOnly  = licensedomain.CoverageAttributionOnly
 	LicenseCoverageBundledComponent = licensedomain.CoverageBundledComponent
@@ -434,7 +434,7 @@ const (
 //
 // Stability: supporting constants of the LicenseStatus type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	LicenceStatusAmbiguous        = licensedomain.LicenceStatusAmbiguous
 	LicenceStatusUnknown          = licensedomain.LicenceStatusUnknown
@@ -451,7 +451,7 @@ const (
 //
 // Stability: supporting constants of the NativeConfidence type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	NativeConfidenceDeclared = nativedomain.ConfidenceDeclared
 )
@@ -460,7 +460,7 @@ const (
 //
 // Stability: supporting constants of the NativeLinkedLibraryKind type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	NativeLinkedLibraryExternal = nativedomain.LinkedLibraryExternal
 	NativeLinkedLibrarySystem   = nativedomain.LinkedLibrarySystem
@@ -470,7 +470,7 @@ const (
 //
 // Stability: supporting constants of the NativePresence type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	NativePresenceAbsent           = nativedomain.PresenceAbsent
 	NativePresenceIdentified       = nativedomain.PresenceIdentified
@@ -482,7 +482,7 @@ const (
 //
 // Stability: supporting constants of the NodeStatus type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	NodeFetchFailed   = walkdomain.NodeFetchFailed
 	NodeInternalPanic = walkdomain.NodeInternalPanic
@@ -494,7 +494,7 @@ const (
 //
 // Stability: supporting constants of the PolicyOutcome type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	PolicyOutcomeAllow       = configdomain.PolicyOutcomeAllow
 	PolicyOutcomeNotify      = configdomain.PolicyOutcomeNotify
@@ -506,7 +506,7 @@ const (
 //
 // Stability: supporting constants of the ProvenanceSignal type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	ProvenanceSignalAuthorsFile      = licensedomain.ProvenanceSignalAuthorsFile
 	ProvenanceSignalCLARequired      = licensedomain.ProvenanceSignalCLARequired
@@ -520,7 +520,7 @@ const (
 //
 // Stability: supporting constants of the ReachabilityConfidence type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	ReachabilityConfidenceHigh    = vulndomain.ConfidenceHigh
 	ReachabilityConfidenceLow     = vulndomain.ConfidenceLow
@@ -532,7 +532,7 @@ const (
 //
 // Stability: supporting constants of the ReachabilityInstrument type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	ReachabilityInstrumentCallGraphBFS = vulndomain.AnalyserCallGraphBFS
 	ReachabilityInstrumentGovulncheck  = vulndomain.AnalyserGovulncheck
@@ -559,7 +559,7 @@ const (
 //
 // Stability: supporting constants of the RecordCoverageStatus type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	RecordCoverageAnalysed    = vulndomain.CoverageAnalysed
 	RecordCoverageFailedScan  = vulndomain.CoverageFailedScan
@@ -570,7 +570,7 @@ const (
 //
 // Stability: supporting constants of the RecordFindingsStatus type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	FindingsRecordAffected     = vulndomain.FindingsRecordAffected
 	FindingsRecordClean        = vulndomain.FindingsRecordClean
@@ -582,7 +582,7 @@ const (
 //
 // Stability: supporting constants of the ReferenceScope type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	ReferenceScopeAnalysed = callgraphdomain.ReferenceScopeAnalysed
 	ReferenceScopeUnknown  = callgraphdomain.ReferenceScopeUnknown
@@ -592,7 +592,7 @@ const (
 //
 // Stability: supporting constants of the ResolutionSource type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	ResolutionDepthBounded         = walkdomain.ResolutionDepthBounded
 	ResolutionFetchFailed          = walkdomain.ResolutionFetchFailed
@@ -612,7 +612,7 @@ const (
 //
 // Stability: supporting constants of the TinyGoAnchor type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	TinyGoAnchorModule  = walkdomain.TinyGoAnchorModule
 	TinyGoAnchorRelease = walkdomain.TinyGoAnchorRelease
@@ -622,7 +622,7 @@ const (
 //
 // Stability: supporting constants of the TinyGoReleaseOutcome type; unstable
 // pre-v1. Values may be added within a major version; treat an unrecognised
-// value conservatively (§4).
+// value conservatively.
 const (
 	TinyGoReleaseAssetAbsent    = walkdomain.TinyGoReleaseAssetAbsent
 	TinyGoReleaseDigestMatched  = walkdomain.TinyGoReleaseDigestMatched
@@ -635,7 +635,7 @@ const (
 //
 // Stability: supporting constants of the ReuseGate type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	ReuseGateLedger     = callgraphdomain.ReuseGateLedger
 	ReuseGateUnrecorded = callgraphdomain.ReuseGateUnrecorded
@@ -646,7 +646,7 @@ const (
 //
 // Stability: supporting constants of the RiskClass type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	RiskHigh    = directivedomain.RiskHigh
 	RiskHighest = directivedomain.RiskHighest
@@ -659,7 +659,7 @@ const (
 //
 // Stability: supporting constants of the SBOMFormat type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	SBOMFormatCycloneDX16 = sbomdomain.CycloneDX16
 )
@@ -690,7 +690,7 @@ const (
 //
 // Stability: supporting constants of the StageStatus type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	StageFailed    = extractdomain.StageFailed
 	StageSkipped   = extractdomain.StageSkipped
@@ -701,7 +701,7 @@ const (
 //
 // Stability: supporting constants of the StdlibAcquisitionRoute type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	StdlibRouteGoDev          = stdlibdomain.RouteGoDev
 	StdlibRouteLocalToolchain = stdlibdomain.RouteLocalToolchain
@@ -712,7 +712,7 @@ const (
 //
 // Stability: supporting constants of the StdlibVerificationStatus type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	GoDevChecksumMismatch       = stdlibdomain.GoDevChecksumMismatch
 	UnverifiedGoDevNotPublished = stdlibdomain.UnverifiedGoDevNotPublished
@@ -725,7 +725,7 @@ const (
 //
 // Stability: supporting constants of the SubjectKind type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	SubjectBlob = fetchdomain.SubjectBlob
 	SubjectFact = fetchdomain.SubjectFact
@@ -735,7 +735,7 @@ const (
 //
 // Stability: supporting constants of the SumDBUnavailability type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	SumDBUnavailabilityFailure = fetchports.SumDBUnavailabilityFailure
 	SumDBUnavailabilityNone    = fetchports.SumDBUnavailabilityNone
@@ -746,7 +746,7 @@ const (
 //
 // Stability: supporting constants of the TestScope type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	TestScopeAnalysed = callgraphdomain.TestScopeAnalysed
 	TestScopeExcluded = callgraphdomain.TestScopeExcluded
@@ -757,7 +757,7 @@ const (
 //
 // Stability: supporting constants of the TimelineEntryKind type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	TimelineChange                 = vulndomain.TimelineChange
 	TimelineGenerationDisagreement = vulndomain.TimelineGenerationDisagreement
@@ -767,7 +767,7 @@ const (
 //
 // Stability: supporting constants of the TimelineReason type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	TimelineReasonAdvisoryAdded         = vulndomain.ReasonAdvisoryAdded
 	TimelineReasonCoverageLost          = vulndomain.ReasonCoverageLost
@@ -780,7 +780,7 @@ const (
 //
 // Stability: supporting constants of the TimelineStateKind type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	TimelineNotReported = vulndomain.TimelineNotReported
 	TimelineReported    = vulndomain.TimelineReported
@@ -791,7 +791,7 @@ const (
 //
 // Stability: supporting constants of the ToolchainVersion type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	ToolchainVersionUnrecorded = gotoolchain.Unrecorded
 )
@@ -800,7 +800,7 @@ const (
 //
 // Stability: supporting constants of the UnknownLicensePolicy type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	UnknownLicenseAllow  = configdomain.UnknownLicenseAllow
 	UnknownLicenseBlock  = configdomain.UnknownLicenseBlock
@@ -812,7 +812,7 @@ const (
 //
 // Stability: supporting constants of the UnscanReason type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	UnscanReasonAbsentFromVendor                = vulndomain.UnscanReasonAbsentFromVendor
 	UnscanReasonBuildIncompatible               = vulndomain.UnscanReasonBuildIncompatible
@@ -844,7 +844,7 @@ const (
 //
 // Stability: supporting constants of the ValidationLegKind type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	LegSumDB = fetchdomain.LegSumDB
 	LegVCS   = fetchdomain.LegVCS
@@ -854,7 +854,7 @@ const (
 //
 // Stability: supporting constants of the VendorFindingKind type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	VendorFindingDrift                 = vendordomain.FindingDrift
 	VendorFindingExtraInVendor         = vendordomain.FindingExtraInVendor
@@ -868,7 +868,7 @@ const (
 //
 // Stability: supporting constants of the VerificationStatus type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	VerifiedByGoSum = fetchdomain.VerifiedByGoSum
 )
@@ -877,7 +877,7 @@ const (
 //
 // Stability: supporting constants of the VulnRooting type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	RootingIsolated     = vulndomain.RootingIsolated
 	RootingTargetRooted = vulndomain.RootingTargetRooted
@@ -888,7 +888,7 @@ const (
 //
 // Stability: supporting constants of the VulnerabilityStatus type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	VulnerabilityStatusAffected     = vulndomain.StatusAffected
 	VulnerabilityStatusClean        = vulndomain.StatusClean
@@ -902,7 +902,7 @@ const (
 //
 // Stability: supporting constants of the WalkDepth type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	WalkDepthFull    = walkdomain.WalkDepthFull
 	WalkDepthShallow = walkdomain.WalkDepthShallow
@@ -912,7 +912,7 @@ const (
 //
 // Stability: supporting constants of the WalkScanStatus type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	WalkStatusAffected     = vulndomain.WalkStatusAffected
 	WalkStatusAllClean     = vulndomain.WalkStatusAllClean
@@ -925,7 +925,7 @@ const (
 //
 // Stability: supporting constants of the WalkScope type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	WalkScopeCode     = walkdomain.WalkScopeCode
 	WalkScopeComplete = walkdomain.WalkScopeComplete
@@ -936,7 +936,7 @@ const (
 //
 // Stability: supporting constants of the WalkStatus type; unstable pre-v1.
 // Values may be added within a major version; treat an unrecognised value
-// conservatively (§4).
+// conservatively.
 const (
 	WalkCancelled = walkdomain.WalkCancelled
 	WalkFailed    = walkdomain.WalkFailed

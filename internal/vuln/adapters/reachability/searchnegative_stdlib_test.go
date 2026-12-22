@@ -371,7 +371,7 @@ func TestSearchNegative_StdlibJoinNamesTheTreeTheWalkRecorded(t *testing.T) {
 	}}
 	dirs := &fakeProjectDirs{dir: "/srv/checkouts/app", found: true}
 	rec := stdlibRecord([]string{unlinkedPkg}, []string{"resolvePath"})
-	rec.WalkID = "01M04P06Y1GJKX225K01M22E4Q"
+	rec.WalkID = "01KR0000000000000000000016"
 
 	reachability.NewNegativeSearcher(loader).WithProjectDirs(dirs).Search(t.Context(), &rec)
 
@@ -417,7 +417,7 @@ func TestSearchNegative_StdlibJoinAsksNoLedgerWhenTheGraphNamesTheTree(t *testin
 	loader := stdlibLoader(nil) // a consumer graph that records no closure
 	dirs := &fakeProjectDirs{dir: "/somewhere/else", found: true}
 	rec := stdlibRecord([]string{unlinkedPkg}, []string{"resolvePath"})
-	rec.WalkID = "01M04P06Y1GJKX225K01M22E4Q"
+	rec.WalkID = "01KR0000000000000000000016"
 
 	reachability.NewNegativeSearcher(loader).WithProjectDirs(dirs).Search(t.Context(), &rec)
 
@@ -437,7 +437,7 @@ func TestSearchNegative_StdlibJoinSurvivesALedgerFault(t *testing.T) {
 		coordinate.StdlibPath + "@v1.26.5": stdlibGraph(),
 	}}
 	rec := stdlibRecord([]string{unlinkedPkg}, []string{"resolvePath"})
-	rec.WalkID = "01M04P06Y1GJKX225K01M22E4Q"
+	rec.WalkID = "01KR0000000000000000000016"
 
 	reachability.NewNegativeSearcher(loader).
 		WithProjectDirs(&fakeProjectDirs{err: errors.New("store closed")}).Search(t.Context(), &rec)

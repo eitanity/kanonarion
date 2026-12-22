@@ -101,7 +101,7 @@ func ForcedReanalysisInstruction(coord coordinate.ModuleCoordinate, dir string) 
 // The two forms exist because the fallback is not an invocation. A local
 // coordinate whose working tree nothing names produces a SENTENCE, and splicing
 // a sentence into "extract it with: …" composes text that reads as a command
-// and is not one — measured on a live store, a refusal ended "extract it with:
+// and is not one — a refusal ended "extract it with:
 // no stored record names the working tree, so run kanonarion local from inside
 // it". A slot takes a command or takes nothing.
 //

@@ -4,7 +4,7 @@ import (
 	fetchapp "code.eitanity.com/kanonarion/internal/fetch/application"
 )
 
-// Validate-and-ingest / verify-on-read surface (§1,3). The consume side
+// Validate-and-ingest / verify-on-read surface. The consume side
 // of the airgap bundle: imported fact records pass the same integrity invariants
 // extracted records satisfy rather than being written raw, and every read
 // re-verifies fail-closed so a tampered record is treated as unavailable
@@ -16,7 +16,7 @@ import (
 // OpenDriver. It is a TYPE ALIAS to the internal use case.
 //
 // Stability: driver use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type ValidateAndIngestUseCase = fetchapp.ValidateAndIngestUseCase
 
 // ErrVerificationFailed marks a fact record that failed its integrity
@@ -25,5 +25,5 @@ type ValidateAndIngestUseCase = fetchapp.ValidateAndIngestUseCase
 // distinguish a tampered/unverifiable record (treat-as-unavailable, fail-closed)
 // from a genuine absence or an infrastructure error.
 //
-// Stability: error sentinel (matched by consumers); unstable pre-v1 (§4).
+// Stability: error sentinel (matched by consumers); unstable pre-v1.
 var ErrVerificationFailed = fetchapp.ErrVerificationFailed

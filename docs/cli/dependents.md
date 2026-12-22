@@ -95,11 +95,11 @@ The answer states which build it is about, above the rows:
 
 ```
 notice: ./go.mod names the build, so the answer below is walk
-01M0RGVEZH7BN09G63JX3B1X88 (code scope, frame linux/amd64) rooted at
+01KR0000000000000000000020 (code scope, frame linux/amd64) rooted at
 code.eitanity.com/kanonarion@local; the require directives in ./go.mod agree
 with that walk, though the manifest was not re-resolved through the toolchain
 for this read
-3 module(s) in walk 01M0RGVEZH7BN09G63JX3B1X88 (frame linux/amd64) depend on
+3 module(s) in walk 01KR0000000000000000000020 (frame linux/amd64) depend on
 golang.org/x/mod@v0.40.0 (the walk root does; it is excluded by default — pass
 --include-root):
   github.com/rogpeppe/go-internal@v1.15.0  [direct]
@@ -130,11 +130,11 @@ the flag that selects one (exit 20). It never reports the module as having no
 dependents, and it never widens the scope on your behalf:
 
 ```
-walk 01M0RGVEZH7BN09G63JX3B1X88 (code scope, frame linux/amd64), rooted at
+walk 01KR0000000000000000000020 (code scope, frame linux/amd64), rooted at
 code.eitanity.com/kanonarion@local, does not contain
 4d63.com/gochecknoglobals@v0.2.2; the store holds it in the tool scope on
-linux/amd64 (walk 01M0AFRTTC8DF0JQAFHB7RZM8N) and complete scope on linux/amd64
-(walk 01M0ABH9573T0TW1BBRSQ7KCZ1) of code.eitanity.com/kanonarion@local — ask
+linux/amd64 (walk 01KR0000000000000000000018) and complete scope on linux/amd64
+(walk 01KR0000000000000000000017) of code.eitanity.com/kanonarion@local — ask
 there:
   kanonarion dependents 4d63.com/gochecknoglobals@v0.2.2 --gomod ./go.mod --tool
 ```
@@ -165,8 +165,8 @@ target itself, because the self-rooted walk holds the target's own dependency
 closure and answers with the target's own dependencies. The answer says so:
 
 ```
-notice: no walk was named; walk 01M0VG1267S1XDJGDFZTVRPM84 was chosen because it
-is rooted at github.com/cortezaproject/corteza/server@local, which builds
+notice: no walk was named; walk 01KR0000000000000000000021 was chosen because it
+is rooted at example.com/app@local, which builds
 golang.org/x/net@v0.33.0 — 1 walk(s) rooted at golang.org/x/net@v0.33.0 itself
 were passed over, since a module has no dependents inside its own graph; pin one
 with --walk-id (kanonarion walk-list lists them)
@@ -180,7 +180,7 @@ is about:
 notice: the only walk holding github.com/spf13/cobra@v1.8.1 in this store is
 rooted at github.com/spf13/cobra@v1.8.1 itself, so the answer below is drawn from
 that module's own dependency graph and names no consuming build; walk
-01KZWK6GHN7CK9Y54YTHMTNRKJ
+01KR0000000000000000000015
 ```
 
 Several walks of one build are not a choice between builds: the most recent of
@@ -194,17 +194,17 @@ the same refusal `vuln-show` gives for two consumer frames:
 
 ```
 the store holds github.com/pkg/errors@v0.9.1 in 3 builds, and this question names none:
-  walk 01M0VG1267S1XDJGDFZTVRPM84  rooted at github.com/cortezaproject/corteza/server@local
-  walk 01M0ABH9573T0TW1BBRSQ7KCZ1  rooted at code.eitanity.com/kanonarion@local
-  walk 01M04P06Y1GJKX225K01M22E4Q  rooted at ragflow@local
+  walk 01KR0000000000000000000021  rooted at example.com/app@local
+  walk 01KR0000000000000000000017  rooted at code.eitanity.com/kanonarion@local
+  walk 01KR0000000000000000000016  rooted at example.com/svc@local
 what a coordinate is surrounded by is a property of one build, so name the build you mean:
   kanonarion dependents github.com/pkg/errors@v0.9.1 --walk-id <walk of that build>
 kanonarion walk-list lists every walk in the store
 ```
 
 A **rooted** question never hits this: one project's build holds a coordinate
-once. Standing in corteza, the same coordinate answers `11`; in ragflow, `5`;
-in this repository's complete scope, `2`.
+once. Standing in example.com/app, the same coordinate answers `11`; in
+example.com/svc, `5`; in this repository's complete scope, `2`.
 
 ### `--any-build`: the search is bounded, and says so
 
@@ -240,7 +240,7 @@ absence.
 
 ```json
 {
-  "walk_id": "01KQKHYNTDYYQET4D1EZZ8E79E",
+  "walk_id": "01KR0000000000000000000002",
   "walk_frame": "linux/amd64",
   "walk_frame_basis": "platform",
   "walk_selection": {
@@ -372,23 +372,23 @@ kanonarion dependents 4d63.com/gochecknoglobals@v0.2.2 --tool
 
 # Another project's build, without leaving this one
 kanonarion dependents github.com/pkg/errors@v0.9.1 \
-  --gomod ../corteza/server/go.mod
+  --gomod ../app/go.mod
 
 # Which of my projects uses this at all
 kanonarion dependents github.com/pkg/errors@v0.9.1 --any-build
 
 # One stored walk, queried as named
 kanonarion dependents golang.org/x/net@v0.51.0 \
-  --walk-id 01KQKHYNTDYYQET4D1EZZ8E79E
+  --walk-id 01KR0000000000000000000002
 
 # Pre-upgrade checklist: direct deps and your own module, concise
 kanonarion dependents golang.org/x/net@v0.51.0 \
-  --walk-id 01KQKHYNTDYYQET4D1EZZ8E79E \
+  --walk-id 01KR0000000000000000000002 \
   --direct-only --include-root
 
 # Does your module depend on certmagic directly?
 kanonarion dependents github.com/caddyserver/certmagic@v0.25.2 \
-  --walk-id 01KQKHYNTDYYQET4D1EZZ8E79E \
+  --walk-id 01KR0000000000000000000002 \
   --include-root
 
 # Machine-readable output; filter to first-party entries with jq
@@ -424,7 +424,7 @@ kanonarion dependents golang.org/x/crypto@v0.48.0 --json \
 
   ```
   $ kanonarion dependents golang.org/x/sys@v0.38.0
-  error: execute root command: walk 01M308158YRB231T34T1D7DKJ7 (code scope, frame linux/amd64), rooted at code.eitanity.com/kanonarion@local, does not contain golang.org/x/sys@v0.38.0; it resolved golang.org/x/sys at v0.48.0; no current build of code.eitanity.com/kanonarion@local holds it either — the newest walk of each scope and platform was checked, and an older one still may, so search them all with:
+  error: execute root command: walk 01KR0000000000000000000023 (code scope, frame linux/amd64), rooted at code.eitanity.com/kanonarion@local, does not contain golang.org/x/sys@v0.38.0; it resolved golang.org/x/sys at v0.48.0; no current build of code.eitanity.com/kanonarion@local holds it either — the newest walk of each scope and platform was checked, and an older one still may, so search them all with:
     kanonarion dependents golang.org/x/sys@v0.38.0 --any-build
   ```
 - A zero-result response is not an error (exit 0). It means the module is in the

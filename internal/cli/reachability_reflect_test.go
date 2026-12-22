@@ -59,7 +59,7 @@ func (s *reflectGraphStore) FindCallees(context.Context, string, string, coordin
 }
 
 // reflectFixtureGraph is a small library graph holding one of each case that
-// matters, shaped after the only real one on a working store.
+// matters, shaped after a real one.
 //
 //	Exported              exported API, so an entry point
 //	  -> bindFields       internal, reached from that entry point

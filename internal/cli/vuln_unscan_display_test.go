@@ -212,10 +212,9 @@ func TestPrintVulnScanResult_FailedModulesListedOnAffectedRun(t *testing.T) {
 //
 // A record can carry a free-text reason with no taxonomy code, and the section
 // collecting those printed "Unscannable — no reason recorded" and then printed
-// the reason on the next line. Measured on a real scan of the maintainer's
-// store: the stdlib node and the metadata-only note rendered exactly that way.
-// unscanLabelFor already refuses to be false in this way on the per-module line;
-// the heading now does too, and says what is actually missing.
+// the reason on the next line, as the stdlib node and the metadata-only note
+// did. unscanLabelFor already refuses to be false in this way on the per-module
+// line; the heading now does too, and says what is actually missing.
 //
 // Those two producers now record codes of their own, so the fixture here is an
 // unknown producer — which is the case the bucket is for, and the only one that

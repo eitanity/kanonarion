@@ -68,10 +68,8 @@ type Resolver struct {
 var _ ports.BatchLatestResolver = (*Resolver)(nil)
 
 // batchTimeout bounds one batched resolution. It is generous by the standard of
-// a single metadata request because it covers the whole closure — the measured
-// warm figure for a 552-module build list on this project's road-test target is
-// under five seconds — and it exists only so a wedged child cannot hang a
-// command indefinitely.
+// a single metadata request because it covers the whole closure, and it exists
+// only so a wedged child cannot hang a command indefinitely.
 const batchTimeout = 5 * time.Minute
 
 // New returns a Resolver running the go command in dir. goproxy is the

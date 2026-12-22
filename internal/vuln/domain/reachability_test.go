@@ -65,7 +65,7 @@ func TestReachabilityRoute_IsVersioned(t *testing.T) {
 		t.Fatal("a route whose only unversioned hop is the entry point was reported uncheckable")
 	}
 
-	// The shape of a real project route, measured on a working store: several
+	// The shape of a real project route: several
 	// hops inside the project's own module before it reaches a dependency. Those
 	// hops carry no version because a main module has none, and the route is
 	// still checkable — the dependency part is the only part a reader compares.

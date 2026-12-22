@@ -266,8 +266,8 @@ const (
 	EventConfigOverride EventType = "config_override"
 )
 
-// knownEventTypes is the closed set of recognised discriminators. A gap
-// ticket extends the vocabulary by adding a constant above and an entry here;
+// knownEventTypes is the closed set of recognised discriminators. A new
+// check extends the vocabulary by adding a constant above and an entry here;
 // nothing else changes.
 var knownEventTypes = map[EventType]struct{}{
 	EventFactRecordWritten:        {},
@@ -324,8 +324,8 @@ func (t EventType) Known() bool {
 
 // Event is a generic, future-proof audit envelope. Timestamp is set by the
 // persisting adapter (it owns the clock); Type is the discriminator; Payload
-// carries the event-specific body that gap tickets populate without touching
-// this package or any storage schema.
+// carries the event-specific body that supply-chain checks populate without
+// touching this package or any storage schema.
 type Event struct {
 	Type    EventType
 	Payload map[string]any

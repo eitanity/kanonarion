@@ -70,8 +70,7 @@ func TestScanModule_MetadataOnlyMatchStatesBothAxes(t *testing.T) {
 // The no-match half of the same path. A coordinate matched against the advisory
 // database with nothing applying is a real answer about findings, so the summary
 // stays Clean — but it is not an answer about coverage, and recording Analysed
-// here is what put 74 rows in the maintainer's store claiming a module had been
-// analysed when its source was never read.
+// here claimed a module had been analysed when its source was never read.
 func TestScanModule_MetadataOnlyCleanIsStillACoverageGap(t *testing.T) {
 	vulnStore := newFakeVulnStore()
 	snap := vulntest.MustNew("osv", "v2")

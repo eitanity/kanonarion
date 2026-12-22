@@ -142,8 +142,8 @@ const (
 // "the Software", "the Work", "the Program", "Covered Software", "the source
 // code form" — and a module carrying one has a grant over its Go code.
 //
-// CC0-1.0 is on this list deliberately and is the negative control the ticket
-// this fix answers made explicit. It is not a member of the Creative Commons
+// CC0-1.0 is on this list deliberately and is the negative control.
+// It is not a member of the Creative Commons
 // attribution family below: it is a public-domain dedication over "the Work"
 // with no subject-matter restriction, published by Creative Commons as the
 // instrument to use for software, and it is widely used for Go source. Setting

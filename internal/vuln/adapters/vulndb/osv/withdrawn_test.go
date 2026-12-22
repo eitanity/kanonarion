@@ -62,7 +62,7 @@ func TestLookupFindings_ParsesTheWithdrawalTimestamp(t *testing.T) {
 	// The acceptance criterion: this coordinate must not be counted affected on the
 	// strength of a retracted advisory.
 	if got := domain.DetermineFindingsAxis(findings); got != domain.FindingsRecordWithdrawn {
-		t.Errorf("findings axis = %q, want %q — this is the false finding the ticket was filed for", got, domain.FindingsRecordWithdrawn)
+		t.Errorf("findings axis = %q, want %q — this is the false finding of the defect", got, domain.FindingsRecordWithdrawn)
 	}
 }
 

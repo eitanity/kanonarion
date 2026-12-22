@@ -51,7 +51,7 @@ func TestRecordCarriesTheCoordinateDerivedBinding(t *testing.T) {
 	}
 }
 
-// TestRecordCarriesTheProxyNamedBinding is the case the ticket exists for: a
+// TestRecordCarriesTheProxyNamedBinding is the defect's case: a
 // vanity module path whose repository no rule derives from the coordinate, so
 // the only source for the clone URL is the untrusted proxy.
 func TestRecordCarriesTheProxyNamedBinding(t *testing.T) {

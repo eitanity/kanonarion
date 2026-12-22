@@ -109,15 +109,15 @@ func TestDriftAgainstWalk_AddedAndRemovedModulesDrift(t *testing.T) {
 // A replace directive must not read as drift. The toolchain reports the require
 // entry, the walk records the replacement it actually fetched, and comparing
 // those two coordinates directly would report drift on every run of every
-// project that replaces anything — corteza replaces two modules, so the check
-// would have fired on a manifest nobody had touched.
+// project that replaces anything, so the check would have fired on a manifest
+// nobody had touched.
 func TestDriftAgainstWalk_ReplacedModuleMatchesItsRequireEntry(t *testing.T) {
-	replaced := depNode("github.com/cortezaproject/goqu/v9@v9.18.4")
+	replaced := depNode("example.com/fork/lib@v1.2.4")
 	replaced.ResolutionSource = walkdomain.ResolutionReplace
-	replaced.OriginalCoordinate = coordinatetest.MustNew("github.com/doug-martin/goqu/v9", "v9.18.0")
+	replaced.OriginalCoordinate = coordinatetest.MustNew("example.com/upstream/lib", "v1.2.0")
 	rec := driftWalk("walk-old", replaced)
 
-	d := driftAgainstWalk([]string{"github.com/doug-martin/goqu/v9@v9.18.0"}, rec)
+	d := driftAgainstWalk([]string{"example.com/upstream/lib@v1.2.0"}, rec)
 
 	if d.drifted() {
 		t.Fatalf("a replace directive read as drift: %+v", d)

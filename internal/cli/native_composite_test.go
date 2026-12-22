@@ -126,7 +126,7 @@ func TestContextText_NoDerivationPrintsNoNativeLine(t *testing.T) {
 	}
 }
 
-// The ticket's own example, end to end over the rollup the composites publish:
+// The acceptance example, end to end over the rollup the composites publish:
 // a build that links libxml2 and ships SQLite is told about both, and told that
 // nothing searched advisories for either.
 func TestCompositeSummary_ReportsTheLinkedAndTheShipped(t *testing.T) {

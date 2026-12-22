@@ -9,8 +9,8 @@ import (
 
 // ginAdvisoryWithReferences is GO-2020-0001 as the pinned snapshot serves it,
 // references included. Both of its references are FIX links: the pull request
-// and the commit that remediate the vulnerability. Measured on the snapshot the
-// live store holds, 4130 of 4134 advisories carry references and 3160 of the
+// and the commit that remediate the vulnerability. Measured on the pinned
+// snapshot, 4130 of 4134 advisories carry references and 3160 of the
 // 15132 URLs are FIX links, so this is the ordinary case rather than a
 // constructed one.
 const ginAdvisoryWithReferences = `{

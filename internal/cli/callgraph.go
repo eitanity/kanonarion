@@ -53,7 +53,7 @@ different budget: see 'kanonarion extract --help'.`,
   kanonarion callgraph github.com/spf13/cobra@v1.8.1 --json
   kanonarion callgraph github.com/spf13/cobra@v1.8.1 --force
   kanonarion callgraph golang.org/x/text@v0.3.7 --target wasip1/wasm
-  kanonarion callgraph github.com/Masterminds/sprig@v2.22.0+incompatible --from-walk 01KZ3WD9JM9X4S5TWR31HF64H7`,
+  kanonarion callgraph github.com/Masterminds/sprig@v2.22.0+incompatible --from-walk 01KR0000000000000000000010`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if localShim {
 				// Direct, never execute: 'callgraph' analyses fetched

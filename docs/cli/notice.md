@@ -395,7 +395,7 @@ The same set can be listed before the document is attempted, over the same
 scope, without being refused first:
 
 ```
-kanonarion licence-list --package ./cmd/corteza --copyright-status none_found --limit 0
+kanonarion licence-list --package ./cmd/app --copyright-status none_found --limit 0
 ```
 
 See [`licence-list`](license.md#what-will-block-a-notice). A

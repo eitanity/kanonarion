@@ -21,7 +21,7 @@ var ErrNoRecordsToCompose = errors.New("no interface records to compose")
 // by picking.
 //
 // It reports two distinct disagreements, and the distinction between them is the
-// point of the ticket that introduced this type.
+// point of this type.
 //
 //   - "artefact_identity": two identities for one pinned module version, which
 //     means the same module at the same version yielded two different sets of
@@ -206,8 +206,8 @@ func findConflict(records []InterfaceRecord) *InterfaceConflict {
 	// the extractor as non-deterministic.
 	//
 	// The label alone never refuses. Two toolchains that produced the identical
-	// API produced the same answer, and refusing there is the defect measured on
-	// the call-graph ledger: 18 of 30 refusals held byte-identical graphs. A
+	// API produced the same answer, and refusing there is the defect found on the
+	// call-graph ledger, where most refusals held byte-identical graphs. A
 	// record that states no toolchain takes no part either — disagreement skips an
 	// empty value — which is the DELIBERATE EXCEPTION to the rule that an absent
 	// value is not a dimension value: no stored interface record carries any
@@ -347,9 +347,9 @@ func servesBefore(a, b InterfaceRecord) bool {
 // the one worth stating plainly: it names WHICH FETCH MEASUREMENT supplied the
 // bytes, not which bytes. The project root is re-ingested on every run — the
 // fetch ledger is never served a cached local record either — so a new fetch
-// record is appended each time and its own seal covers its own clock. Measured on
-// a scratch store: three runs over one unchanged tree, one artefact identity, and
-// three different source content hashes. Comparing it would make every re-read of
+// record is appended each time and its own seal covers its own clock: runs over
+// one unchanged tree share one artefact identity and differ in source content
+// hash. Comparing it would make every re-read of
 // an unchanged tree a new measurement, which is exactly what this function exists
 // to recognise.
 //
@@ -387,8 +387,8 @@ var ErrUnsealedMeasurement = errors.New("measurement seal was never taken over a
 // The ledger asks this question of every candidate the prefilter returns, and
 // the freshly extracted record is the same record for all of them, so the pair
 // form encoded it again on each of them. The blob holds the whole API, which for
-// the largest module in the maintainer's store is hundreds of megabytes of one
-// record — an edge set is not the only thing worth not encoding twice.
+// a large module is hundreds of megabytes of one record — an edge set is not
+// the only thing worth not encoding twice.
 //
 // It is the digest of exactly the bytes SameMeasurement compared, so "the same
 // seal" and "the same bytes" are one answer; the equality is asserted directly

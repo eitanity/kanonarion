@@ -97,7 +97,7 @@ func TestSupports_UndeclaredAsksNothing(t *testing.T) {
 }
 
 // TestBuildEnvironment_RecordsTheDeclaredTargetNotTheInheritedOne is the leak
-// this ticket closes, measured where the walk record's frame is produced: an
+// this closes, measured where the walk record's frame is produced: an
 // export in the parent process must reach no resolution, and a declaration must
 // reach every one.
 func TestBuildEnvironment_RecordsTheDeclaredTargetNotTheInheritedOne(t *testing.T) {

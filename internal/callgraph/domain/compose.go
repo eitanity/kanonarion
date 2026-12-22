@@ -649,8 +649,8 @@ func withSource(records []CallGraphRecord, want ...AnalysisSource) []CallGraphRe
 // re-analysis of any of them lands in a different group from the record it should
 // be laddered against — and then a failed re-analysis appended today displaces a
 // fully-built graph measured yesterday, which is precisely the "recency is not
-// authority" defect the whole ledger exists to prevent. Road-tested: it did
-// exactly that before this function distinguished the two cases.
+// authority" defect the whole ledger exists to prevent. It did exactly that
+// before this function distinguished the two cases.
 //
 // So when only ONE kind of source is named across the ledger, the records that
 // name none are laddered alongside it: only one kind of source is in play, so
@@ -912,10 +912,10 @@ func answeringOneQuestion(records []CallGraphRecord) [][]CallGraphRecord {
 // that fills it in has REFINED the older record rather than contradicted it: the
 // lineage is one measurement said twice, and the newest generation answers.
 // Comparing the whole record instead reported those pairs as non-determinism in
-// the analyser. Measured on the real store: ten coordinates re-analysed after
-// the failure cause became recordable held two generations each — identical
-// nodes, edges, status and detail, differing only in that the older one predated
-// failure_cause — and every composed read of them refused.
+// the analyser. Coordinates re-analysed after the failure cause became
+// recordable held two generations each — identical nodes, edges, status and
+// detail, differing only in that the older one predated failure_cause — and
+// every composed read of them refused.
 //
 // This is field-agnostic on purpose. A field added tomorrow behaves the same
 // way: it is absent from the encoding of every record written before it, so it
@@ -995,10 +995,10 @@ func describingTheDifference(c *CallGraphConflict, records []CallGraphRecord) *C
 // The comparison that decides a call_graph conflict is over these and nothing
 // else. It used to be over every field the records shared, which is a different
 // question: it asked "are these two records the same" and reported the answer as
-// "these two graphs disagree". Measured on the real store, that reported a graph
-// disagreement between generations of one module that held zero nodes and zero
-// edges each — byte-identical graphs — because two analyses had failed on
-// different days and recorded different failure_detail text. A caller cannot act
+// "these two graphs disagree". That reported a graph disagreement between
+// generations of one module that held zero nodes and zero edges each —
+// byte-identical graphs — because two analyses had failed on different days
+// and recorded different failure_detail text. A caller cannot act
 // on that, and no answer the tool would have served depends on it.
 //
 // The list is a classification of the canonical record shape, not a subset
@@ -1608,9 +1608,7 @@ func forGraphComparison(r CallGraphRecord) CallGraphRecord {
 	// nowhere to say so. Comparing the absent value as if it contradicted the named
 	// one made two records with identical nodes, edges and completeness disagree on
 	// nothing but the field one of them predates, and the read then refused the
-	// graph outright. Measured: github.com/golang-jwt/jwt/v4@v4.5.1 at pipeline
-	// 0.3.0 held two records whose full contents differed only in this field, and
-	// every reachability query against them failed.
+	// graph outright, and every reachability query against it failed.
 	r.AnalysisSource = analysedFrom(r)
 	// WHERE a tree was mounted is provenance. Two copies of one tree at two paths
 	// contain the same code and produce the same graph, so comparing the root

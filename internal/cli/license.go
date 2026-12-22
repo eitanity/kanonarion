@@ -49,7 +49,7 @@ func newLicenseCmd(stdout, stderr io.Writer) *cobra.Command {
 		Example: `  kanonarion license github.com/spf13/cobra@v1.8.1
   kanonarion license github.com/spf13/cobra@v1.8.1 --json
   kanonarion license github.com/spf13/cobra@v1.8.1 --force
-  kanonarion license example.com/project@local --recursive --walk-id 01KZ42BGN0T95D932JMC1GXX3C`,
+  kanonarion license example.com/project@local --recursive --walk-id 01KR0000000000000000000012`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
 				return usageErr(cmd)

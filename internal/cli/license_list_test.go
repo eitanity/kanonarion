@@ -649,7 +649,7 @@ func TestListDocument_CarriesNoGenerationUnlessTheListingMakesOne(t *testing.T) 
 // form stays where there is no walk id: --package and --gomod are resolved by
 // running `go list` over the working tree, which yields modules and no walk.
 func TestRunLicenseList_WalkScopeNamesTheOneExtractionThatFillsThemAll(t *testing.T) {
-	const walkID = "01M0VG1267S1XDJGDFZTVRPM84"
+	const walkID = "01KR0000000000000000000021"
 	uc := testfakes.NewFakeQueryLicense()
 	uc.SetList([]licports.LicenseSummary{
 		listSummary("example.com/recorded", licapp.PipelineVersion, licdomain.CopyrightStatusFound),
@@ -708,7 +708,7 @@ func scopeEntry(t *testing.T, scope *licenceListScope, uc QueryLicenseUseCase, m
 // So each kind carries its own statement, and the bulk extraction is offered
 // with the count it actually fills.
 func TestRunLicenseList_WithoutRecordIsPartitionedByWhyTheRecordIsAbsent(t *testing.T) {
-	const walkID = "01M0VG1267S1XDJGDFZTVRPM84"
+	const walkID = "01KR0000000000000000000021"
 	uc := testfakes.NewFakeQueryLicense()
 
 	root := coordinatetest.MustNew("example.com/proj", "local")

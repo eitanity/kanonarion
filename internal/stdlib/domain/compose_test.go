@@ -250,7 +250,7 @@ func TestCompose_LocalAnswersWhenNoPublishedMeasurementExists(t *testing.T) {
 // an un-migrated store. Treating those as their own group would mean the FIRST
 // re-acquisition lands in a different group from the measurement it should be
 // laddered against, and a failed re-acquisition would then displace a verified
-// one. That is the exact defect this ticket removes, reintroduced by the fix for
+// one. That is the exact defect the ladder removes, reintroduced by the fix for
 // a different one; it was found this way once already, on the call-graph ledger.
 func TestCompose_ARecordNamingNoRouteIsLadderedNotSegregated(t *testing.T) {
 	t.Parallel()
@@ -324,7 +324,7 @@ func TestServesAsCacheHit(t *testing.T) {
 }
 
 // TestArtefactIdentity_IsTheDigestNotThePublishedChecksum pins the choice the
-// ticket's own analysis turns on.
+// analysis turns on.
 //
 // Using PublishedSHA256 as identity would be wrong in exactly the case that
 // matters most: a local-toolchain measurement consults no published checksum, so

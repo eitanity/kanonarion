@@ -854,8 +854,8 @@ consumer can retry without parsing prose:
   "coordinate": "example.com/mod@v1.2.0",
   "build_count": 2,
   "builds": [
-    { "walk_id": "01KZ3WD9JM9X4S5TWR31HF64H7", "root": "example.com/app@v1.0.0" },
-    { "walk_id": "01KZ3WD9JM9X4S5TWR31HF64H8", "root": "example.com/svc@v2.1.0" }
+    { "walk_id": "01KR0000000000000000000010", "root": "example.com/app@v1.0.0" },
+    { "walk_id": "01KR0000000000000000000011", "root": "example.com/svc@v2.1.0" }
   ],
   "remedy_flag": "--from-walk"
 }

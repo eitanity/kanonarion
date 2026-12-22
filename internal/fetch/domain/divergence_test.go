@@ -13,9 +13,9 @@ import (
 // divergence. They agree on the hash they share and only one carries a zip hash,
 // so they describe one artefact at two depths.
 //
-// This is the case that decides the rule. Measured on the maintainer's store, a
-// naive "more than one artefact hash for a coordinate" rule fires on 90
-// legitimate upgrade pairs; the shared-hash rule fires on none.
+// This is the case that decides the rule. A naive "more than one artefact hash
+// for a coordinate" rule fires on legitimate upgrade pairs; the shared-hash
+// rule fires on none.
 func TestFindDivergence_GoModOnlyThenFullIsSilent(t *testing.T) {
 	coord := coordinatetest.MustNew("example.com/mod", "v1.0.0")
 	goModOnly := fetchtest.Record(t,
@@ -87,8 +87,7 @@ func TestFindDivergence_LocalCoordinateIsExempt(t *testing.T) {
 	}
 }
 
-// Repeated measurements of one artefact are silent however many there are. The
-// maintainer's audit log holds 44 measurements of a single coordinate; they
+// Repeated measurements of one artefact are silent however many there are: they
 // agree on every hash, so none of them contradicts another.
 func TestFindDivergence_RepeatedMeasurementsOfOneArtefactAreSilent(t *testing.T) {
 	coord := coordinatetest.MustNew("gopkg.in/yaml.v3", "v3.0.1")

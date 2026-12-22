@@ -498,7 +498,7 @@ func runVulnReachabilityQuery(
 	if anchored {
 		// Anchored: the walk's candidates, ranked within the walk's own frame.
 		// The candidate set spans every frame of that generation, so ranking it
-		// blind is what answered a corteza question from a langchaingo scan.
+		// blind answers one project's question from another project's scan.
 		candidates, cerr := uc.ListRecordsForModuleInWalk(ctx, coord, localVulnPipelineVersion, anchor.walkID)
 		if cerr = setAside.take(cerr); cerr != nil {
 			return fmt.Errorf("getting vulnerability record: %w", cerr)
@@ -1486,8 +1486,8 @@ func frameLine(f reachabilityFrameOutput) string {
 // visibly subordinate to it.
 //
 // It is printed rather than dropped because the two frames disagreeing is itself
-// information — on the store this was measured against, the isolated scan said
-// NOT reachable while the consumer's build carried a route to the symbol — and a
+// information — the isolated scan can say NOT reachable while the consumer's
+// build carries a route to the symbol — and a
 // reader who has seen the isolated verdict elsewhere is owed the reason it is not
 // the headline.
 func printIsolatedAside(stdout io.Writer, aside *isolatedAside) {

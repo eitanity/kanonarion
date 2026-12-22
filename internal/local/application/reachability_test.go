@@ -850,9 +850,9 @@ func TestLocalReachability_ProberError(t *testing.T) {
 // The probe reads the symbol table of a binary containing the WHOLE build, so
 // its finding lookup must be scoped to the whole build too. Scoped to direct
 // imports it answered about a smaller set than the artefact it measured and said
-// nothing about the difference: measured on a real project, a JWT library
-// reached only through a SAML library was absent from the answer entirely, even
-// though the store held an Affected finding against exactly that coordinate.
+// nothing about the difference: a library reached only through another was
+// absent from the answer entirely, even though the store held an Affected
+// finding against exactly that coordinate.
 func TestLocalReachability_TransitiveModuleWithFindingIsCovered(t *testing.T) {
 	transitive := mustCoord(t, "github.com/golang-jwt/jwt/v4", "v4.5.1")
 	uc := makeUC(

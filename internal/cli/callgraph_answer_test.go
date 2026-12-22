@@ -53,9 +53,9 @@ func TestRunCallers_ResolvedAbsent(t *testing.T) {
 	}
 }
 
-// TestRunCallers_UnresolvedInterfaceDispatch reproduces the zenbpm hop: a callers
-// query on an interface method returns UNRESOLVED naming the over-approximated
-// invoke site, not an empty confident negative.
+// TestRunCallers_UnresolvedInterfaceDispatch reproduces an interface-dispatch
+// hop: a callers query on an interface method returns UNRESOLVED naming the
+// over-approximated invoke site, not an empty confident negative.
 func TestRunCallers_UnresolvedInterfaceDispatch(t *testing.T) {
 	rec := builtRecord(
 		[]cgdomain.CallNode{

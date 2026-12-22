@@ -395,8 +395,8 @@ type contextCVE struct {
 	// It is NOT the state and must not be read as it. The bit has two positions
 	// and the question has more answers: a finding whose advisory names no symbol
 	// for this module path was never determinable at symbol level, and this bit
-	// reads true for 24 such findings in a working store — a consumer that read it
-	// as the answer counted one of them as reachable and published it. Read
+	// can read true for such findings — a consumer that read it as the answer
+	// counted one of them as reachable and published it. Read
 	// reachability_state; this stays because it is the stored field the record
 	// seals, and dropping it from the wire would say the record does not carry it.
 	Reachable *bool `json:"reachable"`

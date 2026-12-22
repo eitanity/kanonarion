@@ -135,8 +135,8 @@ func (f ReachabilityFrame) String() string {
 // A route is A path, exactly as the producing analyser reported it. It is a
 // CALL STACK, not a dependency chain, and the difference shows wherever a hop
 // crosses an interface: the route names the concrete function that ran, not the
-// module that supplied or installed the implementation. Measured on a working
-// store: a project's own Send(w http.ResponseWriter, ...) appears one hop above
+// module that supplied or installed the implementation: a project's own
+// Send(w http.ResponseWriter, ...) can appear one hop above
 // github.com/go-chi/chi's middleware writer, because the value it was handed was
 // chi's — while the module that installs that wrapper is a third one that never
 // appears, and correctly so, since it is not on the stack.
@@ -155,10 +155,9 @@ type ReachabilityRoute []ReachabilityFrame
 // a build, so govulncheck emits every one of its frames with an empty version —
 // and a route often spends several hops inside the project before it reaches a
 // dependency at all. Requiring a version of those would report almost every
-// real route as uncheckable. Measured on a working store: a route through three
-// of the project's own functions before reaching google.golang.org/grpc@v1.82.0
-// is entirely checkable, because the only part a reader compares against their
-// own build is the dependency part.
+// real route as uncheckable. A route through several of the project's own
+// functions before reaching a dependency is entirely checkable, because the
+// only part a reader compares against their own build is the dependency part.
 //
 // Every hop OUTSIDE the root must name a version. A route versioned for some
 // dependencies and not others cannot be checked at all, so it is reported as
@@ -331,9 +330,8 @@ type NegativeSearch struct {
 	// not be loaded, or whose graph holds none of the symbols the advisory named,
 	// used to leave NO NegativeSearch at all — so the read surface published a
 	// rung with nothing beside it, indistinguishable from a coordinate the search
-	// had never been asked about. Measured: on the one coordinate in a working
-	// store that held both a searchable negative and a call graph, the answer
-	// carried no search, no reason and no remedy. Declining to search is a
+	// had never been asked about: the answer carried no search, no reason and
+	// no remedy. Declining to search is a
 	// finding about the graph, and this is where it is stated.
 	NotSearched string
 	// Fidelity is the completeness level of the graph searched, in the
@@ -583,12 +581,10 @@ const completenessBuiltWithBodies = "BUILT_WITH_BODIES"
 //     not a judgement about the tool: govulncheck emits findings for what it
 //     REACHED, so a module it examined and did not report produces no finding at
 //     all, and the negative kanonarion holds for it was manufactured by matching
-//     the advisory database against the coordinate afterwards. Measured on a
-//     working store: every one of the 236 confident negatives arrived by that
-//     route, and none by a search. Source mode is the strongest form of that
-//     silence — packages loaded, call graph built over the whole build — and is
-//     inferred; binary mode inspected a symbol table with no call graph behind it
-//     and is unconfirmed.
+//     the advisory database against the coordinate afterwards. Source mode is
+//     the strongest form of that silence — packages loaded, call graph built
+//     over the whole build — and is inferred; binary mode inspected a symbol
+//     table with no call graph behind it and is unconfirmed.
 //  5. An answer that does not name its analyser is unconfirmed. It may have come
 //     from anywhere, and a search that cannot be identified cannot be weighed.
 //
@@ -605,8 +601,7 @@ const completenessBuiltWithBodies = "BUILT_WITH_BODIES"
 //     search given none of them confirms nothing. Whole-graph rooting makes every
 //     function of an application a root, so the vulnerable symbol is its own root
 //     and is reached in zero hops whatever the code does; a negative could
-//     therefore never be certified against it, and measurement on a working store
-//     bore that out — not one confirmed negative existed anywhere in it. The
+//     therefore never be certified against it. The
 //     entry-point search — public API, package init, a command's main, an
 //     http.Handler — is the one an absence is established against, because those
 //     are the only ways into the module a consumer's build has. EntryPointRoots

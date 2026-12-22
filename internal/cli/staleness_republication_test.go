@@ -21,22 +21,22 @@ var republicationShapes = []struct {
 	absentText []string
 }{
 	{
-		// gavv/httpexpect: /v2 is published and there is nothing above it. The
+		// example.com/lib: /v2 is published and there is nothing above it. The
 		// major NUMBER is unchanged, so nothing here may say "newer major".
 		name: "same major republished only",
 		row: latestResult{
-			Module:            "github.com/gavv/httpexpect",
+			Module:            "example.com/lib",
 			Pinned:            "v2.0.0+incompatible",
 			Latest:            "v1.1.3",
 			IsLatest:          measuredIsLatest(false),
 			PinAheadOfLatest:  measuredAhead(true),
 			MajorProbed:       true,
 			RepublishedProbed: true,
-			RepublishedModule: "github.com/gavv/httpexpect/v2",
+			RepublishedModule: "example.com/lib/v2",
 			RepublishedLatest: "v2.17.0",
 			RepublishedDate:   time.Date(2025, 3, 4, 0, 0, 0, 0, time.UTC),
 		},
-		wantText:   []string{"same major republished: github.com/gavv/httpexpect/v2@v2.17.0 (2025-03-04)"},
+		wantText:   []string{"same major republished: example.com/lib/v2@v2.17.0 (2025-03-04)"},
 		absentText: []string{"newer major"},
 	},
 	{
@@ -161,7 +161,7 @@ func TestLatestJSON_CarriesTheTwoMajorFactsInSeparateKeys(t *testing.T) {
 			name: "same major republished only",
 			row:  republicationShapes[0].row,
 			want: map[string]any{
-				"republished_module": "github.com/gavv/httpexpect/v2",
+				"republished_module": "example.com/lib/v2",
 				"republished_latest": "v2.17.0",
 				"republished_probed": true,
 			},
@@ -258,10 +258,10 @@ func TestAuditNote_UsesTheSameLabelsAndOrderAsLatest(t *testing.T) {
 			row: auditModuleResult{
 				MajorProbed:       true,
 				RepublishedProbed: true,
-				RepublishedModule: "github.com/gavv/httpexpect/v2",
+				RepublishedModule: "example.com/lib/v2",
 				RepublishedLatest: "v2.17.0",
 			},
-			want:   "same major republished: github.com/gavv/httpexpect/v2@v2.17.0",
+			want:   "same major republished: example.com/lib/v2@v2.17.0",
 			absent: "newer major",
 		},
 		{

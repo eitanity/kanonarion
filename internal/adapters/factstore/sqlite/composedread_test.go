@@ -31,7 +31,7 @@ func TestAuditingStore_ComposesAcrossFetchPipelineVersions(t *testing.T) {
 	fetchtest.AssertComposesAcrossPipelineVersions(t, openAuditingStore(t))
 }
 
-// The measurement that made this ticket: a module whose only fetch record sits
+// The defect: a module whose only fetch record sits
 // at a retired fetch pipeline version is invisible to a version-keyed read and
 // visible to the composed one. This is the store-level form of
 // `kanonarion license al.essio.dev/pkg/shellescape@v1.6.0`, whose only record was

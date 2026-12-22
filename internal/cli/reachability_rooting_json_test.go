@@ -167,11 +167,10 @@ func TestReachabilityRefusalJSON_IsNotEmptyStdout(t *testing.T) {
 }
 
 // TestReachabilityJSON_ASkippedSearchSaysSoOnTheWire is the never-silent rule at
-// the JSON surface. Measured on a working store before this: the one coordinate
-// holding both a searchable negative and a call graph published `soundness:
-// inferred` with NO `negative_search` key at all, so a consumer could not tell a
-// search that was skipped from one that was never owed, and nothing named a
-// remedy.
+// the JSON surface. A coordinate holding both a searchable negative and a call
+// graph published `soundness: inferred` with NO `negative_search` key at all,
+// so a consumer could not tell a search that was skipped from one that was
+// never owed, and nothing named a remedy.
 func TestReachabilityJSON_ASkippedSearchSaysSoOnTheWire(t *testing.T) {
 	rec := searchedNegativeRecord(&vuldomain.NegativeSearch{
 		NotSearched: "the store holds no call graph for golang.org/x/text@v0.3.7, so there was no graph to search; extract one with: kanonarion callgraph golang.org/x/text@v0.3.7",

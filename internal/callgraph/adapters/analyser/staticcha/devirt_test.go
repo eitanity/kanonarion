@@ -55,9 +55,9 @@ func edgeToExists(rec domain.CallGraphRecord, fromSym, toID string) (domain.Call
 // implementer lives in a dependency whose concrete type is never converted to
 // the interface in a built package, so it is not a runtime type and its method
 // never enters ssautil.AllFunctions — exactly the condition under which CHA
-// silently drops the interface-dispatch edge (the zenbpm zenServiceClient
-// miss). Without the devirtualization pass Drive has no outgoing edge at all;
-// the pass must recover Drive→(dep.Client).Run.
+// silently drops the interface-dispatch edge. Without the devirtualization pass
+// Drive has no outgoing edge at all; the pass must recover
+// Drive→(dep.Client).Run.
 func TestDevirt_SingleImplementer_CHADroppedEdge(t *testing.T) {
 	files := map[string]string{
 		"go.mod": "module example.com/cgtestmod\n\ngo 1.21\n\nrequire example.com/dep v0.0.0\n\nreplace example.com/dep => ./dep\n",

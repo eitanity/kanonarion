@@ -36,7 +36,7 @@ var allLevels = func() []string {
 // TestDiffScanRuns_ResolvedParity_AllLevelPairings crafts a resolved finding
 // (present in A, absent in B) for every (before, after) completeness pairing and
 // asserts: equal levels report a confident RESOLVED, unequal levels are held
-// back as UNRESOLVED with the mismatch named. This is the ticket's verification:
+// back as UNRESOLVED with the mismatch named. This is the acceptance:
 // vOLD=BUILT_WITH_BODIES, vNEW=METADATA_ONLY must report UNRESOLVED, not resolved.
 func TestDiffScanRuns_ResolvedParity_AllLevelPairings(t *testing.T) {
 	c := coord("github.com/foo/bar")

@@ -134,11 +134,11 @@ func manifestDriftAgainstWalk(
 // Graph.SelectedVersions makes for the same reason.
 //
 // A replaced node is matched on the coordinate the manifest names, not the one
-// the walk fetched: `go list` reports the require entry (goqu/v9@v9.18.0) while
-// the walk records the replacement it actually fetched (cortezaproject/goqu/v9
-// @v9.18.4). Comparing the fetched coordinate would report every replace
-// directive as drift on every run, and a check that always fires is a check that
-// gets ignored.
+// the walk fetched: `go list` reports the require entry
+// (example.com/upstream/lib@v1.2.0) while the walk records the replacement it
+// actually fetched (example.com/fork/lib@v1.2.4). Comparing the fetched
+// coordinate would report every replace directive as drift on every run, and a
+// check that always fires is a check that gets ignored.
 func driftAgainstWalk(resolved []string, rec walkdomain.WalkRecord) manifestDrift {
 	walked := walkdomain.NamedVersions(rec)
 

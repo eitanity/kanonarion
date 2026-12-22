@@ -27,9 +27,8 @@ func answered(bit bool) domain.VulnerabilityFinding {
 // TestFindingReachabilityState_TheAdvisoryOutranksTheStoredBit is the defect
 // itself. A project-rooted analysis reports a symbolic trace for an advisory
 // whose entry for THIS module path names no symbols, so the stored bit reads
-// true while nothing showed this module's vulnerable code running — measured on
-// 24 findings in a working store. Reading the bit as the answer published one of
-// them as reachable.
+// true while nothing showed this module's vulnerable code running. Reading the
+// bit as the answer published one of them as reachable.
 func TestFindingReachabilityState_TheAdvisoryOutranksTheStoredBit(t *testing.T) {
 	for _, bit := range []bool{true, false} {
 		f := answered(bit)

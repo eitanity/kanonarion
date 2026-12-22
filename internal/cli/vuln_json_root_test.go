@@ -101,7 +101,7 @@ func bindAs(root vuldomain.RouteRoot) recordRootFunc {
 	return func(vuldomain.VulnerabilityRecord) routeRootFunc { return classifyAs(root) }
 }
 
-// TestRecordJSONCarriesTheRouteRoot is the ticket's observable. Every
+// TestRecordJSONCarriesTheRouteRoot is the acceptance. Every
 // record-shaped surface — vuln-show, vuln-show --history, vuln-by-id,
 // vuln-scan-show --json — encodes a record through this projection, and a routed
 // finding must publish the root its own text form prints.

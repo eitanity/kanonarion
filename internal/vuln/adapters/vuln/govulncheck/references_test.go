@@ -10,9 +10,8 @@ import (
 
 // referencesStream is a govulncheck -json stream carrying one advisory with its
 // references. govulncheck emits the whole OSV entry, so these were on the wire
-// for the same reason the retraction timestamp was. Measured on a real
-// `govulncheck -format json` run: 233 of 233 OSV messages carried a non-empty
-// references array.
+// for the same reason the retraction timestamp was: OSV messages carry a
+// non-empty references array.
 const referencesStream = `
 {"osv": {"id": "GO-2020-0001", "summary": "HTTP request smuggling", "references": [
   {"type": "WEB", "url": "https://github.com/gin-gonic/gin/issues/2231"},

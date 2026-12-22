@@ -126,7 +126,7 @@ type auditEntry struct {
 }
 
 // eventEnvelope is the generic JSONL shape for every non-fact event. The
-// discriminator plus a free-form payload is the whole contract: a gap ticket
+// discriminator plus a free-form payload is the whole contract: a new check
 // emits a new event by choosing a new audit.EventType and a payload map,
 // touching neither this adapter nor any storage schema.
 type eventEnvelope struct {
@@ -165,8 +165,8 @@ func (a *AuditLog) Record(r domain2.FactRecord) error {
 }
 
 // RecordEvent appends a generic audit event. This is the extension point the
-// supply-chain gap tickets emit through; ships it unused
-// so those tickets add no audit plumbing of their own.
+// supply-chain checks emit through; ships it unused
+// so those checks add no audit plumbing of their own.
 func (a *AuditLog) RecordEvent(e audit.Event) error {
 	if err := e.Validate(); err != nil {
 		return fmt.Errorf("invalid audit event: %w", err)

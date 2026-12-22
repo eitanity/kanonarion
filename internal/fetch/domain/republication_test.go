@@ -254,8 +254,8 @@ func TestInferRepublication_DuplicateVerbatimIsQuotedOnce(t *testing.T) {
 }
 
 // A stored record can name an unfilled licence-template placeholder where a
-// holder belongs — measured over a working store, several of the 219 records
-// carrying two or more "holders" have a bracketed scaffold token as the second.
+// holder belongs: a record carrying two or more "holders" can have a bracketed
+// scaffold token as the second.
 // Counting one as a holder would report a republication on the strength of an
 // unfilled form field.
 func TestInferRepublication_TemplatePlaceholdersAreNotHolders(t *testing.T) {

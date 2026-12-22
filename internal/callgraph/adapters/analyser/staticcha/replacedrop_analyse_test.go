@@ -160,8 +160,7 @@ func TestAnalyse_UnobtainableRequirementIsTheEnvironment(t *testing.T) {
 // _test.go files never appears in its graph and its "module lookup disabled"
 // sentence reaches no error set the record was classified from. Every module
 // whose only absent requirement was a test framework was therefore filed against
-// the module. Measured on the maintainer's store: nine coordinates, all of them
-// short of a testing library.
+// the module.
 func TestAnalyse_TestOnlyRequirementIsAlsoTheEnvironment(t *testing.T) {
 	coord := mustTestCoord(t, "example.com/premod", "v1.0.0")
 	files := map[string]string{

@@ -171,8 +171,8 @@ func TestBuildDependencies_EachBasisReportsItsOwnFramesSet(t *testing.T) {
 }
 
 // GraphNode.DirectDependency is a fact about the walk ROOT's manifest. Read for
-// a dependency it reports the root's direct dependencies as that dependency's —
-// measured at 76 against the queried module's 4 on a real project walk. The
+// a dependency it reports the root's direct dependencies as that dependency's.
+// The
 // fixture's root has two direct-dependency nodes and the queried module has one
 // outgoing edge, so reading the flag fails this test.
 func TestBuildDependencies_DoesNotReadTheRootsDirectDependencyFlag(t *testing.T) {
@@ -201,7 +201,7 @@ func TestBuildDependencies_DoesNotReadTheRootsDirectDependencyFlag(t *testing.T)
 
 // The root's own answer is the other half of the same rule. A main module's
 // go.mod requires its whole build list, so the root's outgoing edges are that
-// list — 127 of 128 nodes on a real project walk — while the flag records the
+// list — nearly every node — while the flag records the
 // requirements the manifest did not mark indirect. Reading edges for the root
 // turns "direct dependencies" into the build list.
 func TestBuildDependencies_TheRootIsAnsweredByItsManifestNotItsEdges(t *testing.T) {

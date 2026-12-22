@@ -112,7 +112,7 @@ func composeRecord(t *testing.T, spec composeSpec) domain.CallGraphRecord {
 	return sealed
 }
 
-// TestCompose_HighestCompletenessOutranksRecency is the ticket's acceptance
+// TestCompose_HighestCompletenessOutranksRecency is the acceptance
 // observable in unit form, using the two levels production actually writes.
 //
 // A weaker later measurement must not displace a stronger earlier one. It is the
@@ -510,8 +510,7 @@ func TestCompose_UnrecordedSourceAnswersWhenNothingNamesOne(t *testing.T) {
 }
 
 // TestCompose_ARecordNamingNoSourceIsLadderedNotSegregated is the regression
-// guard on the upgrade path, and it is here because a road test caught the
-// original code failing it on real data.
+// guard on the upgrade path: the original code failed it on real data.
 //
 // Every record written before the analysis source existed names none. If those
 // were treated as their own group, the FIRST re-analysis of any of them would
@@ -521,7 +520,7 @@ func TestCompose_UnrecordedSourceAnswersWhenNothingNamesOne(t *testing.T) {
 // ledger exists to prevent, reintroduced by the fix for a different one.
 func TestCompose_ARecordNamingNoSourceIsLadderedNotSegregated(t *testing.T) {
 	t.Parallel()
-	// The shape observed on the maintainer's store: a BUILT_WITH_BODIES record
+	// The shape: a BUILT_WITH_BODIES record
 	// predating the field, then a re-analysis that failed, appended after it.
 	legacy := composeRecord(t, composeSpec{
 		artefact:     "zip:h1:a",
@@ -750,13 +749,10 @@ func TestAnalysisSource_StringNamesTheZeroValue(t *testing.T) {
 // regression: two records describing an IDENTICAL graph, differing only in that
 // one predates the analysis-source field, must load.
 //
-// Measured on a working store — github.com/golang-jwt/jwt/v4@v4.5.1 at pipeline
-// 0.3.0 held exactly this pair. A full diff of both records' contents showed the
-// same 822 nodes, the same 1579 edges and the same BUILT_WITH_BODIES
-// completeness; the only substantive difference was the absent field. The
-// comparison hashed that field, so the two disagreed on the graph digest and the
-// read refused the graph, which made every reachability query against the
-// coordinate fail.
+// The pair holds the same nodes, edges and BUILT_WITH_BODIES completeness; the
+// only substantive difference is the absent field. The comparison hashed that
+// field, so the two disagreed on the graph digest and the read refused the
+// graph, which made every reachability query against the coordinate fail.
 func TestCompose_LegacyRecordDoesNotConflictWithTheSourceItPredates(t *testing.T) {
 	t.Parallel()
 	legacy := composeRecord(t, composeSpec{
@@ -890,7 +886,7 @@ func failurePair(t *testing.T) (older, newer domain.CallGraphRecord) {
 // cause was recordable. They do not disagree about the graph — neither states one
 // — and the only field they differ on is one the older predates. That is a
 // lineage, the newest generation answers it, and refusing it left the reader with
-// no answer at all for ten coordinates on the real store.
+// no answer at all.
 func TestCompose_RecordPredatingAFieldIsSupersededNotConflicting(t *testing.T) {
 	t.Parallel()
 	older, newer := failurePair(t)
@@ -1096,13 +1092,10 @@ func TestCallGraphConflict_RemedyRendersOneInvocationPerLine(t *testing.T) {
 // narrowing was measured against.
 //
 // Two analyses of one module at the same completeness, each recording zero nodes
-// and zero edges, are agreeing about the graph completely. Measured on the real
-// store: seven generations of one coordinate, diffed within same-completeness
-// groups with content_hash and extracted_at excluded, differed only on
-// failure_cause, failure_detail and build_list_source — and every composed read
-// of them refused, citing the call graph. There is no graph difference there for
-// a caller to act on, and no answer the tool would have served that depends on
-// which day the build broke or how.
+// and zero edges, are agreeing about the graph completely, even when they
+// differ on failure_cause, failure_detail and build_list_source. There is no
+// graph difference there for a caller to act on, and no answer the tool would
+// have served that depends on which day the build broke or how.
 func TestCompose_DifferingFailureDiagnosticsAreNotAGraphConflict(t *testing.T) {
 	t.Parallel()
 	first := composeRecord(t, composeSpec{

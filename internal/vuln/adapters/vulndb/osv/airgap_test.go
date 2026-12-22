@@ -132,8 +132,8 @@ func TestRefusal_NamesNoFlag(t *testing.T) {
 	}
 }
 
-// TestStoredSnapshot_StillAnswersUnderAirGap is the acceptance the ticket
-// states: withdrawing the download must not withdraw the store. A snapshot
+// TestStoredSnapshot_StillAnswersUnderAirGap is the acceptance:
+// withdrawing the download must not withdraw the store. A snapshot
 // already held is read, parsed and answered from with the contract in force.
 func TestStoredSnapshot_StillAnswersUnderAirGap(t *testing.T) {
 	airGapped(t)

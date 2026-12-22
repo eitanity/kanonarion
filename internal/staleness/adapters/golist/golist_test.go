@@ -14,10 +14,8 @@ import (
 //
 // Under GOPROXY=off, `go list -m -u -json` exits 0, writes nothing to stderr,
 // and omits the "Update" key from every module. That output is byte-identical to
-// "every one of these modules is at its newest version". Measured on this host
-// against a 553-module build list: exit 0, 553 modules, 0 updates, 0
-// deprecations, empty stderr — the same shape a fully up-to-date project
-// produces.
+// "every one of these modules is at its newest version" — the same shape a
+// fully up-to-date project produces.
 //
 // So the adapter must refuse BEFORE the call rather than interpret its output,
 // and this test asserts the refusal is what comes back. Offline the ledger is

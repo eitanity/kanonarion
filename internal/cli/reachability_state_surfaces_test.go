@@ -17,8 +17,8 @@ import (
 // The three surfaces disagreed when this was written. 'reachability' derived the
 // five-valued state and rendered it faithfully; 'vuln-show' and 'context'
 // published the stored is_reachable bit, which has two positions for a question
-// with more answers than two. Measured on a working store, 24 findings carry the
-// bit true beside an advisory that names no symbols for their module path — so a
+// with more answers than two. Findings can carry the bit true beside an
+// advisory that names no symbols for their module path — so a
 // finding nothing showed running was served as reachable, was read as reachable
 // by an audit, and was published before the report had to be corrected.
 
@@ -32,8 +32,7 @@ import (
 //	                      trace, so the stored bit reads TRUE
 //
 // The third is the measured shape, not a constructed corner: it is how
-// GO-2026-4394 sits against go.opentelemetry.io/otel/sdk@v1.39.0 in walk
-// 01M1BSGJ5X1J4TE5FPWKBMC0TY.
+// GO-2026-4394 sits against go.opentelemetry.io/otel/sdk@v1.39.0.
 func stateRecord() vuldomain.VulnerabilityRecord {
 	derived := vuldomain.ReachabilityDerivation{
 		Analyser: vuldomain.AnalyserGovulncheck,

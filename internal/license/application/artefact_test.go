@@ -9,7 +9,7 @@ import (
 	domain3 "code.eitanity.com/kanonarion/internal/license/domain"
 )
 
-// TestExecute_RecordsTheArtefactItWasDerivedFrom is the ticket's headline
+// TestExecute_RecordsTheArtefactItWasDerivedFrom is the headline
 // observable: the record does not merely sit beside a fetch record of the same
 // coordinate, it names the measurement it was produced from, and that name
 // matches the record the stage actually read.

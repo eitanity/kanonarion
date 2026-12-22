@@ -102,8 +102,8 @@ func TestAPIDigest_IgnoresTheToolchain(t *testing.T) {
 // TestCompose_TwoToolchainsHoldingOneAPIAreNotADisagreement is the other half.
 // A patch bump moves no release tag, so two toolchains routinely produce the
 // identical API; refusing on the label alone would refuse reads the dimension has
-// nothing to say about. Measured on the call-graph ledger, that mistake made 18
-// of 30 refusals byte-identical graphs.
+// nothing to say about. On the call-graph ledger, that mistake made most
+// refusals byte-identical graphs.
 func TestCompose_TwoToolchainsHoldingOneAPIAreNotADisagreement(t *testing.T) {
 	t.Parallel()
 	older := makeTestRecord(t)

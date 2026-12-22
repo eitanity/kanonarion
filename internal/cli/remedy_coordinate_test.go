@@ -148,7 +148,7 @@ func TestReanalysisRemedy_IsRunnableAndNeverAPlaceholder(t *testing.T) {
 		"forced": cgdomain.ForcedReanalysisInstruction,
 	}
 	for _, coord := range []coordinate.ModuleCoordinate{
-		coordinatetest.MustNew("github.com/cortezaproject/corteza/server", coordinate.LocalVersion),
+		coordinatetest.MustNew("example.com/app/server", coordinate.LocalVersion),
 		coordinatetest.MustNew("github.com/spf13/cobra", "v1.8.1"),
 		coordinatetest.MustNew("github.com/Masterminds/sprig", "v2.22.0+incompatible"),
 	} {
@@ -165,7 +165,7 @@ func TestReanalysisRemedy_IsRunnableAndNeverAPlaceholder(t *testing.T) {
 // The three answers the builder can give, pinned by shape so a change to any of
 // them is deliberate.
 func TestReanalysisRemedy_SaysWhichOfThreeThingsItKnows(t *testing.T) {
-	local := coordinatetest.MustNew("github.com/cortezaproject/corteza/server", coordinate.LocalVersion)
+	local := coordinatetest.MustNew("example.com/app/server", coordinate.LocalVersion)
 	published := coordinatetest.MustNew("github.com/spf13/cobra", "v1.8.1")
 	const dir = "/srv/checkouts/project"
 

@@ -153,7 +153,7 @@ func TestScanWalk_ProjectRooted_DerivesPerModuleVerdicts(t *testing.T) {
 	assertModuleStatus(t, ctx, f.vulnStore, f.walkID, f.root, domain.StatusClean)
 }
 
-// TestScanWalk_ProjectRooted_PrunedTestDepScansClean is the ADR-0058 regression:
+// TestScanWalk_ProjectRooted_PrunedTestDepScansClean is the regression:
 // a dependency whose *isolated* build would re-add a pruned test dependency and
 // report a version-not-in-toolchain Unscannable must instead read Clean on the
 // project path, and the run must not degrade to Partial. The fake's per-module

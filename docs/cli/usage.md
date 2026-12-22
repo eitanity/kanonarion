@@ -219,7 +219,7 @@ count.
 ```
 $ kanonarion usage github.com/spf13/cast@v1.7.0 --gomod ./go.mod
 usage of github.com/spf13/cast@v1.7.0 by example.com/app@local
-notice: results restricted to the 128 module versions resolved by walk "01M0VG1267S1XDJGDFZTVRPM84" (code scope, frame linux/amd64)
+notice: results restricted to the 128 module versions resolved by walk "01KR0000000000000000000021" (code scope, frame linux/amd64)
 graph: sha256:211ecd8…, Extracted, BUILT_WITH_BODIES, 25485 node(s), 235968 edge(s)
 
 Used — reached by a Direct edge from example.com/app own code (23 symbols, 324 sites: 308 production, 16 test):

@@ -116,7 +116,7 @@ func TestLedger_ReExtractionAppendsAndBothSurvive(t *testing.T) {
 	}
 }
 
-// TestLedger_CompleteOutranksPartialRegardlessOfOrder is the ticket's stated
+// TestLedger_CompleteOutranksPartialRegardlessOfOrder is the stated
 // rule. A Partial extraction appended after a complete one must not become the
 // answer: it missed at least one package to a parse failure, so it is a weaker
 // measurement of the same API rather than a newer one.
@@ -217,7 +217,7 @@ func TestLedger_EqualStatusAgreementIsNotAConflict(t *testing.T) {
 }
 
 // TestLedger_PartialDisagreementIsARefinementNotAConflict pins the distinction
-// the correction on the ticket turns on: a Partial extraction disagreeing with a
+// the ladder turns on: a Partial extraction disagreeing with a
 // complete one is what the ladder exists to resolve, not evidence of
 // non-determinism.
 func TestLedger_PartialDisagreementIsARefinementNotAConflict(t *testing.T) {
@@ -304,8 +304,8 @@ func TestLedger_TwoArtefactsForOnePinnedVersionIsReported(t *testing.T) {
 }
 
 // TestLedger_UnidentifiedRecordIsSupersededByAnIdentifiedOne pins the upgrade
-// path. 1,669 of the 1,850 rows on the maintainer's store name no artefact, and
-// the first re-extraction of any of them names one; without this rule every one
+// path. Rows written before the field name no artefact, and the first
+// re-extraction of any of them names one; without this rule every one
 // of those modules would report a conflict.
 func TestLedger_UnidentifiedRecordIsSupersededByAnIdentifiedOne(t *testing.T) {
 	s := openStore(t)
@@ -368,7 +368,7 @@ func TestLedger_IdenticalRecordWrittenTwiceIsOneRow(t *testing.T) {
 }
 
 // TestLedger_SatelliteIsKeyedOnTheParentRecord is the half of this conversion
-// the licence one did not have to do, at the scale this ticket exists to reach.
+// the licence one did not have to do, at the scale this store has to reach.
 //
 // Two generations of one coordinate must produce two DISJOINT sets of symbol
 // rows, each resolving to exactly one parent, and a symbol lookup must return the
@@ -689,9 +689,8 @@ func TestMigration4_CarriesRowsInAndRekeysTheSatellite(t *testing.T) {
 	want := map[string]string{}  // coordinate -> content hash
 	wantKids := map[string]int{} // content hash -> symbol rows
 
-	// One row of each shape the maintainer's store actually holds: measured
-	// read-only before this change, 181 of 1,850 rows carry a real zip identity
-	// in their blob and 1,669 predate the field and carry none.
+	// One row of each shape a store holds: a real zip identity in the blob, and
+	// a row that predates the field and carries none.
 	withID := ledgerRecord(t, identified, domain2.InterfaceStatusExtracted,
 		[]string{"New", "Close"}, time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
 		fetchtest.ZipArtefact("carried-in=").String())

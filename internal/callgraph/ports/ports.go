@@ -467,10 +467,8 @@ type CallGraphRecordLister interface {
 // generation at the coordinate is decoded, its whole edge set is rebuilt from
 // the satellite, and the reconstructed record is re-marshalled to check its
 // seal — so the cost is the SUM over the coordinate's history, and every
-// re-analysis makes it larger. Measured on this project's own store, one
-// coordinate holding 4.3M edges cost 12.85 GB of resident memory to read, and
-// one holding twelve generations of 3.2M edges could not be read on a 61 GB
-// host at all.
+// re-analysis makes it larger. A coordinate holding millions of edges over
+// several generations can exhaust a host's memory.
 //
 // A caller that wants the served answer still asks GetCallGraphRecord and pays
 // for it. This is for the caller that wants what a generation states — a

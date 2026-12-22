@@ -33,10 +33,10 @@ import (
 // this ranking is a guard rather than a model: it keeps an unexplained Clean
 // from displacing a finding until reasoned transitions exist.
 //
-// The guard is not hypothetical. In a working store, seven (advisory, module,
-// snapshot) triples — identical inputs, no new evidence — were reported Clean by
-// exactly one pipeline generation and Affected by every other. Ranking by
-// recency alone would have let that generation retract seven real findings.
+// The guard is not hypothetical. (advisory, module, snapshot) triples —
+// identical inputs, no new evidence — have been reported Clean by exactly one
+// pipeline generation and Affected by every other. Ranking by recency alone
+// would let that generation retract real findings.
 //
 // Superseded generations are not lost — vuln-show --history exists to show them,
 // and does.

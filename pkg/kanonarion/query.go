@@ -22,10 +22,10 @@ import (
 )
 
 // Query use cases (called by consumers). Each is a TYPE ALIAS to the internal
-// read-only use case (§2.2). They are the read-consumption surface;
+// read-only use case. They are the read-consumption surface;
 // the write/extraction use cases (Fetch*, ExecuteWalk*, Extract*, Scan*,
 // Generate*) are deliberately NOT exported, so the pipeline-orchestration shape
-// stays free to change. Per §4 a use case may gain a method (or an
+// stays free to change. A use case may gain a method (or an
 // optional argument-struct field) within a major version; removing or changing
 // a signature is breaking.
 //
@@ -35,26 +35,26 @@ import (
 // QueryFetchUseCase is the read-only access to stored FactRecords.
 //
 // Stability: query use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type QueryFetchUseCase = fetchapp.QueryFetchUseCase
 
 // QueryWalksUseCase is the read-only access to stored WalkRecords.
 //
 // Stability: query use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type QueryWalksUseCase = walkapp.QueryWalksUseCase
 
 // QueryLicenseUseCase is the read-only access to stored LicenseRecords,
 // including closure-aware resolution across a walk.
 //
 // Stability: query use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type QueryLicenseUseCase = licapp.QueryLicenseUseCase
 
 // QueryInterfaceUseCase is the read-only access to stored InterfaceRecords.
 //
 // Stability: query use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type QueryInterfaceUseCase = ifaceapp.QueryInterfaceUseCase
 
 // QueryCallGraphUseCase is the read-only access to stored CallGraphRecords,
@@ -214,56 +214,56 @@ type WorktreeRouting = callgraphports.WorktreeRouting
 // QueryExamplesUseCase is the read-only access to stored ExampleRecords.
 //
 // Stability: query use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type QueryExamplesUseCase = exapp.QueryExamplesUseCase
 
 // QueryExtractionUseCase is the read-only access to stored ExtractionRuns.
 //
 // Stability: query use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type QueryExtractionUseCase = extractapp.QueryExtractionUseCase
 
 // QueryVulnUseCase is the read-only access to stored VulnerabilityRecords.
 //
 // Stability: query use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type QueryVulnUseCase = vulnapp.QueryVulnUseCase
 
 // QueryScanRunsUseCase is the read-only access to stored WalkScanRuns.
 //
 // Stability: query use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type QueryScanRunsUseCase = vulnapp.QueryScanRunsUseCase
 
 // QuerySBOMUseCase is the read-only access to stored SBOMRecords.
 //
 // Stability: query use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type QuerySBOMUseCase = sbomapp.QuerySBOMUseCase
 
 // QueryDirectivesUseCase is the read-only access to stored DirectiveRecords,
 // including per-project scan history.
 //
 // Stability: query use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type QueryDirectivesUseCase = dirapp.QueryDirectivesUseCase
 
 // QueryGoDebugUseCase is the read-only access to stored GoDebugRecords.
 //
 // Stability: query use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type QueryGoDebugUseCase = gdapp.QueryGoDebugUseCase
 
 // QueryVendorUseCase is the read-only access to stored VendorRecords.
 //
 // Stability: query use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type QueryVendorUseCase = venapp.QueryVendorUseCase
 
 // QueryFIPSUseCase is the read-only access to stored FIPSRecords.
 //
 // Stability: query use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type QueryFIPSUseCase = fipsapp.QueryFIPSUseCase
 
 // Queries is the read-only consumption surface: a pointer to every Query* use
@@ -272,7 +272,7 @@ type QueryFIPSUseCase = fipsapp.QueryFIPSUseCase
 // rest.
 //
 // Stability: result of the public composition entrypoint; unstable pre-v1.
-// Fields may be added within a major version (§4).
+// Fields may be added within a major version.
 type Queries = composition.Queries
 
 // Open builds the read-consumption surface against the kanonarion store rooted
@@ -285,11 +285,10 @@ type Queries = composition.Queries
 // Callers MUST invoke cleanup when finished.
 //
 // This is the only supported way for an external consumer to obtain the Query
-// use cases; it constructs them without exposing internal/cli (§2.2).
+// use cases; it constructs them without exposing internal/cli.
 //
 // Stability: public composition entrypoint; unstable pre-v1. It may gain
-// optional configuration via a variadic option within a major version
-// (§4).
+// optional configuration via a variadic option within a major version.
 func Open(storeRoot string, opts ...Option) (*Queries, func() error, error) {
 	queries, cleanup, err := composition.NewQueries(storeRoot, opts...)
 	if err != nil {

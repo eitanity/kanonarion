@@ -377,7 +377,7 @@ func TestExecute_AnalyserInfraError(t *testing.T) {
 	}
 }
 
-// The callgraph half of the ticket's acceptance: a module whose only fetch record
+// The callgraph half of the acceptance: a module whose only fetch record
 // sits at a retired fetch pipeline version extracts, where the stage's version
 // list used to refuse it with "module not fetched". The version below is
 // deliberately one no stage constant could ever equal — the accidental collisions

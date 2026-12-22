@@ -10,7 +10,7 @@ import (
 )
 
 // TestHopDispatchLine_NeverRendersAnAbsenceAsADirectCall is the rendering half
-// of the ticket's named failure. The annotation can be right in the record and
+// of the named defect. The annotation can be right in the record and
 // still reach a reader as a direct call if a surface prints nothing for the
 // absences, so every one of them is asserted to say something here.
 func TestHopDispatchLine_NeverRendersAnAbsenceAsADirectCall(t *testing.T) {
@@ -72,7 +72,7 @@ func TestHopDispatchLine_NeverRendersAnAbsenceAsADirectCall(t *testing.T) {
 
 // TestPrintRoute_SaysWhenNoHopStatesItsDispatch pins the rendering of a route
 // stored before the annotation existed. Printing the hops unchanged is exactly
-// the reading the ticket calls misleading, so the route says once, at the top,
+// the misleading reading, so the route says once, at the top,
 // that none of its hops is a direct call unless a re-scan says so.
 func TestPrintRoute_SaysWhenNoHopStatesItsDispatch(t *testing.T) {
 	t.Parallel()

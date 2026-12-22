@@ -20,7 +20,7 @@ func remedyTestCoordinate(t *testing.T) coordinate.ModuleCoordinate {
 	return coord
 }
 
-// TestToolchainRemedy_OffersNoReAnalysis is the ticket's defect.
+// TestToolchainRemedy_OffersNoReAnalysis is the defect.
 //
 // Re-analysing under toolchain A appends another A record. The B record stays,
 // the set of toolchains present is unchanged, and the gate fires on exactly that

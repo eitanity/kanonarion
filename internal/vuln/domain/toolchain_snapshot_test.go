@@ -145,7 +145,7 @@ func permutations(recs []domain.VulnerabilityRecord) [][]domain.VulnerabilityRec
 }
 
 // The order guard: every ordering of the same records gives the same answer.
-// The first set is the zenbpm shape, where one toolchain holds a Clean and an
+// The first set is the shape where one toolchain holds a Clean and an
 // Affected record on different snapshots; picking each toolchain's first row
 // made the answer depend on which came back first.
 func TestToolchainConflict_AnswerDoesNotDependOnRowOrder(t *testing.T) {

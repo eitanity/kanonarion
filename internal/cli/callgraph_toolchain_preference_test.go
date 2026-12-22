@@ -121,7 +121,7 @@ func showRecord(t *testing.T, uc QueryCallGraphUseCase, f callGraphShowFlags) (s
 	return out.String(), err
 }
 
-// conflictingLedger is the fixture the ticket is about: one coordinate, two
+// conflictingLedger is the defect's fixture: one coordinate, two
 // toolchains, two different graphs. The graphs must differ — an identical graph
 // claim is never a disagreement, whatever the labels say — so the two
 // generations name different callees.
@@ -133,8 +133,8 @@ func conflictingLedger(t *testing.T) *cgapp.QueryCallGraphUseCase {
 	)
 }
 
-// TestCallGraphShow_StoredToolchainPreferenceResolvesTheRefusal is the ticket's
-// observable, in both directions.
+// TestCallGraphShow_StoredToolchainPreferenceResolvesTheRefusal is the
+// acceptance, in both directions.
 //
 // With no preference the read refuses, which is correct and must stay: two
 // toolchains are two answers and serving either silently is the defect the gate

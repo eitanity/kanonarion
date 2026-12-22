@@ -259,8 +259,8 @@ func TestRefusedDowngradeLogsBothStatusesAndModes(t *testing.T) {
 	}
 }
 
-// TestRefusedDowngradeIsAuditedWithTheForceFlag closes the provenance gap the
-// ticket's investigation ran into: audit.jsonl recorded a demotion as an
+// TestRefusedDowngradeIsAuditedWithTheForceFlag closes the provenance gap an
+// investigation ran into: audit.jsonl recorded a demotion as an
 // ordinary second fact_record_written entry, with no record of what it displaced
 // or whether the run was forced, so the vector could not be reconstructed.
 func TestRefusedDowngradeIsAuditedWithTheForceFlag(t *testing.T) {

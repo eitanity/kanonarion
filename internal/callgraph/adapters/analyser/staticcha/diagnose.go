@@ -23,8 +23,8 @@ const maxNamedPackages = 5
 //
 // The path a module publishes under and the path it declares are not always the
 // same string. A fork republished at a new path that never rewrote its module
-// directive keeps declaring the original — github.com/cortezaproject/gval
-// declares github.com/PaesslerAG/gval — and the consumer that depends on it does
+// directive keeps declaring the original — example.com/fork/lib
+// declares example.com/upstream/lib — and the consumer that depends on it does
 // so through a replace directive, so every import in every consumer names the
 // DECLARED path. Testing package membership against the coordinate therefore
 // matched nothing, the target set came back empty, and the module was recorded
@@ -269,8 +269,7 @@ func declaredGoVersion(dir string) string {
 // inside the graph digest a reader compares generations by, so a random
 // component of it meant no two failing analyses of one module could ever produce
 // the same record: every repeat appended a generation, for ever, and two
-// identical graphs compared unequal. Measured on the maintainer's store: 122 of
-// 547 call-graph records name a staging directory that no longer exists.
+// identical graphs compared unequal.
 //
 // Both spellings of the root are stripped. The loader reports the path it
 // resolved, which on a host where the temporary directory is itself a symlink is

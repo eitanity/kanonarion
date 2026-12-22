@@ -360,8 +360,7 @@ INSERT INTO vulnerability_snapshots (source, version, retrieved_at, content_hash
 // Migration 11 back-filled the coverage column by projecting the collapsed status
 // word, which is not a coverage answer on a record that carries both a coverage
 // gap and an advisory match: the word holds the match, so the projection wrote
-// 'Analysed' for a module whose source was never read. 74 rows of the
-// maintainer's store persist that claim.
+// 'Analysed' for a module whose source was never read.
 //
 // The rows are built here the way the old pipeline wrote them — a blob with no
 // axes of its own, and columns back-filled by migration 11's own SQL — so the

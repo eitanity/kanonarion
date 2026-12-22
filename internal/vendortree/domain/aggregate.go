@@ -7,8 +7,8 @@ import (
 )
 
 // Aggregate reconciles the raw scan inputs into the classified module set and
-// findings. It is the pure heart of every discrepancy axis the ticket
-// enumerates is decided here, deterministically, with no I/O.
+// findings. It is the pure heart of every discrepancy axis
+// is decided here, deterministically, with no I/O.
 //
 // Axes, in the order findings are emitted per module then globally:
 //
@@ -138,7 +138,7 @@ func Aggregate(in ParseResult) ([]VendoredModule, []Finding, VendorScope) {
 
 // noChecksumDetail is the statement owed a module whose attested coordinate
 // genuinely has no go.sum line. It names that coordinate, and for a replaced
-// module names both — a reader told only that "github.com/PaesslerAG/gval has
+// module names both — a reader told only that "example.com/upstream/lib has
 // no checksum" would go looking in go.sum under a name the build never
 // resolved, and conclude the tool was wrong.
 func noChecksumDetail(m VendoredModule, attPath, attVersion string) string {

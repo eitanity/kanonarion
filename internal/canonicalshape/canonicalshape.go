@@ -55,8 +55,6 @@ const UpdateEnv = "KANONARION_UPDATE_GOLDEN"
 // Retrofitting omitempty to a field that is ALREADY being hashed is neither, and
 // is not a repair: the records already written were hashed with that key
 // present, so removing it breaks exactly the records that currently verify.
-// Measured on the maintainer's store, doing that to the two licence fields
-// repairs 638 records and breaks 2,187.
 func AssertGolden(t testing.TB, path string, got []byte) {
 	t.Helper()
 

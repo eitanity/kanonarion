@@ -40,7 +40,7 @@ supplychain/
     unlisted-in-vendor/ vendor dir modules.txt omits → expect: module=(unresolved)
 ```
 
-## Contract for gap tickets
+## Adding cases
 
 - **Add cases here**, do not fork the structure. A new scenario is a new leaf
   directory under the relevant gap folder with its own `go.mod`.

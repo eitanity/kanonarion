@@ -463,8 +463,7 @@ func runScanShow(ctx context.Context, runID string, jsonOut bool, ucRuns QuerySc
 	// classification over the stored call graphs — never a computation, but a
 	// decode of one graph per module the routes start in — and this command's TEXT
 	// form prints no root at all, so deriving it there would buy a reader nothing
-	// and cost every text run the decode. Measured on a 176-module run: 0.08s text,
-	// 1.5s with the classification.
+	// and cost every text run the decode.
 	bind := unclassifiedRecords
 	if jsonOut {
 		bind = newRecordRootFunc(ctx, graphs)
@@ -736,9 +735,8 @@ func buildScanAffectedModules(ctx context.Context, run vuldomain.WalkScanRun, uc
 // It is keyed on that hash and on nothing else. The coordinate-keyed read it
 // replaced asked the store what it holds for the coordinate at this build's
 // pipeline and the run's snapshot, and answered from whatever the composition
-// ladder ranked first — which is the current answer, not the run's. Measured on
-// a live store, 136 of 4,765 run module rows were served a record their run
-// never named; 92 of those crossed a frame boundary, and 11 turned a recorded
+// ladder ranked first — which is the current answer, not the run's: rows were
+// served a record their run never named, across frames, some turning a recorded
 // ScanFailed or Unscannable into Clean. A run is a historical record, so its
 // body has to be the records it names.
 //

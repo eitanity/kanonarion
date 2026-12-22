@@ -359,11 +359,11 @@ func TestWalkAnnotation_rendering(t *testing.T) {
 // produced the record it serves.
 //
 // Before, an unanchored batch ranged the runs map, so whichever covering walk
-// Go's randomised order reached first answered: on a real store 4 of 60
-// identical runs of one coordinate carried a walk annotation the other 56 did
-// not. The window here holds two walks that answer differently — one scanned
-// against a later snapshot and found the module Affected, the other found it
-// Clean — so map order would flip this test with probability 1 - 2^-iterations.
+// Go's randomised order reached first answered, so identical runs of one
+// coordinate carried different walk annotations. The window here holds two
+// walks that answer differently — one scanned against a later snapshot and
+// found the module Affected, the other found it Clean — so map order would flip
+// this test with probability 1 - 2^-iterations.
 func TestBuildVulnerabilities_UnanchoredReadIsDeterministic(t *testing.T) {
 	coord := mustContextCoord(t)
 	root := coordinatetest.MustNew("example.com/app", "v1.0.0")

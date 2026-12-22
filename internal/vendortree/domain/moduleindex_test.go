@@ -72,8 +72,8 @@ func TestVendoredModuleIndex_Module_UnlistedPathIsUnresolved(t *testing.T) {
 // whatever modules.txt lists.
 func TestVendoredModuleIndex_Module_ProjectOwnsNonVendoredFiles(t *testing.T) {
 	idx := domain.NewVendoredModuleIndex(listed)
-	for _, rel := range []string{"main.go", "pkg/loki/loki.go", "internal/vendoring/x.go"} {
-		if got := idx.Module(rel, "github.com/grafana/loki/v3"); got != "github.com/grafana/loki/v3" {
+	for _, rel := range []string{"main.go", "pkg/app/app.go", "internal/vendoring/x.go"} {
+		if got := idx.Module(rel, "example.com/app/v3"); got != "example.com/app/v3" {
 			t.Errorf("Module(%q) = %q, want the project module", rel, got)
 		}
 	}
@@ -105,7 +105,7 @@ func TestVendoredModuleIndex_Vendored_ReportsBothHalves(t *testing.T) {
 	}{
 		{"vendor/golang.org/x/crypto/md4/md4.go", true, "golang.org/x/crypto"},
 		{"vendor/github.com/nobody/thing/x.go", true, domain.ModuleUnresolved},
-		{"cmd/loki/main.go", false, ""},
+		{"cmd/app/main.go", false, ""},
 	}
 	for _, c := range cases {
 		gotVendored, gotModule := idx.Vendored(c.rel)

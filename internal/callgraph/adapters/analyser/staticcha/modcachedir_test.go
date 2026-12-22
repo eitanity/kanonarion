@@ -143,8 +143,7 @@ func TestAnalyse_ChildResolvesFromTheMaterialisedCache(t *testing.T) {
 
 // TestAnalyse_MaterialisedCacheIsRemoved guards that a per-analysis cache does
 // not outlive the analysis. One left behind per module accumulates under the
-// system temp root for as long as the host lives — measured at 6.7GB over 86
-// analyses when the removal was a plain os.RemoveAll.
+// system temp root for as long as the host lives.
 //
 // The read-only entry is what makes this more than a stat: the go command writes
 // what it extracts read-only, and RemoveAll cannot unlink a child of a read-only

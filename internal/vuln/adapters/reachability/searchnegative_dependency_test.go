@@ -295,7 +295,7 @@ func TestSearchNegative_DependencyWithNoProjectGraphKeepsItsOwnSearch(t *testing
 	}}
 	dirs := &fakeProjectDirs{dir: "/srv/checkouts/app", found: true}
 	rec := dependencyRecord(advisoryPackages, advisorySymbols)
-	rec.WalkID = "01M04P06Y1GJKX225K01M22E4Q"
+	rec.WalkID = "01KR0000000000000000000016"
 	reachability.NewNegativeSearcher(loader).WithProjectDirs(dirs).Search(t.Context(), &rec)
 
 	s := rec.Findings[0].NegativeSearch

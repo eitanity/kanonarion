@@ -11,13 +11,13 @@ import (
 	"code.eitanity.com/kanonarion/internal/vuln/domain"
 )
 
-// theRealRefusal is the message this host produced, verbatim, when a
+// theRealRefusal is the message a host produced, paths aside, when a
 // govulncheck built with go1.26 was pointed at a project requiring go1.27. Nine
 // lines about the project's own files and one parenthetical naming the cause.
 const theRealRefusal = `govulncheck: loading packages: There are errors with the provided package patterns:
 
-/home/mb/dev/third-party/victoriametrics/lib/atomicutil/cacheline.go:1:1: package requires newer Go version go1.27 (application built with go1.26)
-/home/mb/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.1.linux-amd64/src/math/rand/v2/rand.go:213:17: method must have no type parameters
+/home/you/src/app/lib/atomicutil/cacheline.go:1:1: package requires newer Go version go1.27 (application built with go1.26)
+/home/you/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.1.linux-amd64/src/math/rand/v2/rand.go:213:17: method must have no type parameters
 `
 
 func TestScannerTooOld_ReadsBothVersionsOutOfTheRefusal(t *testing.T) {

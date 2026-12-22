@@ -14,7 +14,7 @@ import (
 func TestOneWalkID_TakesTheWalkFromEitherSpelling(t *testing.T) {
 	cmd := newVerificationCoverageCmd(io.Discard, io.Discard)
 	const id = "01KQDBVW092ER1HNXZ60X27CMD"
-	const other = "01M0VG1267S1XDJGDFZTVRPM84"
+	const other = "01KR0000000000000000000021"
 
 	got, err := oneWalkID(cmd, []string{id}, "")
 	if err != nil || got != id {

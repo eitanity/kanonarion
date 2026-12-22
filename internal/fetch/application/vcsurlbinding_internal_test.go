@@ -43,7 +43,7 @@ func TestResolveGitRef_ProxyURLTheCoordinateDerivesIsCoordinateDerived(t *testin
 	}
 }
 
-// TestResolveGitRef_VanityPathIsProxyNamed is the ticket's population in
+// TestResolveGitRef_VanityPathIsProxyNamed is the defect's population in
 // miniature. A vanity module path's repository cannot be derived from the
 // coordinate, so the URL comes from the untrusted proxy and nothing independent
 // confirms it.

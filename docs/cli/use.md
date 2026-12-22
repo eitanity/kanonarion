@@ -31,7 +31,7 @@ modules, and so do two platforms' walks. The walk `use` copies from is therefore
 part of the answer, and every run names it on stderr:
 
 ```
-==> use: copying the version set of walk 01KZ42BGN0T95D932JMC1GXX3C (frame linux/amd64)
+==> use: copying the version set of walk 01KR0000000000000000000012 (frame linux/amd64)
 ```
 
 `--walk-id <id>` pins the walk. An id the store does not hold, or one rooted at
@@ -77,7 +77,7 @@ summary - it says in both modes, and the exit code is the same.
 ```json
 {
   "target": "example.com/mod@v1.4.0",
-  "walk_id": "01KZ42BGN0T95D932JMC1GXX3C",
+  "walk_id": "01KR0000000000000000000012",
   "walk_frame": "linux/amd64",
   "recursive": true,
   "mod_cache": "/home/you/go/pkg/mod",

@@ -15,8 +15,8 @@ import (
 // — and before this, "newest" had no answer there and the ladder fell through to
 // the content hash, which orders by an arbitrary digest.
 //
-// The subject has to be CONSTRUCTED. No coordinate in the maintainer's store
-// holds two generations in one second, so a run reporting "no records affected"
+// The subject has to be CONSTRUCTED. A real store rarely holds two generations
+// of one coordinate in one second, so a run reporting "no records affected"
 // is measuring an empty population and shows nothing.
 //
 // The assertion is append order both ways round: the ledger is append-only, so

@@ -33,9 +33,8 @@ type ToolchainIdentity struct {
 // toolchain installed there is upgraded in place — so it is an absence of an
 // established value in exactly the way "no stdlib path at all" is. Treating it as
 // a value made it collide with a named toolchain and refused reads whose two
-// generations held a byte-identical graph: measured on the live store, 25 of 30
-// refusals were a named toolchain against an unnamed GOROOT, and 18 of the 30 had
-// one graph digest across every generation. "I could not tell" is not a toolchain.
+// generations held a byte-identical graph. "I could not tell" is not a
+// toolchain.
 //
 // The root still matters as EVIDENCE, and Root is where that lives: it explains a
 // graph difference without ever asserting a version. See rootEvidence.

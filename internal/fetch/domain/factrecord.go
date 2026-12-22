@@ -235,9 +235,8 @@ func (r FactRecord) Coordinate() coordinate.ModuleCoordinate {
 // It requires a go.mod hash as well as an absent module hash. A record carrying
 // neither names no artefact at all: it is degenerate rather than shallow, and
 // reporting it as go.mod-only would tell a caller a verified go.mod is available
-// when nothing is. Measured across the 6629 records in the maintainer's store,
-// no such record exists, so this distinction costs nothing on real data and
-// keeps the predicate honest about the one case that would mislead.
+// when nothing is. The distinction keeps the predicate honest about the one
+// case that would mislead.
 //
 // A record whose hashes cannot be parsed at all is likewise not go.mod-only: it
 // is malformed, and reporting it as a shallower measurement would hide that. The

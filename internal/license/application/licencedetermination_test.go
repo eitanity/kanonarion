@@ -27,7 +27,7 @@ func determinationSet(key string, o domain.LicenseOverride) domain.LicenseOverri
 }
 
 // seedUngranted records a module the detector read and found no licence in, and
-// whose archive holds no licence file to read — the dgoogauth shape: source, a
+// whose archive holds no licence file to read — the shape: source, a
 // README, and no grant the detector recognises.
 func seedUngranted(
 	t *testing.T,
@@ -53,7 +53,7 @@ func seedUngranted(
 	}
 }
 
-// TestGenerateNotice_DeterminationClearsNoLicenceFound is the ticket's case: a
+// TestGenerateNotice_DeterminationClearsNoLicenceFound is the acceptance: a
 // module whose grant is not in any file the detector recognises resolves to
 // None, and the operator's recorded determination settles it. The entry
 // publishes the operator's identifier and says both that it is theirs and what

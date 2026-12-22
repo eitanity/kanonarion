@@ -22,7 +22,6 @@ import (
 	"code.eitanity.com/kanonarion/internal/adapters/recordseal"
 	noopsigner "code.eitanity.com/kanonarion/internal/adapters/signer/noop"
 	"code.eitanity.com/kanonarion/internal/adapters/sqlitestore"
-	fetchsumdb "code.eitanity.com/kanonarion/internal/adapters/sumdb/gosum"
 	fetchvcs "code.eitanity.com/kanonarion/internal/adapters/vcs/gitexec"
 	"code.eitanity.com/kanonarion/internal/adapters/yamlkeys"
 	cganalyser "code.eitanity.com/kanonarion/internal/callgraph/adapters/analyser/staticcha"
@@ -445,14 +444,22 @@ func newDriverFrom(st *storage.Storage, storeRoot string, cfg configdomain.Confi
 	if err != nil {
 		return nil, nil, errors.Join(err, closeStorage(st))
 	}
+	// A project walk gets its own fetch, anchored on that project's go.sum, as
+	// the CLI's go.mod walk does; a coordinate walk keeps the shared one.
+	projectWalk := func(projectDir string) (*walkapp.ExecuteWalkUseCase, error) {
+		projectFetch, ferr := newProjectFetch(env, st, storeRoot, cfg, clk, stopwatch, logger, ProjectGoSum(projectDir))
+		if ferr != nil {
+			return nil, ferr
+		}
+		return newWalk(env, distLists, st, projectFetch, clk, stopwatch, logger), nil
+	}
 	scanWalk, rescanWalk := newScanPipeline(env, st, fetchUC, clk, logger, storeRoot, cfg.VulnDB.Mirror())
 	advisoryRefresh := vulnapp.NewRefreshAdvisoriesUseCase(st.Vulnerabilities,
 		osvdb.New(env, nil, st.Vulnerabilities, clk).WithLogger(logger).WithBase(cfg.VulnDB.Mirror()), st.Audit, logger)
 
 	d := &Driver{
-		FetchServe: fetchapp.NewServeModuleUseCase(fetchUC, st.Blobs).WithAudit(st.Audit),
-		LocalWalkExtract: driver.NewLocalWalkExtractUseCase(pipeline.walk, pipeline.extract, pipeline.stages).
-			WithWorkspaceProbe(walkbuildlist.New("", distLists, logger)),
+		FetchServe:         fetchapp.NewServeModuleUseCase(fetchUC, st.Blobs).WithAudit(st.Audit),
+		LocalWalkExtract:   driver.NewLocalWalkExtractUseCase(projectWalk, pipeline.extract, pipeline.stages),
 		CoordinateAnalysis: driver.NewCoordinateAnalysisUseCase(pipeline.walk, pipeline.extract, scanWalk, pipeline.stages, env.PrivateModulePath),
 		Rescan:             driver.NewRescanUseCase(rescanWalk),
 		CallGraphBuild:     driver.NewCallGraphBuildUseCase(pipeline.stageRunner, st.CallGraphOutcomes, cgapp.PipelineVersion),
@@ -467,9 +474,18 @@ func newDriverFrom(st *storage.Storage, storeRoot string, cfg configdomain.Confi
 
 // NewDriverFetch is the driver's fetch pipeline over st: the module proxy
 // $GOPROXY names, the checksum database cached under the configured directory,
-// git cross-verification, the storage's signer and audit sink. The call-graph
-// child an importing application serves fetches through it too.
+// git cross-verification, the storage's signer and audit sink. It holds no
+// project go.sum, so a private module is refused rather than named to the
+// proxy. The call-graph child an importing application serves fetches through
+// it too.
 func NewDriverFetch(env *goenv.Env, st *storage.Storage, storeRoot string, cfg configdomain.Config, clk clock.System, stopwatch clock.Monotonic, logger *slog.Logger) (*fetchapp.FetchModuleUseCase, error) {
+	return newProjectFetch(env, st, storeRoot, cfg, clk, stopwatch, logger, "")
+}
+
+// newProjectFetch is NewDriverFetch anchored on goSum, a project's go.sum:
+// private modules are read from the module cache against it, and it backs
+// public modules where the checksum database is off or does not answer.
+func newProjectFetch(env *goenv.Env, st *storage.Storage, storeRoot string, cfg configdomain.Config, clk clock.System, stopwatch clock.Monotonic, logger *slog.Logger, goSum string) (*fetchapp.FetchModuleUseCase, error) {
 	// The driver serves the offline half of the product too — extract and the
 	// air-gap bundle's ingest side — so an environment that declares no module
 	// fetching does not stop it being built. It gets an adapter that refuses
@@ -485,14 +501,15 @@ func NewDriverFetch(env *goenv.Env, st *storage.Storage, storeRoot string, cfg c
 	default:
 		proxy = dp
 	}
+	proxy = PrivateRoute(env, proxy, "", goSum, logger)
 
 	signer := st.Signer
 	if signer == nil {
 		signer = noopsigner.New()
 	}
-	sumdb, err := fetchsumdb.New(env, cfg.Storage.SumDBCacheDir(storeRoot))
+	sumdb, err := NewSumDB(env, cfg.Storage.SumDBCacheDir(storeRoot), logger)
 	if err != nil {
-		return nil, fmt.Errorf("creating checksum-database client: %w", err)
+		return nil, err
 	}
 	fetchUC := fetchapp.NewFetchModuleUseCase(
 		proxy, fetchvcs.New(env), st.Blobs, st.Facts, sumdb,
@@ -503,12 +520,10 @@ func NewDriverFetch(env *goenv.Env, st *storage.Storage, storeRoot string, cfg c
 		// CLI so the two paths append identically: a library consumer's assurance
 		// log is not a quieter one.
 		WithAudit(st.Audit)
-	// The driver holds no project go.sum, so a private module is refused rather
-	// than named to the proxy.
-	if env.HasNoProxyPatterns() {
-		fetchUC = fetchUC.WithPrivateModules(env.NoProxy, nil)
+	if fetchUC, err = ProjectGoSumAnchor(fetchUC, goSum, logger); err != nil {
+		return nil, err
 	}
-	return fetchUC, nil
+	return PrivateModules(env, fetchUC, goSum, logger)
 }
 
 // stagePipelineVersion is the per-stage extraction pipeline version the driver
@@ -545,27 +560,7 @@ func newWalkExtract(
 	ifaceStore := st.Interfaces
 	cgStore := st.CallGraphOutcomes
 
-	// ---- project-walk pipeline ----
-	// The driver always fetches over the network, so transient proxy failures are
-	// retried with bounded backoff before a module degrades to a fetch-failure node.
-	fetcher := walkretry.New(walkfetcher.New(fetchUC, false), logger)
-	localFetcher := walklocalfs.New(blobs, factStore, clk)
-	// The driver's stdlib anchor follows the same rule the CLI's does: an
-	// environment that declares no network gets the local-toolchain acquirer,
-	// which reaches nothing, instead of the go.dev/dl one. Wired here as well as
-	// in the container so a library consumer inside an air gap is not the one
-	// that dials.
-	var stdlibAcquirer *stdlibbridge.Bridge
-	if env.NetworkForbidden() {
-		stdlibAcquirer = NewOfflineStdlibAcquirer(st.Stdlib, "", clk, audit, logger)
-	} else {
-		stdlibAcquirer = NewStdlibAcquirer(env, st.Stdlib, blobs, clk, audit, logger)
-	}
-	resolver := walkapp.NewGraphResolver(walkgomod.New(), fetcher, blobs, clk, "", logger).
-		WithBuildListResolver(walkbuildlist.New("", distLists, logger)).
-		WithStdlibAcquirer(stdlibAcquirer, false)
-	walker := walkapp.NewWalker(resolver, fetcher, localFetcher, clk, stopwatch, 0, logger)
-	executeWalkUC := walkapp.NewExecuteWalkUseCase(walker, walkStore, "", "", logger).WithAudit(audit)
+	executeWalkUC := newWalk(env, distLists, st, fetchUC, clk, stopwatch, logger)
 
 	// ---- extraction pipeline (full built-in stage set) ----
 	licExtractUC := licapp.NewExtractLicenseUseCase(licapp.Config{
@@ -623,6 +618,39 @@ func newWalkExtract(
 		return walkExtract{}, fmt.Errorf("wiring extract use case: %w", err)
 	}
 	return walkExtract{walk: executeWalkUC, extract: extractUC.WithAudit(audit), stages: stages.Stages(), stageRunner: stageRunner}, nil
+}
+
+// newWalk wires the project-walk pipeline over fetchUC.
+func newWalk(
+	env *goenv.Env,
+	distLists *walkbuildlist.DistLists,
+	st *storage.Storage,
+	fetchUC *fetchapp.FetchModuleUseCase,
+	clk clock.System,
+	stopwatch clock.Monotonic,
+	logger *slog.Logger,
+) *walkapp.ExecuteWalkUseCase {
+	blobs, factStore, audit := st.Blobs, st.Facts, st.Audit
+	// The driver always fetches over the network, so transient proxy failures are
+	// retried with bounded backoff before a module degrades to a fetch-failure node.
+	fetcher := walkretry.New(walkfetcher.New(fetchUC, false), logger)
+	localFetcher := walklocalfs.New(blobs, factStore, clk)
+	// The driver's stdlib anchor follows the same rule the CLI's does: an
+	// environment that declares no network gets the local-toolchain acquirer,
+	// which reaches nothing, instead of the go.dev/dl one. Wired here as well as
+	// in the container so a library consumer inside an air gap is not the one
+	// that dials.
+	var stdlibAcquirer *stdlibbridge.Bridge
+	if env.NetworkForbidden() {
+		stdlibAcquirer = NewOfflineStdlibAcquirer(st.Stdlib, "", clk, audit, logger)
+	} else {
+		stdlibAcquirer = NewStdlibAcquirer(env, st.Stdlib, blobs, clk, audit, logger)
+	}
+	resolver := walkapp.NewGraphResolver(walkgomod.New(), fetcher, blobs, clk, "", logger).
+		WithBuildListResolver(walkbuildlist.New("", distLists, logger)).
+		WithStdlibAcquirer(stdlibAcquirer, false)
+	walker := walkapp.NewWalker(resolver, fetcher, localFetcher, clk, stopwatch, 0, logger)
+	return walkapp.NewExecuteWalkUseCase(walker, st.Walks, "", "", logger).WithAudit(audit)
 }
 
 // newScanPipeline wires the walk scan and the re-scan over one module

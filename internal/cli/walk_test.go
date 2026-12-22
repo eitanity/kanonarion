@@ -378,7 +378,7 @@ func TestRunWalkDiff_EmptyDiffUnderMismatchIsNotIdentical(t *testing.T) {
 func TestRunWalkDiff_JSONCarriesAStatusChange(t *testing.T) {
 	jsonOut = true
 	t.Cleanup(func() { jsonOut = false })
-	moved := coordinatetest.MustNew("github.com/grafana/loki/pkg/push", "v0.0.0-20250630054201-94c0ba7b0952")
+	moved := coordinatetest.MustNew("example.com/app/pkg/push", "v0.0.0-20250630054201-94c0ba7b0952")
 	uc := &testfakes.FakeDiffWalks{
 		Result: walkapp.WalkDiff{
 			WalkA: "A", WalkB: "B",

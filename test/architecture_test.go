@@ -125,10 +125,10 @@ var forbiddenLayerImports = map[string]string{
 }
 
 // knownInfraViolations grandfathers infrastructure imports that predate the
-// enforcement. Each entry is tracked by a remediation ticket and MUST
-// be removed when that ticket lands. The test fails both on a NEW violation
-// (regression guard) and on a STALE entry here that no longer violates
-// (forces this baseline to drain as the tickets close). Key:
+// enforcement. Each entry names its remediation and MUST
+// be removed when that remediation lands. The test fails both on a NEW
+// violation (regression guard) and on a STALE entry here that no longer
+// violates (forces this baseline to drain as remediations land). Key:
 // "<repo-relative package path> <import path>".
 //
 // The original archive/zip baseline (..) has fully drained: ZIP
@@ -1320,19 +1320,19 @@ func TestNoInfraImportsInApplicationOrDomain(t *testing.T) {
 				continue
 			}
 			key := relPath + " " + impPath
-			if ticket, grandfathered := knownInfraViolations[key]; grandfathered {
+			if remedy, grandfathered := knownInfraViolations[key]; grandfathered {
 				seen[key] = true
-				t.Logf("known layering violation (tracked by %s): %s imports %q", ticket, relPath, impPath)
+				t.Logf("known layering violation (tracked by %s): %s imports %q", remedy, relPath, impPath)
 				continue
 			}
 			t.Errorf("%s imports %q: %s — new violation; route through a port-backed adapter",
 				relPath, impPath, reason)
 		}
 	}
-	for key, ticket := range knownInfraViolations {
+	for key, remedy := range knownInfraViolations {
 		if !seen[key] {
 			t.Errorf("knownInfraViolations entry %q (%s) no longer violates — remove it from the baseline now that %s is fixed",
-				key, ticket, ticket)
+				key, remedy, remedy)
 		}
 	}
 }

@@ -101,15 +101,14 @@ DELETE FROM interface_symbols`},
 		// licence and example conversions and re-measured here. It lives inside the
 		// compressed record blob, migrations are SQL-only and SQLite cannot
 		// decompress zstd, so a column added here could only be back-filled with
-		// the empty string. Measured read-only on the maintainer's store, 181 of
-		// the 1,850 rows already carry a real "zip:h1:..." identity in their blob,
-		// so that back-fill would state in a key column that 181 records describe
-		// no artefact when they name one. Nothing is lost by leaving it out: the
+		// the empty string, and rows already carrying a real "zip:h1:..." identity
+		// in their blob would then state in a key column that they describe no
+		// artefact when they name one. Nothing is lost by leaving it out: the
 		// identity is inside the hashed shape, so records describing different
 		// artefacts already carry different content hashes.
 		//
-		// THE SATELLITE REKEY, at the scale this ticket exists to reach.
-		// interface_symbols was keyed on the COORDINATE and holds 3,437,655 rows,
+		// THE SATELLITE REKEY, at the scale this store has to reach.
+		// interface_symbols was keyed on the COORDINATE and holds millions of rows,
 		// two orders of magnitude past the example_index rekey that established the
 		// pattern. Once a coordinate holds several records that key no longer says
 		// which record a symbol belongs to, so a Partial extraction's symbols and a
@@ -119,10 +118,9 @@ DELETE FROM interface_symbols`},
 		// because extracted_at is inside the hashed shape.
 		//
 		// The back-fill is a join on the coordinate, which is exact here and only
-		// here: measured read-only on the maintainer's store before the change, no
-		// (path, version, pipeline) group held more than one interface_records row
-		// (0 of 1,850) and no interface_symbols row failed to match one (0 of
-		// 3,437,655). Every child has exactly one candidate parent and the join is
+		// here: before the change, no (path, version, pipeline) group held more than
+		// one interface_records row and every interface_symbols row matched one.
+		// Every child has exactly one candidate parent and the join is
 		// total — the property that stops being true the moment this migration
 		// lands, which is why the rekey has to happen in the same step.
 		//

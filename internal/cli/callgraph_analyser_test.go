@@ -184,7 +184,7 @@ func TestCallGraphShow_ReadsTheAnalyserFromTheColumnsNotTheHistory(t *testing.T)
 		t.Error("the show read no coordinate listing, so it did not read the columns either")
 	}
 
-	// --history is the surface that IS the composing read, and this ticket does
+	// --history is the surface that IS the composing read, and this change does
 	// not touch it.
 	var buf bytes.Buffer
 	if err := runCallGraphHistory(context.Background(), coord, uc, &buf); err != nil {

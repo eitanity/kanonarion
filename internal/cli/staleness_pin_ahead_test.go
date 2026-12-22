@@ -33,8 +33,8 @@ func (d datedStalenessLookup) Resolve(_ context.Context, path, _ string) (stalea
 	}}, nil
 }
 
-// pinAheadCases are the three shapes a pin ahead of @latest takes, each drawn
-// from a coordinate measured in the real store, plus the controls that must be
+// pinAheadCases are the three shapes a pin ahead of @latest takes, plus the
+// controls that must be
 // unaffected. Every one of the ahead rows previously rendered as
 // "latest: <older version> (N days ago)" — an upgrade target that is a
 // downgrade, with a nine-year age figure beside it.

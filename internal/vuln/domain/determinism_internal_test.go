@@ -18,7 +18,7 @@ const determinismShuffles = 50
 
 // TestVulnerabilityRecord_ContentHashIsIndependentOfInputOrder is the
 // determinism guard for the vulnerability record. Its collections were
-// canonicalised when the arrangement defect was measured on the store; this
+// canonicalised when the arrangement defect was found; this
 // states the property they were canonicalised for, in the form every hashed
 // record type in the repo now states it.
 func TestVulnerabilityRecord_ContentHashIsIndependentOfInputOrder(t *testing.T) {

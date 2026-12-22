@@ -10,11 +10,11 @@ import (
 // enterprise injects a keyed (e.g. sigstore-backed) implementation through the
 // DI container. The keyed signature closes the T9 store-poisoning residual the
 // keyless self-hash leaves open. A Signer attests provenance, never source
-// authenticity or fact correctness (§2).
+// authenticity or fact correctness.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
 // Per the port-asymmetry rule this interface grows only by a new optional
-// interface, never by adding a method (§4).
+// interface, never by adding a method.
 type Signer = ports.Signer
 
 // SubjectDigest is the canonical digest of a record or blob that a Signer
@@ -22,8 +22,7 @@ type Signer = ports.Signer
 // drift from core's canonical digest.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type SubjectDigest = ports.SubjectDigest
 
 // Attestation is the result of signing a SubjectDigest. A non-Present
@@ -31,8 +30,7 @@ type SubjectDigest = ports.SubjectDigest
 // from a present attestation carrying empty trust.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major; consumers must not assume field exhaustiveness
-// (§4).
+// be added within a major; consumers must not assume field exhaustiveness.
 type Attestation = ports.Attestation
 
 // NewNoopSigner returns the OSS default Signer: an unconfigured signer that

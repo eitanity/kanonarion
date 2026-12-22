@@ -807,7 +807,7 @@ func TestLookupFindings_MultiRangeBackport(t *testing.T) {
 		{"v1.25.12", false},     // base branch fixed
 		{"v1.25.13", false},     // above base fix, below 1.26 introduced
 		{"v1.26.4", true},       // 1.26 branch, unpatched
-		{"v1.26.5", false},      // 1.26 branch fixed (the ticket case)
+		{"v1.26.5", false},      // 1.26 branch fixed (the defect case)
 		{"v1.26.6", false},      // above 1.26 fix, below 1.27 introduced
 		{"v1.27.0-rc.1", true},  // 1.27 branch, unpatched pre-release
 		{"v1.27.0-rc.2", false}, // 1.27 branch fixed

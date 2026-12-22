@@ -110,14 +110,13 @@ DELETE FROM example_index`},
 		// licence conversion and re-measured here. It lives inside the compressed
 		// record blob, migrations are SQL-only and SQLite cannot decompress zstd,
 		// so a column added here could only be back-filled with the empty string.
-		// Measured read-only on the maintainer's store, 177 of the 1,847 rows
-		// already carry a real "zip:h1:..." identity in their blob, so that
-		// back-fill would state in a key column that 177 records describe no
-		// artefact when they name one — and the next extraction of those modules,
-		// keying on the true identity, would land in a different composition group
-		// from the record it is meant to be compared against. Nothing is lost by
-		// leaving it out: the identity is inside the hashed shape, so records
-		// describing different artefacts already carry different content hashes.
+		// Rows that already carry a real "zip:h1:..." identity in their blob would
+		// then state in a key column that they describe no artefact when they name one
+		// — and the next extraction of those modules, keying on the true identity,
+		// would land in a different composition group from the record it is meant to be
+		// compared against. Nothing is lost by leaving it out: the identity is inside
+		// the hashed shape, so records describing different artefacts already carry
+		// different content hashes.
 		//
 		// THE SATELLITE REKEY is the half this conversion exists to establish.
 		// example_index was keyed on the COORDINATE. Once a coordinate holds
@@ -128,9 +127,8 @@ DELETE FROM example_index`},
 		// which is unique per row because extracted_at is inside the hashed shape.
 		//
 		// The back-fill is a join on the coordinate, which is exact here and only
-		// here: measured read-only on the maintainer's store before the change, no
-		// (path, version, pipeline) group held more than one example_records row
-		// (0 of 1,847) and no example_index row failed to match one (0 of 23,209).
+		// here: before the change, no (path, version, pipeline) group held more than
+		// one example_records row and every example_index row matched one.
 		// So every child has exactly one candidate parent and the join is
 		// total — the property that stops being true the moment this migration
 		// lands, which is why the rekey has to happen in the same step.

@@ -135,10 +135,10 @@ func TestPrintableRemedies_EveryLineIsAcceptedByTheParser(t *testing.T) {
 	// published-only fixture this test started with could never see it.
 	for _, coord := range []coordinate.ModuleCoordinate{
 		mustCoord(t, "github.com/golang-jwt/jwt/v4", "v4.5.1"),
-		mustCoord(t, "github.com/cortezaproject/corteza/server", coordinate.LocalVersion),
+		mustCoord(t, "example.com/app/server", coordinate.LocalVersion),
 	} {
 		t.Run(coord.String(), func(t *testing.T) {
-			remedies := printableRemedies(coord, "01M0VG1267S1XDJGDFZTVRPM84")
+			remedies := printableRemedies(coord, "01KR0000000000000000000021")
 			if len(remedies) == 0 {
 				t.Fatal("no remedies enumerated")
 			}

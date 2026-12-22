@@ -147,7 +147,7 @@ func (c *Client) ResolveTag(ctx context.Context, url, ref string) (string, error
 
 // parseLsRemoteOutput extracts the commit hash that ref points to from raw
 // git ls-remote output ("<commit>\t<ref>" lines). It is a pure parser over
-// remote-controlled bytes (the DFD untrusted-input surface for the VCS
+// remote-controlled bytes (the untrusted-input surface of the VCS
 // cross-verify egress) and is exercised by FuzzResolveTagParse.
 func parseLsRemoteOutput(out []byte, url, ref string) (string, error) {
 	for line := range strings.SplitSeq(strings.TrimSpace(string(out)), "\n") {

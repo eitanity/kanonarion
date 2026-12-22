@@ -389,12 +389,12 @@ func TestUnresolvedImportPath(t *testing.T) {
 // columns — the import keyword versus the import path. Pairing on the whole
 // file:line:col position leaves them unpaired and recovers no package, dropping
 // the module into the ambiguous unverified bucket; pairing on file:line recovers
-// it. goqu (:7:8 / :7:13), httperr (:8:2 / :8:12) and client_model (:8:2 / :8:8)
-// all take this shape.
+// it. A fork (:7:8 / :7:13), httperr (:8:2 / :8:12) and client_model (:8:2 /
+// :8:8) all take this shape.
 func TestUnresolvedImportPath_ColumnMismatchStillPairs(t *testing.T) {
 	detail := "govulncheck: loading packages: \n" +
 		"mocks/SQLDialect.go:7:8: module lookup disabled by GOPROXY=off\n" +
-		"/tmp/kanonarion-vuln-scan-321908063/github.com/cortezaproject/goqu/v9@v9.18.4/mocks/SQLDialect.go:7:13: " +
+		"/tmp/kanonarion-vuln-scan-321908063/example.com/fork/lib/v9@v9.18.4/mocks/SQLDialect.go:7:13: " +
 		"could not import github.com/stretchr/testify/mock (invalid package name: \"\")"
 	got, ok := UnresolvedImportPath(detail)
 	if !ok {
@@ -425,10 +425,10 @@ func TestImportSiteModule(t *testing.T) {
 		},
 		{
 			name: "filesystem-escaped module path is unescaped",
-			detail: "/tmp/kanonarion-modcache-1/github.com/!paessler!a!g/jsonpath@v0.1.1/jsonpath.go:17:2: " +
-				"could not import github.com/PaesslerAG/gval (invalid package name: \"\")",
-			importPath: "github.com/PaesslerAG/gval",
-			wantCoord:  coordinatetest.MustNew("github.com/PaesslerAG/jsonpath", "v0.1.1"),
+			detail: "/tmp/kanonarion-modcache-1/example.com/!upstream!co/jsonpath@v0.1.1/jsonpath.go:17:2: " +
+				"could not import example.com/UpstreamCo/lib (invalid package name: \"\")",
+			importPath: "example.com/UpstreamCo/lib",
+			wantCoord:  coordinatetest.MustNew("example.com/UpstreamCo/jsonpath", "v0.1.1"),
 			wantOK:     true,
 		},
 		{

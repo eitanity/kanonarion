@@ -515,8 +515,8 @@ func (g *Graph) Sort() {
 //
 // Edges whose target is a module-replace node are skipped: there, To.Path is the
 // replacement path but ConstraintVersion is the ORIGINAL required module's
-// version, so pairing them fabricates a coordinate that never existed (e.g.
-// rqlite/go-sqlite3 at the mattn/go-sqlite3 version). A replaced module is pinned
+// version, so pairing them fabricates a coordinate that never existed (e.g. a
+// fork's path at the upstream module's version). A replaced module is pinned
 // by its replace directive and has no superseded intermediate version to read.
 func (g Graph) SupersededRequirements() []coordinate.ModuleCoordinate {
 	return g.supersededRequirements(nil)
@@ -664,8 +664,7 @@ func (g Graph) ReachableFrom(origin coordinate.ModuleCoordinate) map[coordinate.
 //
 // For any module other than the root the answer is m's outgoing edges.
 // GraphNode.DirectDependency is a fact about the ROOT's manifest, so reading it
-// for a dependency reports the root's direct dependencies as that dependency's —
-// 76 against the queried module's 4, measured on a project walk.
+// for a dependency reports the root's direct dependencies as that dependency's.
 //
 // For the root itself the flag is what answers, and the edges are not: a main
 // module's go.mod requires its whole build list, so the root's outgoing edges

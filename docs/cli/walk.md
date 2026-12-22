@@ -118,7 +118,7 @@ Each text row names the walk, its root module, start time, status, scope and
 recorded platform, which is what `--goos`/`--goarch` match:
 
 ```
-01M4VFZT1GA721ZWJNE823C139  example.com/mod@local  2026-10-13T20:41:43Z  succeeded  scope=code  platform=linux/amd64  depth=full  nodes=4 failures=0
+01KR0000000000000000000025  example.com/mod@local  2026-10-13T20:41:43Z  succeeded  scope=code  platform=linux/amd64  depth=full  nodes=4 failures=0
 ```
 
 A walk rooted at a published `module@version` resolves no platform and prints
@@ -270,7 +270,7 @@ the ID was compared against:
 ```
 the <id-b> argument named a walk the store does not hold; no walk record matched walk id "01NOPE" — the
 value is compared for exact equality against the walk id of all 14 walk record(s) in the store (e.g.
-01KZECZ66M1BM4NT10RWXN359N); to list every walk record: kanonarion walk-list --limit 0
+01KR0000000000000000000014); to list every walk record: kanonarion walk-list --limit 0
 ```
 
 ## `go.mod` walks
@@ -575,12 +575,12 @@ version and the tag set beside `goos`, `goarch` and `go_version`
 frame is printed as `tinygo/<target> (<goos>/<goarch>)`:
 
 ```console
-$ kanonarion walk-show 01M545E5WQZESCN1480KWPAKV4
+$ kanonarion walk-show 01KR0000000000000000000027
 ...
 build:
   tinygo/pico (linux/arm) under go1.27.2
 $ kanonarion walk-list --tinygo wasip1
-01M545ASCP97M7N350S3VBAQHW  example.com/tagdep@local  2026-10-17T05:28:38.550365743Z  succeeded  scope=code  platform=tinygo/wasip1 (wasip1/wasm)  depth=full  nodes=3 failures=0
+01KR0000000000000000000026  example.com/tagdep@local  2026-10-17T05:28:38.550365743Z  succeeded  scope=code  platform=tinygo/wasip1 (wasip1/wasm)  depth=full  nodes=3 failures=0
 ```
 
 **The walk records who supplies the standard library.** TinyGo replaces part
@@ -597,7 +597,7 @@ follows each standard package's files to where they really live: in TinyGo's
 - `packages` on the `stdlib` node: the standard packages Go supplies.
 
 ```console
-$ kanonarion walk-show 01M574CJB0W75P6DEF00F3V1EM --json | jq '.graph.nodes[] | select(.resolution_source=="tinygo") | .tinygo.packages | length'
+$ kanonarion walk-show 01KR0000000000000000000029 --json | jq '.graph.nodes[] | select(.resolution_source=="tinygo") | .tinygo.packages | length'
 16
 ```
 
@@ -642,7 +642,7 @@ The result is `tinygo.custody` on the TinyGo node:
 | `not_established` | the files no anchor could check, grouped by reason: each `reason` once, with its `paths` sorted |
 
 ```console
-$ kanonarion walk-show 01M5K9NHJQSW5Z23YEWTTF4SQG --json | jq '.graph.nodes[] | select(.tinygo) | .tinygo.custody | {verified_by_module, verified_by_release, differs, not_established}'
+$ kanonarion walk-show 01KR0000000000000000000030 --json | jq '.graph.nodes[] | select(.tinygo) | .tinygo.custody | {verified_by_module, verified_by_release, differs, not_established}'
 {
   "verified_by_module": 185,
   "verified_by_release": 3,

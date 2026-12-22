@@ -221,8 +221,8 @@ func TestAnalyse_ConcreteMethodValueRoundTripsRegistrationAndInvocation(t *testi
 	}
 }
 
-// TestAnalyse_InterfaceMethodValueWrapperIsNotRecordedAsExact is the case the
-// ticket's "known exactly and by construction" does not cover. A method value
+// TestAnalyse_InterfaceMethodValueWrapperIsNotRecordedAsExact is the case
+// "known exactly and by construction" does not cover. A method value
 // taken on an INTERFACE wraps a method nobody wrote a single body for; the
 // callee set is whatever implements it. Recording that as Direct would launder
 // a class-hierarchy over-approximation into the one confidence rank that means

@@ -12,9 +12,8 @@ import (
 //
 // This is what lets the widening land without rehashing anything. Every
 // generation written before it carries a whole second, so all of them take that
-// branch and their stored content hashes still recompute. The maintainer's store
-// holds 1,569 such records; an encoding that widened unconditionally would
-// darken every one of them at once.
+// branch and their stored content hashes still recompute. An encoding that
+// widened unconditionally would darken every one of them at once.
 func TestCanonicalTime_WholeSecondRecordSealsUnchanged(t *testing.T) {
 	t.Parallel()
 	rec := composeRecord(t, composeSpec{

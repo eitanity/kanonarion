@@ -132,7 +132,7 @@ func TestReadCoverage_DocsLicenceIsNotDecidedByItsName(t *testing.T) {
 
 // -- the negative controls --
 
-// TestReadCoverage_CC0IsACodeLicence is the control the ticket made explicit
+// TestReadCoverage_CC0IsACodeLicence is the explicit control
 // and the one an over-broad fix fails. CC0-1.0 is a Creative Commons instrument
 // and a legitimate licence for Go source; zeebo/blake3 ships it as LICENSE and
 // dchest/uniuri as COPYING — the same file name that carries chroma's font
@@ -190,8 +190,8 @@ func TestReadCoverage_GenuineFontPackageKeepsItsElection(t *testing.T) {
 }
 
 // TestReadCoverage_OneRootLicenceNeverMoves is the control that matters most by
-// volume: 1,809 of the maintainer's 1,828 records carry no conjunction at all,
-// and not one of them may move.
+// volume: nearly every record carries no conjunction at all, and not one of
+// them may move.
 func TestReadCoverage_OneRootLicenceNeverMoves(t *testing.T) {
 	for _, spdx := range []string{"MIT", "Apache-2.0", "BSD-3-Clause", "MPL-2.0", "ISC", "GPL-3.0"} {
 		rec := coverageRecord(t, spdx, "", spdx,
@@ -209,7 +209,7 @@ func TestReadCoverage_OneRootLicenceNeverMoves(t *testing.T) {
 
 // TestReadCoverage_LoneNonCodeInstrumentIsUndetermined is the honesty case. A
 // module whose ONLY grant is a font or content instrument may genuinely be
-// licensed that way — the ajstarks modules the ticket refused to claim as
+// licensed that way — the ajstarks modules not claimed as
 // instances are exactly this — so nothing is demoted and the record says the
 // coverage was not determined rather than guessing either way.
 func TestReadCoverage_LoneNonCodeInstrumentIsUndetermined(t *testing.T) {
@@ -245,8 +245,8 @@ func TestReadCoverage_UnknownInstrumentIsNeverSetAside(t *testing.T) {
 	}
 }
 
-// TestReadCoverage_ConjunctionOfCodeLicencesIsUntouched covers the fifteen
-// conjunctions in the maintainer's store that are not instances: yaml's
+// TestReadCoverage_ConjunctionOfCodeLicencesIsUntouched covers conjunctions
+// that are not instances: yaml's
 // Apache-2.0 AND MIT, thrift's Apache-2.0 AND BSD-3-Clause, and the three-armed
 // sigs.k8s.io/yaml.
 func TestReadCoverage_ConjunctionOfCodeLicencesIsUntouched(t *testing.T) {
@@ -297,8 +297,8 @@ func TestSetLicenseCoverage_ReconcilesWithTheFactsAlreadyRecorded(t *testing.T) 
 }
 
 // TestSetLicenseCoverage_NoticeIsNotAGrant pins the distinction the store makes
-// visible: 85 entries in the maintainer's licence records are a NOTICE, and 21
-// of them were matched to Apache-2.0 by the detector. Reporting those as
+// visible: licence entries can be a NOTICE that the detector matched to
+// Apache-2.0. Reporting those as
 // "coverage not determined" would state a settled fact as a doubt.
 func TestSetLicenseCoverage_NoticeIsNotAGrant(t *testing.T) {
 	rec := coverageRecord(t, "Apache-2.0", "", "Apache-2.0",

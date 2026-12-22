@@ -211,11 +211,10 @@ func TestPrefetchMissIsAskedLiveNotReadAsAbsent(t *testing.T) {
 
 // ---- the pin-ahead restoration ----
 
-// aheadCase is one of the five rows the road-test corpus reads as
-// "ahead of latest tag". The batched source reports NO update for each of them,
-// because it resolves within the pin's own major and there is nothing higher
-// there — so read alone it renders them `current`, which is the answer the
-// pin-ahead state exists to withhold.
+// aheadCase is one of the rows that read as "ahead of latest tag". The batched
+// source reports NO update for each of them, because it resolves within the
+// pin's own major and there is nothing higher there — so read alone it renders
+// them `current`, which is the answer the pin-ahead state exists to withhold.
 var aheadCases = []struct {
 	path   string
 	pin    string

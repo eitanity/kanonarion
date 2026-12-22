@@ -10,9 +10,9 @@ import "strconv"
 // ServeHTTP method, or an in-edge from outside the module. A handler that runs
 // because it was REGISTERED with a router has none of those properties, so it
 // classifies `internal`, correctly by that definition, while an HTTP request
-// drives it on every call. Measured on a 21,713-node application graph, 70.7% of
-// owned nodes sit transitively under an entry point while classifying
-// `internal`; the distinction a triager wants is not the one the kind measures.
+// drives it on every call. On an application graph most owned nodes sit
+// transitively under an entry point while classifying `internal`; the
+// distinction a triager wants is not the one the kind measures.
 //
 // Making `ingress` transitive would be worse than leaving it alone. On the same
 // graph a majority of the edges into owned nodes are not `Direct` — CHA

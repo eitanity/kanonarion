@@ -1181,8 +1181,8 @@ LIMIT 1`
 // generation — the walk's own target-rooted record, an isolated scan of the
 // module, and another project's target-rooted record alike. Choosing between
 // them is a question about frames, which is the caller's to answer; this read
-// composed them until it was measured serving a corteza-pinned question from an
-// isolated record written under a different walk.
+// composed them until it was measured serving one project's pinned question
+// from an isolated record written under a different walk.
 func (s *Store) ListVulnerabilityRecordsForModuleInWalk(
 	ctx context.Context,
 	coord coordinate.ModuleCoordinate,

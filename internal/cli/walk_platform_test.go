@@ -150,9 +150,8 @@ func TestSelectProjectWalkToScan_ARefusalNamesTheScopeFlag(t *testing.T) {
 // deliberately does NOT filter.
 //
 // A walk rooted at a published coordinate is resolved through the module path,
-// which records no build environment at all: on the real store, of 92 walks the
-// 20 with no frame are exactly the module-rooted ones, and both sites that write
-// a BuildEnv sit under the project resolver. A platform filter here would refuse
+// which records no build environment at all: both sites that write a BuildEnv
+// sit under the project resolver. A platform filter here would refuse
 // every module-rooted walk that exists, forever — so the frame is stated
 // ("unrecorded") rather than required.
 //

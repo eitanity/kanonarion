@@ -142,10 +142,9 @@ func writeWalkPreModulesCaveat(w io.Writer, g walkdomain.Graph) error {
 
 // indentedList renders the named coordinates one per line.
 //
-// A real project reaches double figures — the reference corteza walk holds
-// sixteen — and a comma-joined run of them on one line is where a reader stops
-// reading. They are listed rather than counted because which modules are
-// affected is the actionable half of the statement.
+// A real project reaches double figures, and a comma-joined run of them on one
+// line is where a reader stops reading. They are listed rather than counted
+// because which modules are affected is the actionable half of the statement.
 func indentedList(named []string) string {
 	var b strings.Builder
 	for _, n := range named {

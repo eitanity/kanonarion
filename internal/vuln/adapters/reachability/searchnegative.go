@@ -186,9 +186,8 @@ func NewNegativeSearcher(loader ports.CallGraphLoader) *NegativeSearcher {
 // else. It used to attach nothing at all, and that silence was the defect: a
 // graph that would not load, a graph naming none of the advisory's symbols and a
 // graph with no entry point all left the finding looking exactly like a
-// coordinate the search had never been asked about. Measured on a working store,
-// on the one coordinate holding both a searchable negative and a call graph: the
-// answer carried no search, no reason and no remedy, and the rung beside it said
+// coordinate the search had never been asked about: the answer carried no
+// search, no reason and no remedy, and the rung beside it said
 // only that govulncheck had been silent.
 //
 // What has not changed is what a failure may CONCLUDE, which is nothing. The
@@ -614,9 +613,9 @@ func (s *NegativeSearcher) joinedGraphFor(
 		// The frame's graph does not say which packages its build links, and
 		// without that the join is not sound: a class-hierarchy graph resolves an
 		// indirect call to every matching function it holds, so a traversal would
-		// walk into packages the binary does not contain. Measured on this store:
-		// softmagic-cli, which links none of net/http, net/url or crypto/tls,
-		// reached net/url.(*URL).Parse through flag's default usage function.
+		// walk into packages the binary does not contain: a command linking none
+		// of net/http, net/url or crypto/tls can reach net/url.(*URL).Parse through
+		// flag's default usage function.
 		// --force, because a graph IS held: without it the re-run is served the very
 		// record that cannot be joined.
 		entry.notSearched = "the stored call graph of " + frameCoord.String() +

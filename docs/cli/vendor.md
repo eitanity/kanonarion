@@ -36,7 +36,7 @@ uncertainty, never assumed clean** (the absence-as-answer defect class).
 path, recording the replacement only on the `modules.txt` heading:
 
 ```
-# github.com/PaesslerAG/gval v1.2.1 => github.com/cortezaproject/gval v1.2.4
+# example.com/upstream/lib v1.2.1 => example.com/fork/lib v1.2.4
 ```
 
 The directory is therefore named for a module whose bytes it does not hold. Each
@@ -56,11 +56,11 @@ line. A project that once required upstream keeps that line, and holding a fork'
 files to upstream's zip reports an intact tree as wholesale drift.
 
 The clean case is stated rather than left silent, because a report naming only
-`github.com/PaesslerAG/gval` would read as "upstream was verified":
+`example.com/upstream/lib` would read as "upstream was verified":
 
 ```
 replacements: 1 vendored module(s) hold another module's source
-  github.com/PaesslerAG/gval v1.2.1 => github.com/cortezaproject/gval v1.2.4 — 12 file(s) checked against the replacement's go.sum-verified zip
+  example.com/upstream/lib v1.2.1 => example.com/fork/lib v1.2.4 — 12 file(s) checked against the replacement's go.sum-verified zip
 ```
 
 ## How much was compared

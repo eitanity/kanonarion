@@ -358,7 +358,7 @@ func ImportSiteModule(detail, importPath string) (coordinate.ModuleCoordinate, b
 // The version is the token from "@" to the next slash; the module path is the
 // longest cache-relative prefix before "@" that is a valid module path, which
 // strips the temp-root prefix without the caller knowing its length. Both the
-// filesystem-escaped form the shared module cache uses ("!paessler!a!g/…") and
+// filesystem-escaped form the shared module cache uses ("!upstream!co/…") and
 // the literal form a scanned module's own extraction uses are accepted. ok is
 // false when the position embeds no "@version" segment.
 func moduleFromCachePath(pos string) (coordinate.ModuleCoordinate, bool) {

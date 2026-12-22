@@ -371,8 +371,8 @@ func TestListVulnerabilityRecordsByFindingID_NewestWinsAmongEqualVerdicts(t *tes
 }
 
 // A record whose newest scan predates a pipeline bump must still be reported.
-// Pinning the reader's current pipeline version would have silently dropped 39%
-// of the findings in a working store.
+// Pinning the reader's current pipeline version would silently drop such
+// findings.
 func TestListVulnerabilityRecordsByFindingID_OlderPipelineGenerationStillAnswers(t *testing.T) {
 	ctx := t.Context()
 	store := newTestStore(t)

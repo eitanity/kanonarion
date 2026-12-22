@@ -24,7 +24,7 @@ import (
 )
 
 // The compile-time assignments below pin every published substitution port to
-// the internal interface it must alias (§2.3). Each assigns a typed nil
+// the internal interface it must alias. Each assigns a typed nil
 // of the internal interface to the façade name and back; both directions compile
 // only when the two names denote the identical interface type, so a re-wired or
 // forked port alias fails the build. These also serve as the reachability proof:
@@ -84,7 +84,7 @@ var (
 	_ fetchports.Signer = (kanonarion.Signer)(nil)
 )
 
-// staysInternalPorts is the §3 deny-list: AST/parse-coupled and
+// staysInternalPorts is the deny-list: AST/parse-coupled and
 // infrastructure-leaning ports that must never become reachable through the
 // façade. Enterprise reuses core's implementations of these via the DI
 // container, so they need no public contract.
@@ -102,7 +102,7 @@ var staysInternalPorts = map[string]bool{
 
 // allowedPortAliases is the closed set of names the façade may alias out of an
 // internal ".../ports" package. It is the named substitution-port surface
-// (§2.3) plus the supporting value types that travel with those ports
+// plus the supporting value types that travel with those ports
 // (BlobIdentity/BlobKind for BlobStore; SubjectDigest/Attestation for Signer).
 // Any new ports-package alias outside this set fails
 // TestPorts_NoUnexpectedPortAlias, forcing a deliberate decision rather than an
@@ -238,7 +238,7 @@ func typeAliasesIn(file *ast.File, imports map[string]string) []facadeAlias {
 	return aliases
 }
 
-// TestPorts_StaysInternalNotReachable is the §3 acceptance guard: no
+// TestPorts_StaysInternalNotReachable is the acceptance guard: no
 // exported façade alias names a stays-internal port or a *Hasher, on either the
 // façade name or the internal type it re-exports.
 func TestPorts_StaysInternalNotReachable(t *testing.T) {
@@ -265,7 +265,7 @@ func TestPorts_StaysInternalNotReachable(t *testing.T) {
 }
 
 // TestPorts_NoUnexpectedPortAlias asserts the façade aliases exactly the named
-// ports out of internal ".../ports" packages — no more (§2.3). A new
+// ports out of internal ".../ports" packages — no more. A new
 // ports alias outside allowedPortAliases fails here, so the substitution surface
 // cannot grow by accident.
 func TestPorts_NoUnexpectedPortAlias(t *testing.T) {

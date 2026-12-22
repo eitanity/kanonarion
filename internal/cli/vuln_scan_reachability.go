@@ -20,16 +20,15 @@ import (
 // path holds, and the rung beside each one is the SAME derivation --json
 // publishes, taken once — so the two surfaces cannot report different numbers.
 // What it must not do is trigger the route-root classification the text path
-// deliberately skips (see runScanShow: 0.08s text against 1.5s with it on a
-// 176-module run); a root is per-finding detail, and this is a tally.
+// deliberately skips (see runScanShow); a root is per-finding detail, and this
+// is a tally.
 
 // scanReachabilitySplit is a scan run's findings in the three buckets a release
 // decision turns on, with the undecided bucket kept per rung.
 //
-// The buckets are not derivable from is_reachable. Measured on a 128-module run:
-// all 33 negatives were unsound, so counting is_reachable renders "28 reachable,
-// 33 not reachable, 0 undecided" — a clean negative for 33 findings no search
-// ever looked at.
+// The buckets are not derivable from is_reachable. Where every negative is
+// unsound, counting is_reachable renders them as clean negatives for findings
+// no search ever looked at.
 type scanReachabilitySplit struct {
 	// total is the findings the split covers, so a reader can check it against
 	// the sections below it.

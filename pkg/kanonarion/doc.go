@@ -18,7 +18,7 @@
 // Stability: the entire surface is unstable pre-v1 (v0.x). Minor releases may
 // break it until the v1 freeze. Every exported identifier carries a doc comment
 // and a Stability line stating its consumer relationship; the relationship
-// determines its compatibility semantics (§4): result-type fields may
+// determines its compatibility semantics: result-type fields may
 // grow within a major, use cases may gain methods, but published ports evolve
 // only by adding a new optional interface — never by widening an existing one.
 package kanonarion
