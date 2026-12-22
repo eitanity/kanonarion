@@ -557,6 +557,9 @@ query, so listing it beside the others would pad the count of what is known.
   kanonarion interface-list github.com/spf13/cobra@v1.8.1
   kanonarion interface-list github.com/spf13/cobra@v1.8.1 --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := refuseNegativePaging(limit, offset); err != nil {
+				return err
+			}
 			if len(args) > 1 {
 				return fmt.Errorf("accepts at most 1 argument, received %d", len(args))
 			}

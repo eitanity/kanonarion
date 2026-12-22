@@ -33,7 +33,7 @@ configuration file, together with any settings of its own, and a backend the
 binary did not register is refused with exit `20`. See
 [`config`](config.md#choosing-the-storage-backend).
 
-On first run kanonarion writes a fully commented `config.yaml` to your store root with all defaults populated. Edit it to set sticky preferences. When a new binary version adds sections, they are appended non-destructively on the next invocation - existing content and comments are preserved.
+kanonarion writes no configuration file on its own: `config.yaml` exists only if you create it, by hand or with `config init` or `config set`.
 
 To inspect the effective configuration:
 

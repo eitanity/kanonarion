@@ -38,6 +38,9 @@ func newWalkListCmd(stdout, stderr io.Writer) *cobra.Command {
 		},
 		Short: "List stored walk records",
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := refuseNegativePaging(limit, offset); err != nil {
+				return err
+			}
 			if err := refuseWalkIDRowFilters(cmd); err != nil {
 				return err
 			}

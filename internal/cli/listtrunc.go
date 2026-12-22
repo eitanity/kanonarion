@@ -75,6 +75,19 @@ func truncateList[T any](rows []T, limit int) ([]T, bool) {
 	return rows[:limit], true
 }
 
+// refuseNegativePaging refuses a --limit or --offset below zero. Neither names a
+// page: read as "unlimited" or "from the start", it would answer a question the
+// caller did not ask.
+func refuseNegativePaging(limit, offset int) error {
+	if limit < 0 {
+		return &exitError{code: ExitConfig, msg: fmt.Sprintf("--limit must not be negative, got %d", limit)}
+	}
+	if offset < 0 {
+		return &exitError{code: ExitConfig, msg: fmt.Sprintf("--offset must not be negative, got %d", offset)}
+	}
+	return nil
+}
+
 // skipList applies a caller's offset to rows a port could not page itself.
 //
 // It exists for the two listings whose page is not the port's page: one that

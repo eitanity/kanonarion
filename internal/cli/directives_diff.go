@@ -99,6 +99,9 @@ is omitted, so running 'kanonarion directives list' inside a Go module's root
 works without any flags.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := refuseNegativePaging(limit, offset); err != nil {
+				return err
+			}
 			return runDirectivesList(cmd.Context(), project, gomodPath, limit, offset, stdout, stderr)
 		},
 	}

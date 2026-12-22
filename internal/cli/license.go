@@ -1099,6 +1099,9 @@ and marks each one.`,
 		// whole store and read as "this module holds every one of these".
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := refuseNegativePaging(f.limit, f.offset); err != nil {
+				return err
+			}
 			values, verr := copyrightStatusFilter(copyrightStatus)
 			if verr != nil {
 				return verr

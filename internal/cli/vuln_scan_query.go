@@ -51,6 +51,9 @@ func newVulnScanListCmd(stdout, stderr io.Writer) *cobra.Command {
   kanonarion vuln-scan-list 01KQDBVW092ER1HNXZ60X27CMD`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := refuseNegativePaging(limit, offset); err != nil {
+				return err
+			}
 			var walkID string
 			if len(args) == 1 {
 				walkID = args[0]

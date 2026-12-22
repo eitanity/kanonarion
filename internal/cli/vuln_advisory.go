@@ -53,6 +53,9 @@ the newest stored snapshot.`,
   kanonarion vuln-advisory-list --fresh --state withdrawn`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := refuseNegativePaging(f.limit, f.offset); err != nil {
+				return err
+			}
 			req, err := advisoryListRequest(f)
 			if err != nil {
 				return err
