@@ -376,16 +376,16 @@ dropped.
 
 **Toolchain-unavailable fallback.** Under `--tool` and `--project`, if `go` is
 absent or `go list` fails (incomplete `go.sum`, restricted network, a
-vendor-only tree), the walk falls back to the go.mod require directives. That
-set is not the set that compiles, so the walk is recorded `partial` with reason
-`build_list_unavailable: …` and the command exits `1`. The toolchain's own reason is printed under
-`build list unavailable:` and recorded on the walk at
-`.graph.build_list_unavailable`, so `walk-show` states it too. `--allow-partial`
-exits `0` as it does for any partial walk.
+vendor-only tree), the walk falls back to the go.mod require directives, not the
+set that compiles, and is recorded `partial` with reason
+`build_list_unavailable: …`. It exits `1` (`0` with `--allow-partial`). The
+reason is printed under `build list unavailable:` and is at
+`.graph.build_list_unavailable`. A `go.sum` mismatch exits `10`, as does an
+entry missing under `--from-modcache` or for a private module.
 
 The default code scope has no fallback: it is the import closure `go list
 -deps` resolves, and no require directive states it. Without `go`, or when
-`go list` fails, the walk refuses and exits `20`:
+`go list` fails, the walk refuses and exits `20` (or `10`, as above):
 
 ```
 $ kanonarion walk --gomod ./go.mod
@@ -1126,7 +1126,7 @@ nothing.
 | `2` | Failed walk |
 | `3` | Cancelled |
 | `4` | The walk you named does not exist (`walk-show`, `walk-diff`, `walk-list --walk-id`, `walk-list --latest-success`). `walk-diff` names which of its two IDs was missing. Also: the walk is stored but this build cannot reproduce it (see above) |
-| `10` | Walk record integrity check failed |
+| `10` | Walk record or `go.sum` check failed |
 | `20` | Configuration error |
 
 ## Relation to other stages

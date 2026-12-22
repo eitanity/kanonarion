@@ -244,6 +244,9 @@ func readPackageModules(ctx context.Context, pattern string) ([]string, error) {
 		}
 		var ee *exec.ExitError
 		if errors.As(err, &ee) && len(ee.Stderr) > 0 {
+			if refusal := goSumRefusalFrom(string(ee.Stderr)); refusal != nil {
+				return nil, refusal
+			}
 			return nil, fmt.Errorf("go list %s%s: %s", pattern, targetClause(), withTinyGoRemedy(ctx, strings.TrimSpace(string(ee.Stderr))))
 		}
 		return nil, fmt.Errorf("go list %s%s: %w", pattern, targetClause(), err)
@@ -603,6 +606,9 @@ func runGoList(ctx context.Context, dir string, args []string) ([]byte, error) {
 		}
 		var ee *exec.ExitError
 		if errors.As(err, &ee) && len(ee.Stderr) > 0 {
+			if refusal := goSumRefusalFrom(string(ee.Stderr)); refusal != nil {
+				return nil, refusal
+			}
 			return nil, fmt.Errorf("go %s%s: %s", shownGoListArgs(args), targetClause(), withTinyGoRemedy(ctx, strings.TrimSpace(string(ee.Stderr))))
 		}
 		return nil, fmt.Errorf("go %s%s: %w", shownGoListArgs(args), targetClause(), err)

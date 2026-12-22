@@ -273,7 +273,7 @@ func fetchOne(ctx context.Context, arg string, f fetchFlags, stdout, stderr io.W
 	}
 
 	if f.strict && result.Record.VerificationStatus != string(domain.Verified) {
-		return fmt.Errorf("verification failed: %s", result.Record.VerificationStatus)
+		return &exitError{code: ExitFailed, msg: "verification failed: " + result.Record.VerificationStatus}
 	}
 	return nil
 }

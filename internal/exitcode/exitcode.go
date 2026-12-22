@@ -10,6 +10,7 @@ import (
 	cgports "code.eitanity.com/kanonarion/internal/callgraph/ports"
 	exampleports "code.eitanity.com/kanonarion/internal/example/ports"
 	extractports "code.eitanity.com/kanonarion/internal/extract/ports"
+	fetchapp "code.eitanity.com/kanonarion/internal/fetch/application"
 	fetchdomain "code.eitanity.com/kanonarion/internal/fetch/domain"
 	fetchports "code.eitanity.com/kanonarion/internal/fetch/ports"
 	ifaceports "code.eitanity.com/kanonarion/internal/iface/ports"
@@ -83,6 +84,9 @@ var EvidenceInDoubt = []error{
 	stdlibports.ErrFactsIntegrity, stdlibports.ErrFactsConflict,
 	fetchports.ErrFetchRecordIntegrity,
 	nativeports.ErrNativeConflict,
+	// Bytes the project's go.sum does not vouch for, whether kanonarion's own
+	// check or the go command met them first.
+	fetchapp.ErrGoSumVerification,
 }
 
 // ModuleNotFetched is every producer's refusal for a module whose bytes the
