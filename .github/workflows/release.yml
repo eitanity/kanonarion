@@ -148,14 +148,13 @@ jobs:
             # so the reported stdlib version is deterministic and matched to the
             # source tree regardless of which toolchain executes the binary.
             #
-            # --from-modcache sources every module from the GOMODCACHE the build
-            # step above already populated and verified against go.sum, instead
-            # of re-downloading each .mod/.zip from the proxy and cross-verifying
-            # against the VCS host. The build has cross-checked go.sum, so audit
-            # verifies each module's h1 against the local go.sum (a mismatch or
-            # missing entry hard-fails the release) and contacts neither
-            # proxy.golang.org, sum.golang.org, nor any VCS host — only the OSV
-            # database (vuln.go.dev) for the vulnerability scan.
+            # --from-modcache reads modules from the GOMODCACHE the build step
+            # above filled, instead of re-downloading each .mod/.zip and
+            # cross-verifying against the VCS host. The go command fetches from
+            # the proxy whatever the build left out: test-only modules and the
+            # build list's go.mod files. audit verifies each module's h1 against
+            # the local go.sum (a mismatch or missing entry hard-fails the
+            # release) and reads the OSV database (vuln.go.dev) for the scan.
             ./dist/kanonarion_linux_amd64 audit $fresh \
               --target "$t" \
               --from-modcache \
@@ -203,8 +202,8 @@ jobs:
             # --main-license attaches kanonarion's own licence to the subject,
             # which is never proxy-fetched and so carries no extracted record.
             # --from-modcache sources modules from the build-populated GOMODCACHE
-            # and verifies against the local go.sum, so the SBOM build is offline
-            # w.r.t. the module proxy/checksum-db/VCS (matching the audit step).
+            # and verifies against the local go.sum; the go command fetches from
+            # the proxy whatever the build left out (matching the audit step).
             ./dist/kanonarion_linux_amd64 sbom \
               --package ./cmd/kanonarion \
               --target "$t" \
