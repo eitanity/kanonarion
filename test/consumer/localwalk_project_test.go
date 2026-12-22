@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -270,6 +271,10 @@ func TestConsumer_LocalWalkReadsTheProjectAsTheCLIDoes(t *testing.T) {
 			}
 			if got := res.Walk.OverallStatus.String(); got != "succeeded" {
 				t.Errorf("walk %s, want succeeded", got)
+			}
+			if ex := res.Extraction; ex.WalkID == "" || ex.WalkID != res.Walk.ID || !slices.Equal(ex.RequestedStages, []string{"license"}) {
+				t.Errorf("extraction over walk %q with stages %q, want walk %q with the requested license stage",
+					ex.WalkID, ex.RequestedStages, res.Walk.ID)
 			}
 		})
 	}
