@@ -33,7 +33,7 @@ jobs:
         # then triggers an in-CI GOTOOLCHAIN download to satisfy the directive —
         # needless and fragile under the hardened egress allowlist. Bump this in
         # lockstep with go.mod.
-        go: ["1.27.4"]
+        go: ["1.27.5"]
     steps:
       - name: Harden the runner
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2
