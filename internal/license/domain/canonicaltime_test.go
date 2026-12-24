@@ -32,8 +32,8 @@ func stampRecord(t *testing.T, at time.Time) domain2.LicenseRecord {
 }
 
 // A record extracted at a whole second seals exactly as it always did, which is
-// what lets the widening land without rehashing anything: the maintainer's store
-// holds 1,828 licence records and every one of them carries a whole second.
+// what lets the widening land without rehashing anything: every record written
+// before it carries a whole second.
 func TestCanonicalTime_WholeSecondRecordSealsUnchanged(t *testing.T) {
 	t.Parallel()
 	rec := stampRecord(t, time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC))

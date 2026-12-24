@@ -1,0 +1,9 @@
+# an id no advisory carries: exit 4, the snapshot searched, --fresh
+$ kanonarion vuln-advisory-show GO-2099-0001
+exit 4
+--- error ---
+execute root command: no advisory matched "GO-2099-0001" — compared for exact equality against the id and aliases of all 4 advisories in snapshot vuln.go.dev@2026-12-11T21:51:05Z; to bring in a newer snapshot: kanonarion vuln-advisory-list --fresh
+--- stdout ---
+(empty)
+--- stderr ---
+(empty)

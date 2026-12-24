@@ -39,7 +39,7 @@ func (f *fakeCallSiteReader) ReadCallSites(
 	return f.answers[key], nil
 }
 
-// theRoute is the shape the ticket is about, reproduced from a real store: a
+// theRoute is the defect's shape: a
 // project's own code, two hops inside a dependency, an interface dispatch into a
 // second dependency, and a final hop into the standard library — which is a
 // module the call-graph stage does not analyse at all.

@@ -31,7 +31,7 @@ func TestResolveGitRef_ProxyURLTheCoordinateDerivesIsCoordinateDerived(t *testin
 	coord := coordinatetest.MustNew("github.com/gorilla/mux", "v1.8.1")
 
 	_, status, _, _, binding, _, _ := uc.resolveGitRef(context.Background(), slog.Default(),
-		coord, originAt("https://github.com/gorilla/mux"), domain2.DefaultVCSHostAllowlist())
+		coord, originAt("https://github.com/gorilla/mux"), domain2.DefaultVCSHostAllowlist(), false)
 
 	if status != domain2.Verified {
 		t.Fatalf("status = %q, want Verified", status)
@@ -43,7 +43,7 @@ func TestResolveGitRef_ProxyURLTheCoordinateDerivesIsCoordinateDerived(t *testin
 	}
 }
 
-// TestResolveGitRef_VanityPathIsProxyNamed is the ticket's population in
+// TestResolveGitRef_VanityPathIsProxyNamed is the defect's population in
 // miniature. A vanity module path's repository cannot be derived from the
 // coordinate, so the URL comes from the untrusted proxy and nothing independent
 // confirms it.
@@ -58,7 +58,7 @@ func TestResolveGitRef_VanityPathIsProxyNamed(t *testing.T) {
 		coord := coordinatetest.MustNew(tc.path, "v1.0.0")
 
 		gitRef, status, _, _, binding, _, _ := uc.resolveGitRef(context.Background(), slog.Default(),
-			coord, originAt(tc.originURL), domain2.DefaultVCSHostAllowlist())
+			coord, originAt(tc.originURL), domain2.DefaultVCSHostAllowlist(), false)
 
 		if status != domain2.Verified {
 			t.Errorf("%s: status = %q, want Verified", tc.path, status)
@@ -81,7 +81,7 @@ func TestResolveGitRef_InferredRouteIsCoordinateDerived(t *testing.T) {
 	coord := coordinatetest.MustNew("github.com/foo/bar", "v1.8.1")
 
 	gitRef, status, _, _, binding, _, _ := uc.resolveGitRef(context.Background(), slog.Default(),
-		coord, ports.ModuleInfo{}, domain2.DefaultVCSHostAllowlist())
+		coord, ports.ModuleInfo{}, domain2.DefaultVCSHostAllowlist(), false)
 
 	if status != domain2.Verified {
 		t.Fatalf("status = %q, want Verified", status)
@@ -107,7 +107,7 @@ func TestResolveGitRef_RefusedOriginIsNotRecordedAsProxyNamed(t *testing.T) {
 	}}
 
 	gitRef, _, _, refusal, binding, _, _ := uc.resolveGitRef(context.Background(), slog.Default(),
-		coord, info, domain2.DefaultVCSHostAllowlist())
+		coord, info, domain2.DefaultVCSHostAllowlist(), false)
 
 	if refusal == "" {
 		t.Fatal("the malicious Origin was not refused, so this test proves nothing")
@@ -130,7 +130,7 @@ func TestResolveGitRef_NoURLAttributesNeitherBinding(t *testing.T) {
 	coord := coordinatetest.MustNew("example.com", "v1.0.0")
 
 	gitRef, status, _, _, binding, _, _ := uc.resolveGitRef(context.Background(), slog.Default(),
-		coord, ports.ModuleInfo{}, domain2.DefaultVCSHostAllowlist())
+		coord, ports.ModuleInfo{}, domain2.DefaultVCSHostAllowlist(), false)
 
 	if gitRef.URL != "" {
 		t.Fatalf("a URL was inferred from a bare host: %q", gitRef.URL)

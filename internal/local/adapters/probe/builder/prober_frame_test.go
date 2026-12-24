@@ -82,7 +82,7 @@ func TestProbe_TinyGoFrameBuildsWithTinyGo(t *testing.T) {
 	}
 	goBin, logPath := frameStubs(t)
 	pico := tinyGoFrame(t, goBin, "pico", "linux", "arm", []string{"tinygo", "pico"})
-	res, err := New(goBin).WithTinyGo(pico).Probe(context.Background(), t.TempDir())
+	res, err := New(goenv.New(), goBin).WithTinyGo(pico).Probe(context.Background(), t.TempDir())
 	if err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
@@ -130,7 +130,7 @@ func TestProbe_TinyGoFrameRunsTheMergedRootsGo(t *testing.T) {
 	}
 	t.Setenv("PATH", wrap+string(os.PathListSeparator)+os.Getenv("PATH"))
 
-	if _, err := New(filepath.Join(t.TempDir(), "not-the-frames-go")).WithTinyGo(pico).Probe(context.Background(), t.TempDir()); err != nil {
+	if _, err := New(goenv.New(), filepath.Join(t.TempDir(), "not-the-frames-go")).WithTinyGo(pico).Probe(context.Background(), t.TempDir()); err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
 
@@ -151,7 +151,7 @@ func TestProbe_StandardFrameBuildsUnderTheTarget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := New(goBin).WithTarget(target).Probe(context.Background(), t.TempDir())
+	res, err := New(goenv.New(), goBin).WithTarget(target).Probe(context.Background(), t.TempDir())
 	if err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
@@ -179,9 +179,9 @@ func TestProbe_WasmFramesAreRefusedBeforeAnyChild(t *testing.T) {
 		p    *Prober
 		flag string
 	}{
-		{New(goBin).WithTarget(wasip1), "--target wasip1/wasm"},
-		{New(goBin).WithTinyGo(tinyGoFrame(t, goBin, "wasip1", "wasip1", "wasm", []string{"tinygo.wasm"})), "--tinygo wasip1"},
-		{New(goBin).WithTinyGo(tinyGoFrame(t, goBin, "wasip2", "linux", "arm", []string{"tinygo.wasm", "wasip2"})), "--tinygo wasip2"},
+		{New(goenv.New(), goBin).WithTarget(wasip1), "--target wasip1/wasm"},
+		{New(goenv.New(), goBin).WithTinyGo(tinyGoFrame(t, goBin, "wasip1", "wasip1", "wasm", []string{"tinygo.wasm"})), "--tinygo wasip1"},
+		{New(goenv.New(), goBin).WithTinyGo(tinyGoFrame(t, goBin, "wasip2", "linux", "arm", []string{"tinygo.wasm", "wasip2"})), "--tinygo wasip2"},
 	} {
 		_, perr := tc.p.Probe(context.Background(), t.TempDir())
 		var refusal *WasmArtefactError

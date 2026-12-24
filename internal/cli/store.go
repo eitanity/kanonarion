@@ -679,7 +679,7 @@ func rawIfInForce(raw rawConfigDoc) rawConfigDoc {
 
 // writeRejectedConfigNotice states, inside the document config show prints,
 // that the file above it was rejected and none of it is running. config show's
-// stdout is written to be read on its own — saved, pasted into a ticket — so
+// stdout is written to be read on its own — saved, pasted into an issue — so
 // the rejection has to travel with it and not only on stderr.
 func writeRejectedConfigNotice(w io.Writer, path string) error {
 	if _, err := fmt.Fprintf(w,

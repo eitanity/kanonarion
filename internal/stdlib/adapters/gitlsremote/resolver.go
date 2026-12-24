@@ -55,11 +55,12 @@ type Resolver struct {
 	// allowedProtocols restricts git's transport to https so a hostile repo URL
 	// cannot select an RCE/SSRF-capable transport helper.
 	allowedProtocols string
+	env              *goenv.Env
 }
 
 // New constructs a Resolver restricted to the https transport.
-func New() *Resolver {
-	return &Resolver{timeout: defaultTimeout, allowedProtocols: "https"}
+func New(env *goenv.Env) *Resolver {
+	return &Resolver{timeout: defaultTimeout, allowedProtocols: "https", env: env}
 }
 
 // ResolveCommit returns the commit SHA that tag resolves to in repoURL. It
@@ -70,7 +71,7 @@ func (r *Resolver) ResolveCommit(ctx context.Context, repoURL, tag string) (stri
 	// Before LookPath, and long before exec: a child process is invisible to an
 	// in-process dial assertion, so the only place this contract can be
 	// enforced is on this side of the fork.
-	if goenv.NetworkForbidden() {
+	if r.env.NetworkForbidden() {
 		return "", ErrNetworkForbidden
 	}
 	if _, err := exec.LookPath("git"); err != nil {

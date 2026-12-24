@@ -130,6 +130,9 @@ them and marks each one.`,
   kanonarion native-list --all-generations`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := refuseNegativePaging(limit, offset); err != nil {
+				return err
+			}
 			values, verr := nativePresenceFilter(presence)
 			if verr != nil {
 				return verr

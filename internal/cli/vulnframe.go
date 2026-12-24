@@ -17,10 +17,10 @@ import (
 //
 // A stored record answers "is this advisory reachable in THIS build". A store
 // that holds scans of two projects holds two such answers for the same
-// coordinate, and they disagree — measured: one project's build reached
-// jwt/v4's ParseUnverified through a SAML session codec while another's did not
-// reach it at all. Which one a read serves is not a detail the tool may settle
-// on the reader's behalf, so it is carried explicitly.
+// coordinate, and they can disagree: one project's build reaches a vulnerable
+// symbol while another's does not reach it at all. Which one a read serves is
+// not a detail the tool may settle on the reader's behalf, so it is carried
+// explicitly.
 type vulnFrameAnchor struct {
 	walkID  string
 	rooting vuldomain.Rooting
@@ -239,11 +239,11 @@ func consumerFrames(recs []vuldomain.VulnerabilityRecord, coord coordinate.Modul
 // coordinate in more than one consumer frame and the caller named none.
 //
 // It refuses rather than picking the newest. Newest is not yours: the newest
-// scan of a shared dependency belongs to whichever project was scanned last, and
-// serving it silently answered a corteza triage from a langchaingo build — with
-// the opposite verdict, at full confidence, at exit 0. The frames are named
-// because the remedy is to pick one, and the selectors are named because the
-// reader has to be able to.
+// scan of a shared dependency belongs to whichever project was scanned last,
+// and serving it silently answered one project's triage from another's build —
+// with the opposite verdict, at full confidence, at exit 0. The frames are
+// named because the remedy is to pick one, and the selectors are named because
+// the reader has to be able to.
 func ambiguousFrameRefusal(cmdline string, coord coordinate.ModuleCoordinate, frames []vuldomain.Rooting) error {
 	msg := fmt.Sprintf("the store holds %s in %d consumer frames, and this question names none:", coord, len(frames))
 	for _, f := range frames {

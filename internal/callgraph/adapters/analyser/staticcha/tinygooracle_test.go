@@ -1,6 +1,7 @@
 package staticcha_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"debug/elf"
 	"encoding/binary"
@@ -63,11 +64,11 @@ func TestTinyGoOracle_EveryLinkedFunctionIsReachable(t *testing.T) {
 			dir := t.TempDir()
 			_, file, _, _ := runtime.Caller(0)
 			copyFixture(t, filepath.Join(filepath.Dir(file), "testdata", "tinygooracle", c.program), dir)
-			tc, err := tinygo.Toolchain(ctx, "", dir)
+			tc, err := tinygo.Toolchain(ctx, goenv.New(), "", dir)
 			if err != nil {
 				t.Fatalf("resolving the toolchain: %v", err)
 			}
-			frame, err := tinygo.Probe(ctx, "", c.target, tc)
+			frame, err := tinygo.NewProbes().Probe(ctx, "", c.target, tc)
 			if err != nil {
 				t.Fatalf("probing %s: %v", c.target, err)
 			}
@@ -76,7 +77,7 @@ func TestTinyGoOracle_EveryLinkedFunctionIsReachable(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			rec, err := staticcha.New("0.0.0-test", "", slog.Default()).WithTinyGo(frame).AnalyseDir(ctx, dir, coord)
+			rec, err := staticcha.New(goenv.New(), "0.0.0-test", "", slog.Default()).WithTinyGo(frame).AnalyseDir(ctx, dir, coord)
 			if err != nil || rec.OverallStatus != domain.CallGraphStatusExtracted {
 				t.Fatalf("AnalyseDir = %v, %v: %s", rec.OverallStatus, err, rec.FailureDetail)
 			}

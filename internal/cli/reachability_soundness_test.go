@@ -35,7 +35,7 @@ func negativeRecord(analyser vuldomain.ReachabilityAnalyser, fidelity string) vu
 	}
 }
 
-// TestNotReachableStatesItsSoundness is the ticket's observable. Three negatives
+// TestNotReachableStatesItsSoundness is the acceptance. Three negatives
 // that are byte-identical apart from the analyser and its fidelity — and which
 // all read "confidence: High" — must now render three distinguishable answers,
 // and only the one backed by a built call graph may read as a clean negative.

@@ -81,11 +81,10 @@ func TestScopeModule_CarriesBothCoordinates(t *testing.T) {
 //
 // It is the require entry and never the replacement, because `go list -m`
 // resolves paths against the build list, where a replaced module is listed under
-// the path it was required at. Measured on the road-test subject: `go list -m -u
-// -json github.com/cortezaproject/gval` answers "module
-// github.com/cortezaproject/gval: not a known dependency" and fails, and the
-// batched call answers for the WHOLE scope, so handing it one replacement path
-// loses every module's answer.
+// the path it was required at: `go list -m -u -json example.com/fork/lib`
+// answers "module example.com/fork/lib: not a known dependency" and fails, and
+// the batched call answers for the WHOLE scope, so handing it one replacement
+// path loses every module's answer.
 func TestRequiredCoords_KeysOnTheBuildList(t *testing.T) {
 	got := requiredCoords(replacedScopeModules(t))
 	// The parser orders on the record, whose first field is what compiles — a

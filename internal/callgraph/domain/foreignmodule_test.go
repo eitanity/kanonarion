@@ -95,7 +95,7 @@ func TestForeignModuleOwning_EmptyPathClaimsNothing(t *testing.T) {
 }
 
 // TestForeignModulesBuilt_IsHashTransparentWhenEmpty is the acceptance the
-// ticket's resolution rests on. VerifyContentHash re-marshals the struct rather
+// resolution rests on. VerifyContentHash re-marshals the struct rather
 // than checking stored bytes, so a key present on a record that built no foreign
 // module would move every stored record's digest. The field must be omitted, and
 // the bytes must be byte-identical to those of a record that never had it.

@@ -27,11 +27,12 @@ type Analyser struct {
 	// target and tinygo are the declared build frame; zero declares the host.
 	target goenv.Target
 	tinygo goenv.TinyGo
+	env    *goenv.Env
 }
 
 // New constructs an Analyser. goBinary may be empty (uses "go" from PATH).
-func New(goBinary string) *Analyser {
-	return &Analyser{goBinary: goBinary}
+func New(env *goenv.Env, goBinary string) *Analyser {
+	return &Analyser{goBinary: goBinary, env: env}
 }
 
 // WithTarget declares the platform every go list resolves for. The zero value
@@ -74,7 +75,7 @@ func listEnv(root string) []string { return goenv.Worktree(os.Environ(), root) }
 // it needed. goenv.Toolchains decides that once and this runs the child again
 // under its answer.
 func (a *Analyser) list(ctx context.Context, root string, args ...string) ([]byte, error) {
-	toolchains := goenv.NewToolchainsFor(a.tinygo)
+	toolchains := a.env.NewToolchainsFor(a.tinygo)
 	defer func() { _ = toolchains.Close() }()
 
 	// TinyGo's tags go after the subcommand, never in GOFLAGS, as the call-graph

@@ -77,7 +77,7 @@ func TestSnapshot_FromAMirrorKeepsTheIdentityAndRecordsTheOrigin(t *testing.T) {
 	m := newMirror(t, body, http.StatusOK)
 
 	var logs bytes.Buffer
-	got, rc, err := osv.New(m.srv.Client(), &fakeVulnStore{}, testClock).WithBase(m.base()).
+	got, rc, err := osv.New(goenv.New(), m.srv.Client(), &fakeVulnStore{}, testClock).WithBase(m.base()).
 		WithLogger(slog.New(slog.NewTextHandler(&logs, nil))).Snapshot(t.Context())
 	if err != nil {
 		t.Fatalf("Snapshot from the mirror: %v", err)
@@ -88,7 +88,7 @@ func TestSnapshot_FromAMirrorKeepsTheIdentityAndRecordsTheOrigin(t *testing.T) {
 	}
 
 	srv, _ := buildFakeServerServing(t, body)
-	want, rc2, err := osv.New(clientRewritingTo(t, srv), &fakeVulnStore{}, testClock).Snapshot(t.Context())
+	want, rc2, err := osv.New(goenv.New(), clientRewritingTo(t, srv), &fakeVulnStore{}, testClock).Snapshot(t.Context())
 	if err != nil {
 		t.Fatalf("Snapshot from vuln.go.dev: %v", err)
 	}
@@ -110,7 +110,7 @@ func TestSnapshot_FromAMirrorKeepsTheIdentityAndRecordsTheOrigin(t *testing.T) {
 func TestLatestVersionAndIndex_ReadTheMirror(t *testing.T) {
 	permitted(t)
 	m := newMirror(t, mirrorZip(t), http.StatusOK)
-	db := osv.New(m.srv.Client(), &fakeVulnStore{}, testClock).WithBase(m.base())
+	db := osv.New(goenv.New(), m.srv.Client(), &fakeVulnStore{}, testClock).WithBase(m.base())
 
 	version, err := db.LatestVersion(t.Context())
 	if err != nil || version != "2024-01-01T00:00:00Z" {
@@ -151,7 +151,7 @@ func TestSnapshot_ABrokenMirrorIsRefused(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			m := newMirror(t, tc.body, tc.status)
-			_, rc, err := osv.New(m.srv.Client(), &fakeVulnStore{}, testClock).WithBase(m.base()).Snapshot(t.Context())
+			_, rc, err := osv.New(goenv.New(), m.srv.Client(), &fakeVulnStore{}, testClock).WithBase(m.base()).Snapshot(t.Context())
 			if err == nil {
 				_ = rc.Close()
 				t.Fatal("a broken mirror archive was accepted")
@@ -168,7 +168,7 @@ func TestSnapshot_ABrokenMirrorIsRefused(t *testing.T) {
 func TestSnapshot_AMirrorIsRefusedUnderAirGap(t *testing.T) {
 	airGapped(t)
 	m := newMirror(t, mirrorZip(t), http.StatusOK)
-	_, _, err := osv.New(m.srv.Client(), &fakeVulnStore{}, testClock).WithBase(m.base()).Snapshot(t.Context())
+	_, _, err := osv.New(goenv.New(), m.srv.Client(), &fakeVulnStore{}, testClock).WithBase(m.base()).Snapshot(t.Context())
 	if !errors.Is(err, goenv.ErrNetworkForbidden) {
 		t.Fatalf("err = %v, want the no-network refusal", err)
 	}

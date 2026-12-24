@@ -31,10 +31,9 @@ const ProgressPrefix = "callgraph progress: "
 const DefaultStallWindow = 10 * time.Minute
 
 // DefaultCeiling is the wall-clock backstop, in force whatever the child
-// reports. It is a last resort rather than a policy: the heaviest analysis
-// observed on a mainstream project took just over seven minutes, so nothing
-// real reaches this, and an operator who wants to give a module more can raise
-// it. See the --callgraph-timeout flag.
+// reports. It is a last resort rather than a policy: it sits well above the
+// heaviest analysis of a mainstream project, and an operator who wants to give
+// a module more can raise it. See the --callgraph-timeout flag.
 const DefaultCeiling = 2 * time.Hour
 
 // ChildCommand is the command a call-graph child is started with: the

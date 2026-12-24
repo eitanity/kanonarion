@@ -602,12 +602,12 @@ func TestScanModule_OfflineResolution_DirectShapeGatedOnRequireClosure(t *testin
 func TestScanModule_OfflineResolution_ColumnMismatchRecovers(t *testing.T) {
 	ctx := t.Context()
 	now := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
-	coord := coordinatetest.MustNew("github.com/cortezaproject/goqu/v9", "v9.18.4")
-	const goMod = "module github.com/cortezaproject/goqu/v9\n\ngo 1.16\n\n" +
+	coord := coordinatetest.MustNew("example.com/fork/lib/v9", "v9.18.4")
+	const goMod = "module example.com/fork/lib/v9\n\ngo 1.16\n\n" +
 		"require github.com/stretchr/testify v1.7.0\n"
 	scannerErr := "govulncheck: loading packages: \n" +
 		"mocks/SQLDialect.go:7:8: module lookup disabled by GOPROXY=off\n" +
-		"/tmp/x/github.com/cortezaproject/goqu/v9@v9.18.4/mocks/SQLDialect.go:7:13: " +
+		"/tmp/x/example.com/fork/lib/v9@v9.18.4/mocks/SQLDialect.go:7:13: " +
 		"could not import github.com/stretchr/testify/mock (invalid package name: \"\")"
 
 	facts := newFakeFacts()

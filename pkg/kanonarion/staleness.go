@@ -16,7 +16,7 @@ import (
 // resolver `kanonarion latest` uses for one path.
 //
 // Stability: driver use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type StalenessResolver = driver.StalenessResolver
 
 // StalenessResolverConfig is what a consumer may supply to a StalenessResolver: the
@@ -25,14 +25,14 @@ type StalenessResolver = driver.StalenessResolver
 // store's for Driver.StalenessResolver, the built-in hour otherwise.
 //
 // Stability: request struct (passed by consumers); unstable pre-v1. Fields may
-// be added within a major version (§4).
+// be added within a major version.
 type StalenessResolverConfig = composition.StalenessResolverConfig
 
 // StalenessAnswer is a resolved StalenessRecord and whether the whole answer
 // was served from the ledger.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may be
-// added within a major version (§4).
+// added within a major version.
 type StalenessAnswer = staleapp.Answer
 
 // LatestResolver is the upstream a StalenessResolver asks for a path's
@@ -41,7 +41,7 @@ type StalenessAnswer = staleapp.Answer
 // safe for concurrent use.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type LatestResolver = stalenessports.LatestResolver
 
 // RoundResolver is a LatestResolver that can also answer a round of paths
@@ -64,7 +64,7 @@ type RoundAnswer = stalenessports.RoundAnswer
 // time, zero when the upstream supplied none.
 //
 // Stability: port value type (returned by consumers); unstable pre-v1. Fields
-// may be added within a major version (§4).
+// may be added within a major version.
 type LatestInfo = stalenessports.LatestInfo
 
 // ErrPathAbsent is what a LatestResolver returns for a path that is not
@@ -72,7 +72,7 @@ type LatestInfo = stalenessports.LatestInfo
 // stored as a negative.
 //
 // Stability: error sentinel (returned and matched by consumers); unstable
-// pre-v1 (§4).
+// pre-v1.
 var ErrPathAbsent = stalenessports.ErrPathAbsent
 
 // ErrLookupFailed is what a LatestResolver returns when the upstream could not
@@ -80,7 +80,7 @@ var ErrPathAbsent = stalenessports.ErrPathAbsent
 // written.
 //
 // Stability: error sentinel (returned and matched by consumers); unstable
-// pre-v1 (§4).
+// pre-v1.
 var ErrLookupFailed = stalenessports.ErrLookupFailed
 
 // NewStalenessResolver builds a StalenessResolver over a supplied ledger (nil
@@ -88,7 +88,7 @@ var ErrLookupFailed = stalenessports.ErrLookupFailed
 // over the driver's own ledger instead. A GONOPROXY/GOPRIVATE path is never
 // asked of the upstream.
 //
-// Stability: public driver composition entrypoint; unstable pre-v1 (§4).
+// Stability: public driver composition entrypoint; unstable pre-v1.
 func NewStalenessResolver(ledger StalenessLedger, cfg StalenessResolverConfig) (*StalenessResolver, error) {
 	r, err := composition.NewStalenessResolver(ledger, cfg)
 	if err != nil {

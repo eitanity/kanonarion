@@ -33,7 +33,7 @@ func buildNoticeUseCase(
 	}
 	return application.NewGenerateNoticeUseCase(
 		licences, facts, blobs,
-		application.PipelineVersion,
+		application.PipelineVersion, nil,
 	)
 }
 
@@ -409,7 +409,7 @@ func TestGenerateNotice_Deterministic(t *testing.T) {
 	}
 }
 
-// TestGenerateNotice_ExcludesUnbuiltPaths is the ticket's regression case: a
+// TestGenerateNotice_ExcludesUnbuiltPaths is the regression case: a
 // fixture module carrying a licence file under testdata/ and one outside it.
 // Only the second is emitted.
 //

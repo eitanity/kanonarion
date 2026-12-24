@@ -7,6 +7,7 @@ import (
 
 	"code.eitanity.com/kanonarion/internal/adapters/interrupt"
 	"code.eitanity.com/kanonarion/internal/vuln/domain"
+	walkdomain "code.eitanity.com/kanonarion/internal/walk/domain"
 )
 
 // RefreshOutcome names what a refresh of the advisory database established.
@@ -214,6 +215,11 @@ func (uc *ScanWalkUseCase) walkModulePaths(ctx context.Context, walkID string) (
 	if err != nil {
 		return nil, fmt.Errorf("loading walk %q: %w", walkID, err)
 	}
+	return walkPaths(walk), nil
+}
+
+// walkPaths returns the distinct module paths of a walk's nodes, sorted.
+func walkPaths(walk walkdomain.WalkRecord) []string {
 	seen := make(map[string]struct{}, len(walk.Graph.Nodes))
 	paths := make([]string, 0, len(walk.Graph.Nodes))
 	for _, node := range walk.Graph.Nodes {
@@ -225,7 +231,7 @@ func (uc *ScanWalkUseCase) walkModulePaths(ctx context.Context, walkID string) (
 		paths = append(paths, p)
 	}
 	slices.Sort(paths)
-	return paths, nil
+	return paths
 }
 
 // downloadRefresh fetches and stores the full database, reporting the refresh it

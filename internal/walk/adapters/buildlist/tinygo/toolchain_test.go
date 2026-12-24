@@ -54,7 +54,7 @@ func TestToolchain_IsTheInstalledOneWhenItSatisfiesTheTree(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	tc, err := tinygo.Toolchain(context.Background(), bin, dir)
+	tc, err := tinygo.Toolchain(context.Background(), goenv.New(), bin, dir)
 
 	if err != nil || tc != (goenv.OnDiskToolchain{Name: "go1.27.2", Root: "/opt/go"}) {
 		t.Fatalf("Toolchain = %+v, %v", tc, err)
@@ -83,7 +83,7 @@ func TestToolchain_IsOneUnpackedHereWhenTheInstalledOneIsTooOld(t *testing.T) {
 	bin, _ := fakeGo(t, `if [ "$GOTOOLCHAIN" != path ]; then `+strings.Replace(refuses, "%s", "1.27.9", 1)+`; fi
 if [ "$1" = env ]; then printf 'go1.27.9\n`+sdk+`\n'; fi`)
 
-	tc, err := tinygo.Toolchain(context.Background(), bin, t.TempDir())
+	tc, err := tinygo.Toolchain(context.Background(), goenv.New(), bin, t.TempDir())
 
 	if err != nil || tc != (goenv.OnDiskToolchain{Name: "go1.27.9", Root: sdk}) {
 		t.Fatalf("Toolchain = %+v, %v", tc, err)
@@ -96,7 +96,7 @@ func TestToolchain_RefusesATreeNoHostToolchainSatisfies(t *testing.T) {
 	isolate(t)
 	bin, _ := fakeGo(t, strings.Replace(refuses, "%s", "1.99.0", 1))
 
-	_, err := tinygo.Toolchain(context.Background(), bin, t.TempDir())
+	_, err := tinygo.Toolchain(context.Background(), goenv.New(), bin, t.TempDir())
 
 	if err == nil || !strings.Contains(err.Error(), "needs go >= 1.99.0") || !strings.Contains(err.Error(), "go1.99.0") {
 		t.Fatalf("Toolchain = %v, want the refusal naming go1.99.0", err)
@@ -110,7 +110,7 @@ func TestToolchain_LeavesAnotherFailureToTheChildThatMeetsIt(t *testing.T) {
 	bin, _ := fakeGo(t, `if [ "$1" = list ]; then echo "go: errors parsing go.mod" >&2; exit 1; fi
 printf 'go1.27.2\n/opt/go\n'`)
 
-	tc, err := tinygo.Toolchain(context.Background(), bin, t.TempDir())
+	tc, err := tinygo.Toolchain(context.Background(), goenv.New(), bin, t.TempDir())
 
 	if err != nil || tc.Name != "go1.27.2" {
 		t.Fatalf("Toolchain = %+v, %v", tc, err)
@@ -126,7 +126,7 @@ func TestToolchain_ReportsAToolchainThatCannotNameItself(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			bin, _ := fakeGo(t, body)
-			_, err := tinygo.Toolchain(context.Background(), bin, t.TempDir())
+			_, err := tinygo.Toolchain(context.Background(), goenv.New(), bin, t.TempDir())
 			if err == nil {
 				t.Fatal("a toolchain that named nothing was accepted")
 			}
@@ -151,7 +151,7 @@ func TestToolchain_AsksATreelessQuestionInAFreshDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := tinygo.Toolchain(context.Background(), "", ""); err != nil {
+	if _, err := tinygo.Toolchain(context.Background(), goenv.New(), "", ""); err != nil {
 		t.Fatalf("Toolchain: %v", err)
 	}
 	for _, c := range calls(t, log) {
@@ -161,7 +161,7 @@ func TestToolchain_AsksATreelessQuestionInAFreshDirectory(t *testing.T) {
 	}
 
 	t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "absent"))
-	if _, err := tinygo.Toolchain(context.Background(), "", ""); err == nil || !strings.Contains(err.Error(), "a directory to ask") {
+	if _, err := tinygo.Toolchain(context.Background(), goenv.New(), "", ""); err == nil || !strings.Contains(err.Error(), "a directory to ask") {
 		t.Errorf("Toolchain with no temp directory = %v", err)
 	}
 }
@@ -191,13 +191,13 @@ func TestNamedToolchain_IsTheWalksToolchain(t *testing.T) {
 	bin, log := fakeGo(t, `printf 'go1.27.2\n/opt/go\n'`)
 	ctx := context.Background()
 
-	if tc, err := tinygo.NamedToolchain(ctx, bin, "go1.27.2"); err != nil || tc != (goenv.OnDiskToolchain{Name: "go1.27.2", Root: "/opt/go"}) {
+	if tc, err := tinygo.NamedToolchain(ctx, goenv.New(), bin, "go1.27.2"); err != nil || tc != (goenv.OnDiskToolchain{Name: "go1.27.2", Root: "/opt/go"}) {
 		t.Errorf("NamedToolchain(installed) = %+v, %v", tc, err)
 	}
-	if tc, err := tinygo.NamedToolchain(ctx, bin, "go1.27.3"); err != nil || tc != (goenv.OnDiskToolchain{Name: "go1.27.3", Root: exact}) {
+	if tc, err := tinygo.NamedToolchain(ctx, goenv.New(), bin, "go1.27.3"); err != nil || tc != (goenv.OnDiskToolchain{Name: "go1.27.3", Root: exact}) {
 		t.Errorf("NamedToolchain(unpacked) = %+v, %v; not %s", tc, err, newer)
 	}
-	_, err := tinygo.NamedToolchain(ctx, bin, "go1.99.0")
+	_, err := tinygo.NamedToolchain(ctx, goenv.New(), bin, "go1.99.0")
 	if err == nil || !strings.Contains(err.Error(), "go1.99.0") || !strings.Contains(err.Error(), "never downloads") {
 		t.Errorf("NamedToolchain(absent) = %v, want a refusal naming go1.99.0", err)
 	}
@@ -211,12 +211,12 @@ func TestNamedToolchain_IsTheWalksToolchain(t *testing.T) {
 func TestNamedToolchain_ReportsWhatItCouldNotAsk(t *testing.T) {
 	isolate(t)
 	bin, _ := fakeGo(t, `echo "env broke" >&2; exit 2`)
-	if _, err := tinygo.NamedToolchain(context.Background(), bin, "go1.27.3"); err == nil || !strings.Contains(err.Error(), "env broke") {
+	if _, err := tinygo.NamedToolchain(context.Background(), goenv.New(), bin, "go1.27.3"); err == nil || !strings.Contains(err.Error(), "env broke") {
 		t.Errorf("NamedToolchain = %v", err)
 	}
 	t.Setenv("PATH", filepath.Dir(bin))
 	t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "absent"))
-	if _, err := tinygo.NamedToolchain(context.Background(), "", "go1.27.3"); err == nil || !strings.Contains(err.Error(), "a directory to ask") {
+	if _, err := tinygo.NamedToolchain(context.Background(), goenv.New(), "", "go1.27.3"); err == nil || !strings.Contains(err.Error(), "a directory to ask") {
 		t.Errorf("NamedToolchain with no temp directory = %v", err)
 	}
 }

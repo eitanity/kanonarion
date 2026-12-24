@@ -34,9 +34,8 @@ func interfaceListRows(t *testing.T, sums []ifaceports.InterfaceSummary) []map[s
 //
 // pipeline_version and superseded are one statement: without the pair a
 // consumer reads a listed record as an available one and finds every query
-// about it empty. The half erased was the one meaning "this one can be queried"
-// — measured on the live store, 2 rows of 474, which is the whole set of rows
-// a reader would have acted on.
+// about it empty. The half erased was the one meaning "this one can be
+// queried", which marks the rows a reader would act on.
 func TestInterfaceListJSON_SupersededIsEmittedAtFalse(t *testing.T) {
 	rows := interfaceListRows(t, []ifaceports.InterfaceSummary{{
 		ModulePath:      "example.com/current",
@@ -85,7 +84,7 @@ func TestTransitiveJSON_MaxDepthIsEmittedAtZero(t *testing.T) {
 	render := func(depth int) map[string]any {
 		t.Helper()
 		var stdout bytes.Buffer
-		if err := printTransitiveResult("callers", "example.com/mod.Root", depth, cgapp.TraversalResult{Nodes: []string{"example.com/mod.Root"}, Edges: []cgports.CallEdgeRef{}}, true, &stdout, cgports.EdgeQueryOptions{}, transitiveSinks{}); err != nil {
+		if err := printTransitiveResult("callers", "example.com/mod.Root", depth, cgapp.TraversalResult{Nodes: []string{"example.com/mod.Root"}, Edges: []cgports.CallEdgeRef{}}, true, &stdout, cgports.EdgeQueryOptions{}, transitiveFacts{}); err != nil {
 			t.Fatalf("printing transitive result: %v", err)
 		}
 		var decoded map[string]any

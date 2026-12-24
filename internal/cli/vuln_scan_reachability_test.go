@@ -18,9 +18,8 @@ import (
 // This file pins the reachability split a stored scan run's text surface states.
 //
 // The rule it exists to enforce is that the split is DERIVED from the domain and
-// never from is_reachable alone. Measured on a 128-module run: all 33 negatives
-// were unsound, so an implementation counting is_reachable renders "28
-// reachable, 33 not reachable, 0 undecided" — a clean negative for 33 findings
+// never from is_reachable alone. Where every negative is unsound, an
+// implementation counting is_reachable renders a clean negative for findings
 // nothing ever searched, and an answer that would satisfy a naive reading of
 // "the figures agree with --json".
 
@@ -131,8 +130,8 @@ func TestReachabilitySplit_NoUnsoundNegativeIsCountedNotReachable(t *testing.T) 
 }
 
 // TestReachabilitySplit_ConfirmedIsTheOnlyCleanNegative drives the bucket that
-// cannot be driven non-zero against this store, where 147 of 147 searchable
-// negatives sit on application-rooted graphs.
+// cannot be driven non-zero where every searchable negative sits on an
+// application-rooted graph.
 func TestReachabilitySplit_ConfirmedIsTheOnlyCleanNegative(t *testing.T) {
 	split := reachabilitySplitOf([]scanAffectedModule{{
 		Coordinate: "example.com/mod@v1.0.0",

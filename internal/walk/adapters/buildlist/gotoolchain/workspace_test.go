@@ -36,7 +36,7 @@ func TestResolve_ReportsWorkspaceMembersAndWorkDir(t *testing.T) {
 		"b/go.mod": "module example.com/ws/b\n\ngo 1.22\n",
 		"b/b.go":   "package b\n",
 	})
-	r := gotoolchain.New("", nil)
+	r := gotoolchain.New("", gotoolchain.NewDistLists(), nil)
 
 	bl, err := r.Resolve(t.Context(), filepath.Join(root, "a"))
 	if err != nil {

@@ -42,6 +42,7 @@ type ExtractInterfaceUseCase struct {
 	logger          *slog.Logger
 	hasher          domain3.InterfaceRecordHasher
 	audit           ports.AuditSink // optional; nil disables audit emission
+	isPrivate       func(path string) bool
 }
 
 // Config holds all construction parameters for ExtractInterfaceUseCase.
@@ -54,6 +55,9 @@ type Config struct {
 	Stopwatch       fetchports.Stopwatch
 	PipelineVersion string // defaults to PipelineVersion constant
 	Logger          *slog.Logger
+	// IsPrivate names the module paths GOPRIVATE/GONOPROXY makes private, for
+	// the remedy a missing fetch record names. Nil: none is.
+	IsPrivate func(path string) bool
 }
 
 // NewExtractInterfaceUseCase constructs an ExtractInterfaceUseCase from a Config.
@@ -70,6 +74,7 @@ func NewExtractInterfaceUseCase(cfg Config) *ExtractInterfaceUseCase {
 		stopwatch:       cfg.Stopwatch,
 		pipelineVersion: cfg.PipelineVersion,
 		logger:          cfg.Logger,
+		isPrivate:       cfg.IsPrivate,
 	}
 }
 
@@ -265,7 +270,7 @@ func (uc *ExtractInterfaceUseCase) openZip(ctx context.Context, req ExtractReque
 		return nil, fmt.Errorf("deriving zip address for %s: %w", req.Coordinate, err)
 	}
 	if !hasZip {
-		return nil, fmt.Errorf("%w: %s carries no module zip: %s", ports.ErrModuleNotFetched, req.Coordinate, domain2.NotFetchedRemedy(req.Coordinate))
+		return nil, fmt.Errorf("%w: %s carries no module zip: %s", ports.ErrModuleNotFetched, req.Coordinate, domain2.NotFetchedRemedy(req.Coordinate, uc.isPrivate))
 	}
 	zipReader, err := uc.blobs.Get(ctx, zipIdentity)
 	if err != nil {
@@ -360,7 +365,7 @@ func (uc *ExtractInterfaceUseCase) requireFetchRecord(
 		return domain2.FactRecord{}, fmt.Errorf("checking fetch record: %w", err)
 	}
 	if !ok {
-		return domain2.FactRecord{}, fmt.Errorf("%w: %s: %s", ports.ErrModuleNotFetched, coord, domain2.NotFetchedRemedy(coord))
+		return domain2.FactRecord{}, fmt.Errorf("%w: %s: %s", ports.ErrModuleNotFetched, coord, domain2.NotFetchedRemedy(coord, uc.isPrivate))
 	}
 	return r.FactRecord, nil
 }

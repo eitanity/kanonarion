@@ -821,7 +821,7 @@ func TestBuildSubprocessErrorDetail(t *testing.T) {
 
 	t.Run("stalled names the window and the environment", func(t *testing.T) {
 		err := fmt.Errorf("%w for 10m0s: %w", childproc.ErrStalled, baseErr)
-		detail, cause, _ := buildSubprocessErrorDetail(err, []byte("  oom  "), "01M0VG1267S1XDJGDFZTVRPM84")
+		detail, cause, _ := buildSubprocessErrorDetail(err, []byte("  oom  "), "01KR0000000000000000000021")
 		if !strings.Contains(detail, "no progress") {
 			t.Errorf("expected the stall to be named, got %q", detail)
 		}
@@ -835,11 +835,11 @@ func TestBuildSubprocessErrorDetail(t *testing.T) {
 
 	t.Run("ceiling names the flag that raises it", func(t *testing.T) {
 		err := fmt.Errorf("%w of 2h0m0s: %w", childproc.ErrCeiling, baseErr)
-		detail, cause, _ := buildSubprocessErrorDetail(err, nil, "01M0VG1267S1XDJGDFZTVRPM84")
+		detail, cause, _ := buildSubprocessErrorDetail(err, nil, "01KR0000000000000000000021")
 		if !strings.Contains(detail, "--callgraph-timeout") {
 			t.Errorf("expected the remedy flag, got %q", detail)
 		}
-		if !strings.Contains(detail, "01M0VG1267S1XDJGDFZTVRPM84") {
+		if !strings.Contains(detail, "01KR0000000000000000000021") {
 			t.Errorf("expected the walk the reader is already inside, got %q", detail)
 		}
 		if cause != failurecause.Environment {

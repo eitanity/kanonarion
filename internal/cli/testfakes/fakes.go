@@ -1531,8 +1531,12 @@ type FakeScanWalk struct {
 	// zero value reports no reusable run, so a fake that says nothing about reuse
 	// drives the measuring path, which is what most callers want.
 	ReusableRunResult vulndomain.WalkScanRun
-	ReusableRunFound  bool
-	ReusableRunErr    error
+	// ReusableRunNewest and ReusableRunCompared state a run served across a
+	// newer snapshot; zero states one served against the newest.
+	ReusableRunNewest   vulndomain.DatabaseSnapshot
+	ReusableRunCompared int
+	ReusableRunFound    bool
+	ReusableRunErr      error
 	// ReusableRunWalkID records the walk the last ReusableRun call asked about,
 	// so a test can prove the reuse question was asked about the walk the run
 	// executed rather than some other walk of the same target.
@@ -1585,14 +1589,15 @@ type FakeScanWalkProgress struct {
 }
 
 // ReusableRun reports the seeded reusable run, if any.
-func (f *FakeScanWalk) ReusableRun(_ context.Context, walkID, projectDir string) (vulndomain.WalkScanRun, bool, error) {
+func (f *FakeScanWalk) ReusableRun(_ context.Context, walkID, projectDir string) (vulnapp.ReusedRun, bool, error) {
 	f.ReusableRunWalkID = walkID
 	f.ReusableRunProjectDir = projectDir
 	f.ReusableRunProjectDirSet = true
 	if f.ReusableRunErr != nil {
-		return vulndomain.WalkScanRun{}, false, f.ReusableRunErr
+		return vulnapp.ReusedRun{}, false, f.ReusableRunErr
 	}
-	return f.ReusableRunResult, f.ReusableRunFound, nil
+	return vulnapp.ReusedRun{Run: f.ReusableRunResult, Newest: f.ReusableRunNewest, ModulesCompared: f.ReusableRunCompared},
+		f.ReusableRunFound, nil
 }
 
 // ServedRun is one witnessed serving of a stored scan run.

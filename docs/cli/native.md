@@ -368,7 +368,7 @@ kanonarion native-list --presence linked_not_shipped,present_identified,present_
 ```
 
 ```
-github.com/rqlite/go-sqlite3@v1.47.0                    present_identified     4 native source file(s); SQLite 3.53.0; links icui18n, icuuc, sqlite3
+example.com/fork/go-sqlite3@v1.47.0                     present_identified     4 native source file(s); SQLite 3.53.0; links icui18n, icuuc, sqlite3
 rsc.io/qr@v0.2.0                                        linked_not_shipped     links qrencode
 golang.org/x/text@v0.21.0                               linked_not_shipped     links CoreFoundation, icui18n, icui18n.57, icuuc, icuuc.57
 golang.org/x/sys@v0.28.0                                present_unidentified   1 native source file(s)

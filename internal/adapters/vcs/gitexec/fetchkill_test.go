@@ -1,6 +1,7 @@
 package gitexec_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"errors"
 	"os"
@@ -56,7 +57,7 @@ func fetchCalls(t *testing.T, logPath string) int {
 // further git in that directory: no fallback, no lock-file message.
 func TestCheckoutToDir_FetchPastBoundIsNotRetriedInTheSameDirectory(t *testing.T) {
 	logPath := fakeGit(t, "exit 0", slowFetch)
-	c := gitexec.New()
+	c := gitexec.New(goenv.New())
 	c.SetFetchBounds(8, 300*time.Millisecond)
 
 	err := c.CheckoutToDir(context.Background(), "https://github.com/foo/bar", strings.Repeat("a", 40), t.TempDir())
@@ -82,7 +83,7 @@ func TestCheckoutToDir_FetchPastBoundIsNotRetriedInTheSameDirectory(t *testing.T
 // bounded fetch, and the checkout completes.
 func TestCheckoutToDir_RefusedSingleCommitFetchStillFallsBack(t *testing.T) {
 	logPath := fakeGit(t, "exit 0", "echo 'error: Server does not allow request for unadvertised object' >&2; exit 128")
-	c := gitexec.New()
+	c := gitexec.New(goenv.New())
 	c.SetFetchBounds(8, time.Minute)
 
 	if err := c.CheckoutToDir(context.Background(), "https://github.com/foo/bar", strings.Repeat("a", 40), t.TempDir()); err != nil {
@@ -101,7 +102,7 @@ func TestCheckoutToDir_RefusedSingleCommitFetchStillFallsBack(t *testing.T) {
 // context's error is what comes back.
 func TestCheckoutToDir_CancelledFetchIsNotRetried(t *testing.T) {
 	logPath := fakeGit(t, "exit 0", slowFetch)
-	c := gitexec.New()
+	c := gitexec.New(goenv.New())
 	c.SetFetchBounds(8, time.Minute)
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -124,7 +125,7 @@ func TestCheckoutToDir_CancelledFetchIsNotRetried(t *testing.T) {
 // and is the only git command run.
 func TestResolveTag_LsRemotePastBoundTimesOut(t *testing.T) {
 	logPath := fakeGit(t, "exec /bin/sleep 30", "exit 0")
-	c := gitexec.New()
+	c := gitexec.New(goenv.New())
 	c.SetFetchBounds(8, 300*time.Millisecond)
 
 	start := time.Now()
@@ -147,7 +148,7 @@ func TestResolveTag_LsRemotePastBoundTimesOut(t *testing.T) {
 // context's error, not the timeout.
 func TestResolveTag_CancelledLsRemoteReturnsTheContextError(t *testing.T) {
 	fakeGit(t, "exec /bin/sleep 30", "exit 0")
-	c := gitexec.New()
+	c := gitexec.New(goenv.New())
 	c.SetFetchBounds(8, time.Minute)
 
 	ctx, cancel := context.WithCancel(context.Background())

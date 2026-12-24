@@ -1,6 +1,7 @@
 package govulncheck
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"strings"
 	"testing"
 
@@ -22,7 +23,7 @@ func longDetailsStream() string {
 // description at 512 bytes, so one advisory described itself differently
 // depending on which route recorded it, in a sealed and content-hashed field.
 func TestParseResults_CarriesTheAdvisoryDescriptionWhole(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	findings, err := s.parseResults(t.Context(), strings.NewReader(longDetailsStream()), "example.com/mod", domain.ScanModeSource)
 	if err != nil {
@@ -38,7 +39,7 @@ func TestParseResults_CarriesTheAdvisoryDescriptionWhole(t *testing.T) {
 // parse, which shares the OSV ingest with the isolated one, so neither route can
 // keep a clip the other dropped.
 func TestParseResultsByModule_CarriesTheAdvisoryDescriptionWhole(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	byModule, err := s.parseResultsByModule(t.Context(), strings.NewReader(longDetailsStream()), domain.ScanModeSource)
 	if err != nil {

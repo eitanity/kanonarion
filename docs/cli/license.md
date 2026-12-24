@@ -423,7 +423,7 @@ test-only dependencies while `--package` does not.
 The scope is stated before the rows:
 
 ```
-scope: package ./cmd/corteza (119 module(s))
+scope: package ./cmd/app (119 module(s))
 ```
 
 A module **in scope that holds no licence record** is named rather than dropped
@@ -442,12 +442,12 @@ The text path groups the modules by the statement that applies to them, so the
 bulk extraction is offered once with the count it actually fills:
 
 ```
-scope: walk 01M0YV8A16NMFS4DSPMRVW905A (396 module(s))
+scope: walk 01KR0000000000000000000022 (396 module(s))
 3 module(s) in scope hold no licence record among the generations listed:
-  github.com/grafana/loki/pkg/push@v0.0.0-20250630054201-94c0ba7b0952
+  example.com/app/pkg/push@v0.0.0-20250630054201-94c0ba7b0952
     replaced by the local path ./pkg/push: what builds is that directory, not this coordinate, so extracting the coordinate never produces its record
-    to produce it: run 'kanonarion walk --gomod /path/to/go.mod' then 'kanonarion extract <walk-id>' to analyse github.com/grafana/loki/pkg/push@local from the local path this build replaces it with
-  github.com/grafana/loki/v3@local
+    to produce it: run 'kanonarion walk --gomod /path/to/go.mod' then 'kanonarion extract <walk-id>' to analyse example.com/app/pkg/push@local from the local path this build replaces it with
+  example.com/app@local
     the build's own main module, which is not a published module, so extraction by coordinate never reaches it
     to produce it: run 'kanonarion walk --gomod ./go.mod --analyse-root' then 'kanonarion extract <walk-id>' to analyse the project's own licence
   stdlib@v1.26.6
@@ -469,7 +469,7 @@ a scope flag was given:
   "remedy": "--limit 0", "offset": 0, "next_offset": 0,
   "scope": {
     "kind": "walk",
-    "value": "01M0YV8A16NMFS4DSPMRVW905A",
+    "value": "01KR0000000000000000000022",
     "module_count": 396,
     "without_record": [
       {

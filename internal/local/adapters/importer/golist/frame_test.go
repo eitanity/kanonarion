@@ -55,7 +55,7 @@ func TestBuildModules_ListsUnderTheDeclaredFrame(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := New(filepath.Join(t.TempDir(), "not-the-frames-go")).WithTinyGo(pico)
+	a := New(goenv.New(), filepath.Join(t.TempDir(), "not-the-frames-go")).WithTinyGo(pico)
 	if _, err := a.BuildModules(context.Background(), t.TempDir()); err != nil {
 		t.Fatalf("BuildModules: %v", err)
 	}
@@ -74,7 +74,7 @@ func TestBuildModules_PinsTheHostPair(t *testing.T) {
 	goBin, logPath := listStub(t)
 	t.Setenv("GOOS", "plan9")
 	t.Setenv("GOARCH", "386")
-	if _, err := New(goBin).BuildModules(context.Background(), t.TempDir()); err != nil {
+	if _, err := New(goenv.New(), goBin).BuildModules(context.Background(), t.TempDir()); err != nil {
 		t.Fatalf("BuildModules: %v", err)
 	}
 	host := goenv.Host()

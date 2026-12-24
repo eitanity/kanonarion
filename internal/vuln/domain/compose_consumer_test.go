@@ -20,10 +20,9 @@ func reachableFinding(id string, reachable bool) []domain.VulnerabilityFinding {
 	}}
 }
 
-// The defect this pins, measured on a real store: an isolated scan of
-// github.com/golang-jwt/jwt/v4@v4.5.1 recorded BUILT_WITH_BODIES and
-// "not reachable" at 17:49; two govulncheck analyses rooted at the consuming
-// project recorded the route to the vulnerable symbol at 17:52 and 17:54 and,
+// The defect this pins: an isolated scan recorded BUILT_WITH_BODIES and "not
+// reachable"; two later govulncheck analyses rooted at the consuming project
+// recorded the route to the vulnerable symbol and,
 // carrying no call-graph completeness of their own, lost the completeness rung
 // to the older isolated row. The composed read served the stand-down.
 func TestComposeForConsumer_IsolatedVerdictDoesNotOutrankANewerConsumerRecord(t *testing.T) {

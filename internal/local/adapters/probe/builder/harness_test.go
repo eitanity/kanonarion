@@ -27,7 +27,7 @@ const goMod127 = "module example.com/probe\n\ngo 1.27\n"
 func loadExports(t *testing.T, files map[string]string) ([]goListPackage, []goListPackage, types.Importer) {
 	t.Helper()
 	root := writeModule(t, files)
-	all, err := New("").listWorkspaceExports(context.Background(), goenv.NewToolchains(), root)
+	all, err := New(goenv.New(), "").listWorkspaceExports(context.Background(), goenv.New().NewToolchains(), root)
 	if err != nil {
 		t.Fatalf("listWorkspaceExports: %v", err)
 	}
@@ -422,7 +422,7 @@ func TestProbe_LibraryTarget_InternalPackagesTheHarnessCannotImport(t *testing.T
 		"lib/internal/x/x.go": "package x\n\nfunc ProbeNested() {}\n",
 		"internal/y/y.go":     "package y\n\nfunc ProbeRootInternal() {}\n",
 	})
-	res, err := New("").Probe(context.Background(), root)
+	res, err := New(goenv.New(), "").Probe(context.Background(), root)
 	if err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
@@ -524,7 +524,7 @@ func TestProbe_LibraryTarget_RandomShapes(t *testing.T) {
 		srcB, omitB := randomLibrary(r, "b", 14)
 		root := writeModule(t, map[string]string{"go.mod": goMod127, "a/a.go": srcA, "b/b.go": srcB})
 
-		res, err := New("").Probe(context.Background(), root)
+		res, err := New(goenv.New(), "").Probe(context.Background(), root)
 		if err != nil {
 			t.Fatalf("seed %d: Probe: %v\n%s\n%s", seed, err, srcA, srcB)
 		}

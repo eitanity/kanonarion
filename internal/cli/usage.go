@@ -25,7 +25,7 @@ import (
 // Only a Direct edge names a unique concrete callee. Every other confidence is
 // an over-approximation of a dispatch the analyser could not resolve, and CHA
 // answers such a site with every type-compatible function in the module at once
-// — measured on one project, 4 call sites naming 14 symbols. Merging those into
+// — a few sites can name many symbols. Merging those into
 // a usage count reports functions the project never calls.
 const usageConfidenceNote = "established use is a Direct call edge: one that names a unique concrete callee. " +
 	"An edge of any other confidence is an unresolved dispatch the analysis over-approximated, " +
@@ -124,7 +124,7 @@ the store already holds and refuses a module it has not fetched.`,
 		Example: `  kanonarion usage github.com/spf13/cast@v1.7.0
   kanonarion usage github.com/spf13/cast@v1.7.0 --gomod ./go.mod
   kanonarion usage github.com/spf13/cast@v1.7.0 --json
-  kanonarion usage github.com/spf13/cast@v1.7.0 --walk-id 01M0RE94X8VJ8C0PT9Z3VJJQ0S`,
+  kanonarion usage github.com/spf13/cast@v1.7.0 --walk-id 01KR0000000000000000000019`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
@@ -742,7 +742,7 @@ func (r *usageReport) surfaceEnumerated() bool { return r.ModuleGraphFound && r.
 // over: an absence is an absence FROM a population, so the population has to
 // have been drawn.
 //
-// Measured on this store: a module with no record answers UNRESOLVED, and
+// The defect: a module with no record answers UNRESOLVED, and
 // following the remedy that answer printed — fetch it, then extract its call
 // graph — produced a LoadFailed record of zero nodes and turned the honest
 // UNRESOLVED into RESOLVED-ABSENT. The remedy made the answer worse while the

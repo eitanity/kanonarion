@@ -27,8 +27,8 @@ func artefactTestRecord(t *testing.T) domain.VulnerabilityRecord {
 	}
 }
 
-// TestArtefactFields_AbsentFromJSONWhenEmpty is the compatibility proof the
-// ticket's "no rehash, no purge" rests on. A record written before these fields
+// TestArtefactFields_AbsentFromJSONWhenEmpty is the compatibility proof
+// "no rehash, no purge" rests on. A record written before these fields
 // existed must serialise to the same bytes it always did, or its stored content
 // hash stops verifying. Asserting the keys are absent asserts the mechanism.
 //

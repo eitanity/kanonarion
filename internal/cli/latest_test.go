@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"encoding/json"
 	"io"
@@ -185,7 +186,7 @@ func fakeLatestProxy(t *testing.T, versions map[string]string) *httptest.Server 
 // these hermetic tests want.
 func latestResolverFor(t *testing.T, srv *httptest.Server) *staleapp.Resolver {
 	t.Helper()
-	proxy, err := proxyadapter.New(srv.URL, true)
+	proxy, err := proxyadapter.New(goenv.New(), srv.URL, true)
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

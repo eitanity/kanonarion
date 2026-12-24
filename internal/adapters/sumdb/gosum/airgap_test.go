@@ -1,6 +1,7 @@
 package gosum
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"os"
 	"path/filepath"
@@ -94,8 +95,8 @@ func TestNoSumCheck_BooleanIsNotAPattern(t *testing.T) {
 	if res.Available {
 		t.Error("Lookup reported available under GONOSUMCHECK=1")
 	}
-	if got := noSumPatterns(); len(got) != 0 {
-		t.Errorf("noSumPatterns() = %v, want none: the boolean form is not a pattern list", got)
+	if got := noSumPatterns(goenv.New()); len(got) != 0 {
+		t.Errorf("noSumPatterns(goenv.New()) = %v, want none: the boolean form is not a pattern list", got)
 	}
 }
 
@@ -111,10 +112,10 @@ func TestNoSumCheck_PatternFormStillWorks(t *testing.T) {
 	if c.disabledReason != "" {
 		t.Fatalf("a pattern list disabled the whole client: %q", c.disabledReason)
 	}
-	if !matchesNoSum("corp.example.com/internal/thing") {
+	if !matchesNoSum(goenv.New(), "corp.example.com/internal/thing") {
 		t.Error("pattern did not match the module it names")
 	}
-	if matchesNoSum("example.com/other") {
+	if matchesNoSum(goenv.New(), "example.com/other") {
 		t.Error("pattern matched a module it does not name")
 	}
 }

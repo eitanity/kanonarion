@@ -15,7 +15,7 @@ import (
 	"code.eitanity.com/kanonarion/internal/vuln/vulntest"
 )
 
-// TestScanModule_RecordsTheArtefactItScanned is the ticket's observable for the
+// TestScanModule_RecordsTheArtefactItScanned is the acceptance for the
 // vulnerability stage: a verdict reached by analysing bytes names which bytes,
 // and the name matches the fetch record the scan actually read.
 func TestScanModule_RecordsTheArtefactItScanned(t *testing.T) {

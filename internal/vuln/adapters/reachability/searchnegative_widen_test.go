@@ -17,7 +17,7 @@ import (
 const (
 	wrapModule = "example.com/wrap"
 	wrapCoord  = wrapModule + "@v1.0.0"
-	walkID     = "01M04P06Y1GJKX225K01M22E4Q"
+	walkID     = "01KR0000000000000000000016"
 )
 
 // fakeWalkModules is the walk ledger's build list.

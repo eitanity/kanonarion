@@ -92,7 +92,7 @@ func TestAnalyseDir_DeclaredFrameReachesTheChild(t *testing.T) {
 	if err != nil {
 		t.Fatalf("coordinate: %v", err)
 	}
-	a := New("0.0.0-test", filepath.Join(t.TempDir(), "not-the-frames-go"), slog.New(slog.NewTextHandler(io.Discard, nil))).WithTarget(pair).WithTinyGo(tg)
+	a := New(goenv.New(), "0.0.0-test", filepath.Join(t.TempDir(), "not-the-frames-go"), slog.New(slog.NewTextHandler(io.Discard, nil))).WithTarget(pair).WithTinyGo(tg)
 	rec, err := a.AnalyseDir(context.Background(), dir, coord)
 	if err != nil {
 		t.Fatalf("AnalyseDir: %v", err)
@@ -130,7 +130,7 @@ func TestAnalyseDir_DeclaredFrameReachesTheChild(t *testing.T) {
 // a GOOS/GOARCH exported in the calling shell reaches no analysis, and the
 // record names the host. GOARM and cgo are left as they were.
 func TestAnalyseDir_NoFramePinsTheHostPair(t *testing.T) {
-	a := New("0.0.0-test", "go", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	a := New(goenv.New(), "0.0.0-test", "go", slog.New(slog.NewTextHandler(io.Discard, nil)))
 	base := []string{"PATH=/bin", "GOFLAGS=-mod=readonly", "GOOS=plan9"}
 	want := append(slices.Clone(base), "GOOS="+runtime.GOOS, "GOARCH="+runtime.GOARCH)
 	if got := a.applyFrame(base); !slices.Equal(got, want) {
@@ -149,7 +149,7 @@ func TestAnalyseDir_NoFramePinsTheHostPair(t *testing.T) {
 	t.Setenv("GOARCH", "arm64")
 	t.Setenv("GOARM", "")
 	t.Setenv("CGO_ENABLED", "")
-	rec, err := New("0.0.0-test", fakeGo, slog.New(slog.NewTextHandler(io.Discard, nil))).AnalyseDir(context.Background(), dir, coord)
+	rec, err := New(goenv.New(), "0.0.0-test", fakeGo, slog.New(slog.NewTextHandler(io.Discard, nil))).AnalyseDir(context.Background(), dir, coord)
 	if err != nil {
 		t.Fatalf("AnalyseDir: %v", err)
 	}
@@ -173,7 +173,7 @@ func TestAnalyseDir_NoFramePinsTheHostPair(t *testing.T) {
 // declared frame rather than none.
 func TestMeasuredFrame_IsTheLoadersAnswer(t *testing.T) {
 	t.Parallel()
-	a := New("0.0.0-test", "go", slog.New(slog.NewTextHandler(io.Discard, nil))).WithTinyGo(testTinyGo(t))
+	a := New(goenv.New(), "0.0.0-test", "go", slog.New(slog.NewTextHandler(io.Discard, nil))).WithTinyGo(testTinyGo(t))
 	got := a.measuredFrame(SourceDirs{GOOS: "linux", GOARCH: "arm", GOARM: "7"})
 	if got.GOARM != "7" || got.TinyGoTarget != "pico" {
 		t.Errorf("measured frame = %+v, want GOARM from the probe and the TinyGo target declared", got)
@@ -181,7 +181,7 @@ func TestMeasuredFrame_IsTheLoadersAnswer(t *testing.T) {
 	if got := a.measuredFrame(SourceDirs{}); !reflect.DeepEqual(got, a.declaredFrame()) {
 		t.Errorf("an unanswered probe left %+v, want the declared frame", got)
 	}
-	host := New("0.0.0-test", "go", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	host := New(goenv.New(), "0.0.0-test", "go", slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if got := host.frameOr(domain.BuildFrame{}); !domain.SameFrame(got, host.declaredFrame()) || got.IsZero() {
 		t.Errorf("frameOr on an unframed record = %+v", got)
 	}
@@ -198,7 +198,7 @@ func TestTreeIdentityAndMetadata_NameTheFrame(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewTarget: %v", err)
 	}
-	a := New("0.0.0-test", "go", slog.New(slog.NewTextHandler(io.Discard, nil))).WithTarget(pair)
+	a := New(goenv.New(), "0.0.0-test", "go", slog.New(slog.NewTextHandler(io.Discard, nil))).WithTarget(pair)
 	id, err := a.TreeIdentity(context.Background(), t.TempDir())
 	if err != nil {
 		t.Fatalf("TreeIdentity: %v", err)

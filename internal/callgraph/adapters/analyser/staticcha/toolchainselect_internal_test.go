@@ -1,6 +1,7 @@
 package staticcha
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"io"
 	"log/slog"
@@ -79,7 +80,7 @@ func toolchainHarness(t *testing.T, goDirective string, tooNew bool) (*Analyser,
 		}
 		return out
 	}
-	return New("0.0.0-test", fakeGo, slog.New(slog.NewTextHandler(io.Discard, nil))), tree, read
+	return New(goenv.New(), "0.0.0-test", fakeGo, slog.New(slog.NewTextHandler(io.Discard, nil))), tree, read
 }
 
 // fakeSDK writes a directory this host's toolchain search accepts as an unpacked

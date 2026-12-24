@@ -317,8 +317,8 @@ func TestSetContentHash_SummaryIsCollapsedOnlyWhenUnstated(t *testing.T) {
 // The metadata-only fallback is the case that forced it. It records a coverage
 // gap AND an advisory match, and the single word can hold only one of them, so it
 // holds the match. Projecting coverage off that word answered "Analysed" for a
-// module whose source was never read — measured at 74 rows of a working store,
-// persisted there by the back-fill that did exactly this projection.
+// module whose source was never read, persisted by the back-fill that did
+// exactly this projection.
 func TestDetermineRecordCoverage_EvidenceBeatsTheCollapsedWord(t *testing.T) {
 	for _, tc := range []struct {
 		name   string

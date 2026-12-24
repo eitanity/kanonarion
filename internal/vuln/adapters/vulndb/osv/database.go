@@ -82,6 +82,7 @@ type Database struct {
 	logger    *slog.Logger
 	// base is a mirror in vuln.go.dev's layout; empty means vuln.go.dev itself.
 	base string
+	env  *goenv.Env
 
 	mu        sync.RWMutex
 	snapshots map[string]*snapshotDatabase // source@version -> opened snapshot
@@ -95,16 +96,16 @@ type Database struct {
 // own JSON. A default would put a wall-clock reading inside a content hash by
 // omission, which is the one way a record's identity can move without anyone
 // choosing it.
-func New(client *http.Client, vulnStore ports.VulnerabilityStore, clk fetchports.Clock) *Database {
+func New(env *goenv.Env, client *http.Client, vulnStore ports.VulnerabilityStore, clk fetchports.Clock) *Database {
 	if client == nil {
 		client = http.DefaultClient
 	}
-	return &Database{client: client, vulnStore: vulnStore, clock: clk, logger: slog.Default()}
+	return &Database{client: client, vulnStore: vulnStore, clock: clk, logger: slog.Default(), env: env}
 }
 
 // WithLogger returns a copy of the Database using the given logger.
 func (d *Database) WithLogger(logger *slog.Logger) *Database {
-	copy := New(d.client, d.vulnStore, d.clock)
+	copy := New(d.env, d.client, d.vulnStore, d.clock)
 	copy.logger = logger
 	copy.base = d.base
 	return copy
@@ -114,7 +115,7 @@ func (d *Database) WithLogger(logger *slog.Logger) *Database {
 // instead of vuln.go.dev; empty keeps vuln.go.dev. The config loader has
 // already refused all but an https URL with a host.
 func (d *Database) WithBase(base string) *Database {
-	copy := New(d.client, d.vulnStore, d.clock)
+	copy := New(d.env, d.client, d.vulnStore, d.clock)
 	copy.logger = d.logger
 	copy.base = base
 	return copy
@@ -327,7 +328,7 @@ func (d *Database) readWithProgress(body io.Reader, contentLength int64) ([]byte
 // no timeout. On a non-2xx the body is closed here, so a caller only ever holds
 // a response it must close.
 func (d *Database) request(ctx context.Context, url string) (*http.Response, error) {
-	if goenv.NetworkForbidden() {
+	if d.env.NetworkForbidden() {
 		return nil, fmt.Errorf("%w: %s not fetched", ErrNetworkForbidden, url)
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)

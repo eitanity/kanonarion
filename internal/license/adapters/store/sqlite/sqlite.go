@@ -94,10 +94,8 @@ func Migrations() []sqlitestore.Migration {
 		// fields were added to canonicalFileEntry without omitempty and without a
 		// purge, so every 1.0.0 record carrying at least one licence file gained
 		// two keys in its canonical JSON and its stored hash stopped describing
-		// its contents. Measured on the maintainer's store through the store's own
-		// read path: 643 rows at 1.0.0, of which 638 fail with ErrLicenceIntegrity
-		// and 5 verify — exactly the five that carry no licence file and so emit no
-		// canonicalFileEntry at all.
+		// its contents. Only records that carry no licence file, and so emit no
+		// canonicalFileEntry at all, still verify.
 		//
 		// Purged rather than rehashed. The hash is the evidence; recomputing it
 		// over the current shape would manufacture a seal for a measurement nobody
@@ -126,10 +124,9 @@ func Migrations() []sqlitestore.Migration {
 		// module_hash. It is not merely redundant there — it is unavailable. The
 		// identity lives inside the compressed record blob, migrations are SQL-only
 		// and SQLite cannot decompress zstd, so a column added here could only be
-		// back-filled with the empty string. Measured on the maintainer's store,
-		// 176 of the 2,206 surviving rows already carry a real zip identity in
-		// their blob, so that back-fill would state, in a key column, that 176
-		// records describe no artefact when they name one. A later extraction of
+		// back-filled with the empty string, and rows already carrying a real zip
+		// identity in their blob would then state, in a key column, that they
+		// describe no artefact when they name one. A later extraction of
 		// those modules would then key on the true identity, and the two records
 		// describing one artefact would land in different composition groups — a
 		// ledger that cannot reconcile its own rows, which is the failure the epic
@@ -619,9 +616,7 @@ func (s *Store) ListLicenseRecords(ctx context.Context, filter ports.LicenseFilt
 			// The blob is decoded for the licence identity, which the indexed
 			// columns cannot answer: the identity a surface publishes is the
 			// record read through what its licences cover, and that needs the
-			// licence files. Measured on the maintainer's store,
-			// `license-list --limit 0 --json` over 1,828 records goes from 0.03s
-			// to 0.08s; --copyright already paid more (0.13s) for the same reason.
+			// licence files. --copyright already paid more for the same reason.
 			rec, aside, derr := decodeRecord(blob, sum.ContentHash, func(r domain2.LicenseRecord) []recordseal.Filed {
 				return listedBy(sum, status, copyrightStatus, r)
 			})

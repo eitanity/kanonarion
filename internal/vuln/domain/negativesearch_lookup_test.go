@@ -101,6 +101,10 @@ func TestLocalProbeSettles_NamesOnlyTheNegativesTheProbeCanSettle(t *testing.T) 
 	moduleLevel := searchedNegative(&unbound)
 	moduleLevel.Reachable.DerivedBy.Fidelity = string(domain.ScanModeModule)
 	inferred := searchedNegative(&domain.NegativeSearch{NotSearched: "no graph"})
+	namesNoSymbols := searchedNegative(&unbound)
+	namesNoSymbols.AdvisoryNamesNoSymbols = true
+	notEstablished := searchedNegative(&unbound)
+	notEstablished.NotEstablished = true
 
 	for _, tt := range []struct {
 		name string
@@ -112,6 +116,8 @@ func TestLocalProbeSettles_NamesOnlyTheNegativesTheProbeCanSettle(t *testing.T) 
 		{"isolated frame", isolated, false},
 		{"module-level TinyGo answer", moduleLevel, false},
 		{"inferred", inferred, false},
+		{"advisory names no symbol", namesNoSymbols, false},
+		{"not established", notEstablished, false},
 	} {
 		if got := domain.LocalProbeSettles(tt.f); got != tt.want {
 			rung, reason := domain.NegativeSoundness(tt.f)

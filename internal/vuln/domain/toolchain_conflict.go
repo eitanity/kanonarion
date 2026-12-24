@@ -71,8 +71,8 @@ func (c ToolchainConflict) Unwrap() error { return ErrVulnConflict }
 //
 // Two toolchains that reached the same verdict reached the same answer, and
 // refusing on the label alone would refuse reads this dimension has nothing to
-// say about — measured on the call-graph ledger, that mistake made 18 of 30
-// refusals byte-identical results.
+// say about — on the call-graph ledger, that mistake made most refusals
+// byte-identical results.
 //
 // A record that analysed nothing and reported nothing takes no part either: a
 // failed or unscannable scan makes no claim about the module, so it cannot

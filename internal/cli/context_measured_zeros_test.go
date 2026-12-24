@@ -241,8 +241,8 @@ func callGraphSection(t *testing.T, rec cgdomain.CallGraphRecord, pkgFilter stri
 // TestContextJSON_CallGraphCountsAreEmittedAtZero pins the three counts.
 //
 // node_count and edge_count describe the graph that was extracted, and an
-// extraction that produced no nodes is a result the store really holds — this
-// store held twelve such records when the class was measured. entry_point_count
+// extraction that produced no nodes is a result a store really holds.
+// entry_point_count
 // is the pointer of the three, because it answers a narrower question: how many
 // exported entry points the ONE package --package named has. Without that flag
 // no single count is derived at all, so null says "this run counted no single

@@ -408,24 +408,24 @@ func TestResolve_ZeroTTLAndFreshAgreeOnTheAnswerAndOnTheRead(t *testing.T) {
 
 // A +incompatible pin lives at the bare path while carrying its major in the
 // version, so the properly-versioned publication of THAT major is a different
-// module path and is the migration target. gavv/httpexpect is the measured
-// case: /v2 is published, /v3 does not exist.
+// module path and is the migration target. The case: /v2 is published, /v3
+// does not exist.
 func TestResolve_IncompatiblePinFindsItsOwnMajorRepublished(t *testing.T) {
 	proxy := &fakeProxy{versions: map[string]string{
-		"github.com/gavv/httpexpect":    "v2.0.0+incompatible",
-		"github.com/gavv/httpexpect/v2": "v2.16.0",
+		"example.com/lib":    "v2.0.0+incompatible",
+		"example.com/lib/v2": "v2.16.0",
 	}}
 	r := application.NewResolver(proxy, nil, &fixedClock{t: time.Now()}, time.Hour, false)
 
-	ans, err := r.Resolve(context.Background(), "github.com/gavv/httpexpect", "v2.0.0+incompatible")
+	ans, err := r.Resolve(context.Background(), "example.com/lib", "v2.0.0+incompatible")
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}
 	if !ans.Republication.Exists() {
 		t.Fatal("the republished /v2 must be reported, not a recorded negative")
 	}
-	if ans.Republication.Path != "github.com/gavv/httpexpect/v2" {
-		t.Errorf("Republication.Path = %q, want github.com/gavv/httpexpect/v2", ans.Republication.Path)
+	if ans.Republication.Path != "example.com/lib/v2" {
+		t.Errorf("Republication.Path = %q, want example.com/lib/v2", ans.Republication.Path)
 	}
 	if ans.Republication.Version != "v2.16.0" {
 		t.Errorf("Republication.Version = %q, want v2.16.0", ans.Republication.Version)
@@ -446,9 +446,9 @@ func TestResolve_IncompatiblePinFindsItsOwnMajorRepublished(t *testing.T) {
 	// The same-major question is asked first, and the walk still runs: a hit at
 	// /v2 does not establish that there is nothing above it.
 	wantCalls := []string{
-		"github.com/gavv/httpexpect",
-		"github.com/gavv/httpexpect/v2",
-		"github.com/gavv/httpexpect/v3",
+		"example.com/lib",
+		"example.com/lib/v2",
+		"example.com/lib/v3",
 	}
 	if !slices.Equal(proxy.calls, wantCalls) {
 		t.Errorf("proxy calls = %v, want %v", proxy.calls, wantCalls)
@@ -617,15 +617,15 @@ func TestResolve_RowFromBeforeTheRepublicationFieldIsReProbedForAPinThatAsks(t *
 	// The row the previous shape wrote: the walk recorded, the republication
 	// question absent from the record entirely.
 	before := domain.Record{
-		ModulePath:    "github.com/gavv/httpexpect",
+		ModulePath:    "example.com/lib",
 		LatestVersion: "v2.0.0+incompatible",
 		NewerMajor:    domain.NewerMajor{Probed: true, FromMajor: 3},
 		LookedUpAt:    now.Add(-30 * time.Minute),
 	}
 	proxy := func() *fakeProxy {
 		return &fakeProxy{versions: map[string]string{
-			"github.com/gavv/httpexpect":    "v2.0.0+incompatible",
-			"github.com/gavv/httpexpect/v2": "v2.16.0",
+			"example.com/lib":    "v2.0.0+incompatible",
+			"example.com/lib/v2": "v2.16.0",
 		}}
 	}
 
@@ -642,8 +642,8 @@ func TestResolve_RowFromBeforeTheRepublicationFieldIsReProbedForAPinThatAsks(t *
 		if ans.Served {
 			t.Error("a row that never asked the republication question must not answer a pin that does")
 		}
-		if ans.Republication.Path != "github.com/gavv/httpexpect/v2" {
-			t.Errorf("Republication.Path = %q, want github.com/gavv/httpexpect/v2", ans.Republication.Path)
+		if ans.Republication.Path != "example.com/lib/v2" {
+			t.Errorf("Republication.Path = %q, want example.com/lib/v2", ans.Republication.Path)
 		}
 	})
 
@@ -684,8 +684,8 @@ func TestResolve_RowFromBeforeTheRepublicationFieldIsReProbedForAPinThatAsks(t *
 		if ans.Served {
 			t.Error("a row outside the TTL must not be served")
 		}
-		if ans.Republication.Path != "github.com/gavv/httpexpect/v2" {
-			t.Errorf("Republication.Path = %q, want github.com/gavv/httpexpect/v2", ans.Republication.Path)
+		if ans.Republication.Path != "example.com/lib/v2" {
+			t.Errorf("Republication.Path = %q, want example.com/lib/v2", ans.Republication.Path)
 		}
 	})
 
@@ -700,10 +700,10 @@ func TestResolve_RowFromBeforeTheRepublicationFieldIsReProbedForAPinThatAsks(t *
 		if err != nil {
 			t.Fatalf("Resolve: %v", err)
 		}
-		if ans.Republication.Path != "github.com/gavv/httpexpect/v2" {
-			t.Errorf("Republication.Path = %q, want github.com/gavv/httpexpect/v2", ans.Republication.Path)
+		if ans.Republication.Path != "example.com/lib/v2" {
+			t.Errorf("Republication.Path = %q, want example.com/lib/v2", ans.Republication.Path)
 		}
-		if stored := ledger.rows[before.ModulePath]; stored.Republication.Path != "github.com/gavv/httpexpect/v2" {
+		if stored := ledger.rows[before.ModulePath]; stored.Republication.Path != "example.com/lib/v2" {
 			t.Errorf("stored Republication.Path = %q, want the freshly measured one", stored.Republication.Path)
 		}
 	})

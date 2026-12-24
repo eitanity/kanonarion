@@ -147,9 +147,9 @@ func TestAnalyserColumn_MalformedStopsTheRead(t *testing.T) {
 	}
 }
 
-// analyserPopulation is the shape of the store this migration meets, measured
-// on the maintainer's own: 811 records serving at one pipeline version, 413
-// extracted before the pin moved and 398 on or after it.
+// analyserPopulation is the shape of the store this migration meets: records
+// serving at one pipeline version, some extracted before the pin moved and some
+// on or after it.
 const (
 	populationBefore = 413
 	populationAfter  = 398
@@ -376,7 +376,7 @@ func TestBackfillAnalyser_ServedAnswerIsByteIdentical(t *testing.T) {
 }
 
 // TestBackfillAnalyser_LadderIsUnchangedForAMixedCoordinate is the second half
-// of that control, aimed at the coordinates the ticket counted: those holding
+// of that control, aimed at the coordinates that matter: those holding
 // generations from both sides of the pin.
 //
 // The analyser ranks nothing. The completeness ladder decides which generation

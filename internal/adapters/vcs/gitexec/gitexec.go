@@ -82,8 +82,8 @@ var ErrNetworkForbidden = fmt.Errorf(
 // CheckoutToDir — rather than run(), because the local steps a checkout is
 // built from (init, remote add, cat-file, checkout) reach nothing and refusing
 // them would state a contract the network never had a part in.
-func checkEgressAllowed() error {
-	if goenv.NetworkForbidden() {
+func (c *Client) checkEgressAllowed() error {
+	if c.env.NetworkForbidden() {
 		return ErrNetworkForbidden
 	}
 	return nil
@@ -105,11 +105,13 @@ type Client struct {
 	// mode they need (protocol.version=0), which they can no longer do through
 	// the environment now that config discovery is neutralised.
 	extraConfig []string
+	env         *goenv.Env
 }
 
 // New constructs a gitexec Client restricted to the https transport.
-func New() *Client {
+func New(env *goenv.Env) *Client {
 	return &Client{
+		env:                env,
 		allowedProtocols:   "https",
 		fallbackFetchDepth: defaultFallbackFetchDepth,
 		fetchTimeout:       defaultFetchTimeout,
@@ -129,7 +131,7 @@ func checkGitAvailable() error {
 // ResolveTag returns the full commit SHA a tag or ref points to in the
 // remote repository, using git ls-remote.
 func (c *Client) ResolveTag(ctx context.Context, url, ref string) (string, error) {
-	if err := checkEgressAllowed(); err != nil {
+	if err := c.checkEgressAllowed(); err != nil {
 		return "", err
 	}
 	if err := checkGitAvailable(); err != nil {
@@ -145,7 +147,7 @@ func (c *Client) ResolveTag(ctx context.Context, url, ref string) (string, error
 
 // parseLsRemoteOutput extracts the commit hash that ref points to from raw
 // git ls-remote output ("<commit>\t<ref>" lines). It is a pure parser over
-// remote-controlled bytes (the DFD untrusted-input surface for the VCS
+// remote-controlled bytes (the untrusted-input surface of the VCS
 // cross-verify egress) and is exercised by FuzzResolveTagParse.
 func parseLsRemoteOutput(out []byte, url, ref string) (string, error) {
 	for line := range strings.SplitSeq(strings.TrimSpace(string(out)), "\n") {
@@ -164,7 +166,7 @@ func parseLsRemoteOutput(out []byte, url, ref string) (string, error) {
 // CheckoutToDir clones the repository at url and checks out commit into dir.
 // dir must exist. This does a shallow clone to the specific commit.
 func (c *Client) CheckoutToDir(ctx context.Context, url, commit, dir string) error {
-	if err := checkEgressAllowed(); err != nil {
+	if err := c.checkEgressAllowed(); err != nil {
 		return err
 	}
 	if err := checkGitAvailable(); err != nil {

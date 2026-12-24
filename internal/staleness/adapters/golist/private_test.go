@@ -34,7 +34,7 @@ func fakeGo(t *testing.T, body string) string {
 // TestPrivateResolver_AsksTheGoCommandForThePathAtLatest.
 func TestPrivateResolver_AsksTheGoCommandForThePathAtLatest(t *testing.T) {
 	log := fakeGo(t, `echo '{"Path":"corp.example.com/a","Version":"v1.2.0","Time":"2026-03-04T00:00:00Z"}'`)
-	info, err := golist.NewPrivate(t.TempDir(), "").LatestInfo(context.Background(), "corp.example.com/a")
+	info, err := golist.NewPrivate(goenv.New(), t.TempDir(), "").LatestInfo(context.Background(), "corp.example.com/a")
 	if err != nil {
 		t.Fatalf("LatestInfo: %v", err)
 	}
@@ -60,7 +60,7 @@ func TestPrivateResolver_FailuresAreErrPrivateModule(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			fakeGo(t, body)
-			_, err := golist.NewPrivate("", "").LatestInfo(context.Background(), "corp.example.com/a")
+			_, err := golist.NewPrivate(goenv.New(), "", "").LatestInfo(context.Background(), "corp.example.com/a")
 			if !errors.Is(err, ports.ErrPrivateModule) {
 				t.Fatalf("err = %v, want ErrPrivateModule", err)
 			}
@@ -80,7 +80,7 @@ func TestPrivateResolver_RefusesWithoutTheNetwork(t *testing.T) {
 			if override == "" {
 				t.Setenv("GOPROXY", "off")
 			}
-			_, err := golist.NewPrivate("", override).LatestInfo(context.Background(), "corp.example.com/a")
+			_, err := golist.NewPrivate(goenv.New(), "", override).LatestInfo(context.Background(), "corp.example.com/a")
 			if !errors.Is(err, ports.ErrPrivateModule) || !errors.Is(err, goenv.ErrNetworkForbidden) {
 				t.Fatalf("err = %v, want ErrPrivateModule wrapping the no-network fact", err)
 			}
@@ -96,7 +96,7 @@ func TestPrivateResolver_CancelledIsNotAPrivateAnswer(t *testing.T) {
 	fakeGo(t, "sleep 5")
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err := golist.NewPrivate("", "").LatestInfo(ctx, "corp.example.com/a")
+	_, err := golist.NewPrivate(goenv.New(), "", "").LatestInfo(ctx, "corp.example.com/a")
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("err = %v, want the cancellation", err)
 	}

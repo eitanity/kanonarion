@@ -399,6 +399,11 @@ func countOf(n int, kind string) string {
 type transitiveResult struct {
 	Root      string `json:"root"`
 	Direction string `json:"direction"`
+	// Answer and AnswerReason are the text path's answer line: the
+	// three-valued token and the sentence after the dash. Always present,
+	// including on a non-empty answer whose text prints no line.
+	Answer       string `json:"answer"`
+	AnswerReason string `json:"answer_reason"`
 	// MaxDepth is the depth limit the traversal ran under, and 0 is the answer
 	// "unlimited" rather than the absence of one — the caller always set it, by
 	// flag or by default, so there is no unmeasured state to encode.
@@ -466,16 +471,6 @@ func writePresentCallers(ctx context.Context, uc QueryCallGraphUseCase, stdout i
 	return writeForeignEdgeAnswer(ctx, newForeignModuleIndex(uc, sc), stdout, "callers", symbolID, refs, true, extra)
 }
 
-// writePresentTransitiveCallers writes the lines under a non-empty transitive
-// callers list: the narrowing, then the answer line when it qualifies the list.
-func writePresentTransitiveCallers(ctx context.Context, uc QueryCallGraphUseCase, stdout io.Writer, symbolID string, sc buildScope,
-	opts ports.EdgeQueryOptions, edges []ports.CallEdgeRef, nodes []string, extra string) error {
-	if err := writeEdgeScopeLine(stdout, "callers", opts); err != nil {
-		return err
-	}
-	return writeForeignTransitiveAnswer(ctx, newForeignModuleIndex(uc, sc), stdout, "transitive callers", symbolID, edges, nodes, true, extra)
-}
-
 func runCallersTransitive(ctx context.Context, symbolID string, maxDepth int, jsonOut bool, uc QueryCallGraphUseCase, stdout io.Writer, sc buildScope, opts ports.EdgeQueryOptions, progress ports.TraversalProgressReporter) error {
 	if err := checkSymbolInScope(ctx, symbolID, uc, sc); err != nil {
 		return err
@@ -514,16 +509,14 @@ func runCallersTransitive(ctx context.Context, symbolID string, maxDepth int, js
 	if derr != nil {
 		return derr
 	}
-	if err := printTransitiveResult("callers", symbolID, maxDepth, res, jsonOut, stdout, opts, transitiveSinks{dispatch: dispatch, lowering: loweringSinks(gaps)}); err != nil {
+	ans, aerr := transitiveAnswer(ctx, uc, sc, opts, pr, gaps, symbolID, res, true, dispatchClause(dispatch)+loweringClause(gaps))
+	if aerr != nil {
+		return aerr
+	}
+	if err := printTransitiveResult("callers", symbolID, maxDepth, res, jsonOut, stdout, opts, transitiveFacts{answer: ans, dispatch: dispatch, lowering: loweringSinks(gaps)}); err != nil {
 		return err
 	}
-	if len(nodes) > 0 && !jsonOut {
-		return writePresentTransitiveCallers(ctx, uc, stdout, symbolID, sc, opts, edges, nodes, dispatchClause(dispatch)+loweringClause(gaps))
-	}
-	if len(nodes) == 0 && !jsonOut {
-		return writeEmptyEdgeAnswer(ctx, stdout, "transitive callers", symbolID, true, uc, sc, opts, pr, gaps)
-	}
-	return nil
+	return writeTransitiveAnswer(ctx, stdout, "callers", opts, nodes, ans, gaps, jsonOut)
 }
 
 func runCalleesTransitive(ctx context.Context, symbolID string, maxDepth int, jsonOut bool, uc QueryCallGraphUseCase, stdout io.Writer, sc buildScope, opts ports.EdgeQueryOptions, progress ports.TraversalProgressReporter) error {
@@ -558,19 +551,49 @@ func runCalleesTransitive(ctx context.Context, symbolID string, maxDepth int, js
 	if err := writeEdgeQueryNotices(ctx, stdout, "transitive callees", symbolID, uc, sc, pr, jsonOut, knownGaps(res.NotSearched)); err != nil {
 		return err
 	}
-	if err := printTransitiveResult("callees", symbolID, maxDepth, res, jsonOut, stdout, opts, transitiveSinks{lowering: loweringSinks(gaps)}); err != nil {
+	ans, aerr := transitiveAnswer(ctx, uc, sc, opts, pr, gaps, symbolID, res, false, loweringClause(gaps))
+	if aerr != nil {
+		return aerr
+	}
+	if err := printTransitiveResult("callees", symbolID, maxDepth, res, jsonOut, stdout, opts, transitiveFacts{answer: ans, lowering: loweringSinks(gaps)}); err != nil {
 		return err
 	}
-	if len(nodes) > 0 && !jsonOut {
-		if err := writeEdgeScopeLine(stdout, "callees", opts); err != nil {
+	return writeTransitiveAnswer(ctx, stdout, "callees", opts, nodes, ans, gaps, jsonOut)
+}
+
+// transitiveAnswer derives a transitive walk's answer before either surface
+// renders it, so the JSON document and the text line state one value. A
+// callers walk (callerSide) also scans for dispatch on an empty answer.
+func transitiveAnswer(ctx context.Context, uc QueryCallGraphUseCase, sc buildScope, opts ports.EdgeQueryOptions, pr partialRoot,
+	gaps []loweringGap, symbolID string, res cgapp.TraversalResult, callerSide bool, extra string) (callAnswer, error) {
+	kind := "transitive callees"
+	if callerSide {
+		kind = "transitive callers"
+	}
+	if len(res.Nodes) > 0 {
+		return foreignTransitiveAnswer(ctx, newForeignModuleIndex(uc, sc), kind, symbolID, res.Edges, res.Nodes, callerSide, extra)
+	}
+	return emptyEdgeAnswer(ctx, kind, symbolID, callerSide, uc, sc, opts, pr, gaps)
+}
+
+// writeTransitiveAnswer writes, in text mode, the lines under a transitive
+// list: on a non-empty one the narrowing then the answer, on an empty one the
+// verdict then each lowering gap's remedy.
+func writeTransitiveAnswer(ctx context.Context, stdout io.Writer, direction string, opts ports.EdgeQueryOptions,
+	nodes []string, ans callAnswer, gaps []loweringGap, jsonOut bool) error {
+	if jsonOut {
+		return nil
+	}
+	if len(nodes) > 0 {
+		if err := writeEdgeScopeLine(stdout, direction, opts); err != nil {
 			return err
 		}
-		return writeForeignTransitiveAnswer(ctx, newForeignModuleIndex(uc, sc), stdout, "transitive callees", symbolID, edges, nodes, false, loweringClause(gaps))
+		return ans.write(stdout)
 	}
-	if len(nodes) == 0 && !jsonOut {
-		return writeEmptyEdgeAnswer(ctx, stdout, "transitive callees", symbolID, false, uc, sc, opts, pr, gaps)
+	if err := ans.write(stdout); err != nil {
+		return err
 	}
-	return nil
+	return writeLoweringRemedies(ctx, stdout, gaps)
 }
 
 // checkDepthFlag refuses a negative --depth.
@@ -607,18 +630,20 @@ func checkDepthFlag(depth int) error {
 // remedy, and two copies is how they come to disagree.
 const traversalDepthRemedy = "--depth 0"
 
+// transitiveFacts are what a transitive answer states beyond its rows: its
+// three-valued answer, and the edges it could not hold — the dependency
+// dispatch of its symbols, and a record's lowering gap.
+type transitiveFacts struct {
+	answer             callAnswer
+	dispatch, lowering []domain.SoundnessSink
+}
+
 // printTransitiveResult renders one traversal answer on the surface the reader
 // asked for. It takes the whole TraversalResult rather than its parts because
 // the completeness marker is not separable from the nodes it qualifies — and
 // because "truncated" and "jsonOut" as adjacent bool parameters is a call site
 // that compiles when it is transposed.
-// transitiveSinks are what a transitive answer states about the edges it could
-// not hold: the dependency dispatch of its symbols, and a record's lowering gap.
-type transitiveSinks struct {
-	dispatch, lowering []domain.SoundnessSink
-}
-
-func printTransitiveResult(direction, root string, maxDepth int, res cgapp.TraversalResult, jsonOut bool, stdout io.Writer, opts ports.EdgeQueryOptions, sinks transitiveSinks) error {
+func printTransitiveResult(direction, root string, maxDepth int, res cgapp.TraversalResult, jsonOut bool, stdout io.Writer, opts ports.EdgeQueryOptions, facts transitiveFacts) error {
 	nodes, edges, truncated := res.Nodes, res.Edges, res.Truncated
 	if jsonOut {
 		if nodes == nil {
@@ -627,6 +652,8 @@ func printTransitiveResult(direction, root string, maxDepth int, res cgapp.Trave
 		result := transitiveResult{
 			Root:               root,
 			Direction:          direction,
+			Answer:             string(facts.answer.outcome),
+			AnswerReason:       facts.answer.reason,
 			MaxDepth:           maxDepth,
 			Truncated:          truncated,
 			Remedy:             traversalDepthRemedy,
@@ -637,8 +664,8 @@ func printTransitiveResult(direction, root string, maxDepth int, res cgapp.Trave
 			Scope:              edgeScopeLine(direction, opts),
 			SetAside:           storeSetAside.take().json(),
 			NotSearched:        storeNotSearched.take().json(),
-			DependencyDispatch: toDispatchJSON(sinks.dispatch),
-			TinyGoLowering:     toDispatchJSON(sinks.lowering),
+			DependencyDispatch: toDispatchJSON(facts.dispatch),
+			TinyGoLowering:     toDispatchJSON(facts.lowering),
 		}
 		enc := json.NewEncoder(stdout)
 		enc.SetIndent("", "  ")

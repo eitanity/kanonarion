@@ -20,8 +20,7 @@ import (
 // different walks for one coordinate on one store in one second. Vetting a
 // library in isolation makes the library-rooted walk the newest one holding it,
 // and that walk has the library's own dependency closure — so the answer to "who
-// depends on this" became the library's own dependencies. Measured on the live
-// store: `1` where the consumer's build has `9`.
+// depends on this" became the library's own dependencies.
 //
 // Every fixture here therefore puts the self-rooted walk FIRST, which is where
 // recency-ranking would find it.
@@ -173,7 +172,7 @@ func TestFindWalkContaining_RepeatedWalksOfOneBuildAreNotAmbiguous(t *testing.T)
 	}
 }
 
-// The end-to-end shape the ticket was filed on: the library-rooted walk has its
+// The end-to-end shape of the defect: the library-rooted walk has its
 // own closure, so the wrong answer is a plausible number rather than an empty
 // list. The command must name the consumer's walk and the consumer's dependents.
 func TestDependents_AnswersFromTheConsumerBuildNotTheModulesOwnWalk(t *testing.T) {

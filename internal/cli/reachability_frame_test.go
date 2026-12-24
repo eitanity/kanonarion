@@ -56,7 +56,7 @@ func isolatedNotReachable(t *testing.T, at time.Time) vuldomain.VulnerabilityRec
 // own, because the graph it searched is not one this tool built.
 func consumerRooted(t *testing.T, at time.Time, reachable bool) vuldomain.VulnerabilityRecord {
 	t.Helper()
-	root := coordinatetest.MustNew("github.com/cortezaproject/corteza/server", coordinate.LocalVersion)
+	root := coordinatetest.MustNew("example.com/app/server", coordinate.LocalVersion)
 	f := vuldomain.VulnerabilityFinding{
 		ID:              frameVulnID,
 		Summary:         "excessive memory allocation during header parsing",

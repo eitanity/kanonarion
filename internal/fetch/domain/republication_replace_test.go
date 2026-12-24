@@ -12,22 +12,22 @@ import (
 // vendored fork is usually not among them. The replace directive names the
 // upstream whether or not anybody analysed it.
 func TestInferRepublication_ReplaceCounterpartWithSoleUpstreamHolder(t *testing.T) {
-	got := InferRepublication("github.com/cortezaproject/gval", []CopyrightAttribution{
-		{Holder: "Paessler AG <support@paessler.com>", Verbatim: "Copyright (c) 2017, Paessler AG <support@paessler.com>"},
-	}, ReplacedModules([]string{"github.com/PaesslerAG/gval"}))
+	got := InferRepublication("example.com/fork/lib", []CopyrightAttribution{
+		{Holder: "Upstream Ltd <support@upstream.example>", Verbatim: "Copyright (c) 2017, Upstream Ltd <support@upstream.example>"},
+	}, ReplacedModules([]string{"example.com/upstream/lib"}))
 	if len(got) != 1 {
 		t.Fatalf("indicators = %+v, want one for the replaced module", got)
 	}
 	if got[0].Signal != RepublicationHolderMatchesPath {
 		t.Errorf("signal = %v, want holder matches path", got[0].Signal)
 	}
-	if got[0].Canonical != "github.com/PaesslerAG/gval" {
+	if got[0].Canonical != "example.com/upstream/lib" {
 		t.Errorf("canonical = %q, want the replaced module path", got[0].Canonical)
 	}
 	if !strings.Contains(got[0].Statement, "replace directive") {
 		t.Errorf("statement does not say the candidate came from a replace directive: %q", got[0].Statement)
 	}
-	if len(got[0].Evidence) != 1 || !strings.Contains(got[0].Evidence[0], "Paessler AG") {
+	if len(got[0].Evidence) != 1 || !strings.Contains(got[0].Evidence[0], "Upstream Ltd") {
 		t.Errorf("evidence = %v, want the copyright line quoted", got[0].Evidence)
 	}
 }
@@ -38,12 +38,12 @@ func TestInferRepublication_ReplaceCounterpartWithSoleUpstreamHolder(t *testing.
 // rename itself, and the manifest still says which module it displaces.
 func TestInferRepublication_ReplaceCounterpartNeedsNoNameOverlap(t *testing.T) {
 	got := InferRepublication("github.com/newowner/expression-engine", []CopyrightAttribution{
-		{Holder: "Paessler AG", Verbatim: "Copyright (c) 2017, Paessler AG"},
-	}, ReplacedModules([]string{"github.com/PaesslerAG/gval"}))
+		{Holder: "Upstream Ltd", Verbatim: "Copyright (c) 2017, Upstream Ltd"},
+	}, ReplacedModules([]string{"example.com/upstream/lib"}))
 	if len(got) != 1 {
 		t.Fatalf("indicators = %+v, want one: the replace directive ties the two together", got)
 	}
-	if got[0].Canonical != "github.com/PaesslerAG/gval" {
+	if got[0].Canonical != "example.com/upstream/lib" {
 		t.Errorf("canonical = %q, want the replaced module path", got[0].Canonical)
 	}
 }
@@ -53,9 +53,9 @@ func TestInferRepublication_ReplaceCounterpartNeedsNoNameOverlap(t *testing.T) {
 // keep reading as no indicators — the holder still has to name the replaced
 // module's owner.
 func TestInferRepublication_ReplaceCounterpartWithItsOwnHolderIsSilent(t *testing.T) {
-	got := InferRepublication("github.com/cortezaproject/gval", []CopyrightAttribution{
-		{Holder: "Corteza Project", Verbatim: "Copyright (c) 2021 Corteza Project"},
-	}, ReplacedModules([]string{"github.com/PaesslerAG/gval"}))
+	got := InferRepublication("example.com/fork/lib", []CopyrightAttribution{
+		{Holder: "Fork Maintainers", Verbatim: "Copyright (c) 2021 Fork Maintainers"},
+	}, ReplacedModules([]string{"example.com/upstream/lib"}))
 	if len(got) != 0 {
 		t.Fatalf("indicators = %+v, want none: the holder names nobody in the replaced path", got)
 	}
@@ -67,8 +67,8 @@ func TestInferRepublication_ReplaceCounterpartWithItsOwnHolderIsSilent(t *testin
 // holder on name-free terms.
 func TestInferRepublication_LedgerCandidateStillNeedsNameOverlap(t *testing.T) {
 	got := InferRepublication("github.com/newowner/expression-engine", []CopyrightAttribution{
-		{Holder: "Paessler AG", Verbatim: "Copyright (c) 2017, Paessler AG"},
-	}, LedgerModules([]string{"github.com/PaesslerAG/gval"}))
+		{Holder: "Upstream Ltd", Verbatim: "Copyright (c) 2017, Upstream Ltd"},
+	}, LedgerModules([]string{"example.com/upstream/lib"}))
 	if len(got) != 0 {
 		t.Fatalf("indicators = %+v, want none: nothing but a holder name ties the two paths together", got)
 	}
@@ -79,10 +79,10 @@ func TestInferRepublication_LedgerCandidateStillNeedsNameOverlap(t *testing.T) {
 // while ledger membership is a statement about this store.
 func TestInferRepublication_ReplaceRelationWinsOverLedgerForTheSamePath(t *testing.T) {
 	related := append(
-		LedgerModules([]string{"github.com/PaesslerAG/gval"}),
-		ReplacedModules([]string{"github.com/PaesslerAG/gval"})...)
-	got := InferRepublication("github.com/cortezaproject/gval", []CopyrightAttribution{
-		{Holder: "Paessler AG", Verbatim: "Copyright (c) 2017, Paessler AG"},
+		LedgerModules([]string{"example.com/upstream/lib"}),
+		ReplacedModules([]string{"example.com/upstream/lib"})...)
+	got := InferRepublication("example.com/fork/lib", []CopyrightAttribution{
+		{Holder: "Upstream Ltd", Verbatim: "Copyright (c) 2017, Upstream Ltd"},
 	}, related)
 	if len(got) != 1 {
 		t.Fatalf("indicators = %+v, want exactly one", got)
@@ -96,13 +96,13 @@ func TestInferRepublication_ReplaceRelationWinsOverLedgerForTheSamePath(t *testi
 // that recorded no original coordinate, and comparing a holder against it would
 // compare it against the host-less empty string.
 func TestInferRepublication_EmptyCandidatePathIsDropped(t *testing.T) {
-	got := InferRepublication("github.com/cortezaproject/gval", []CopyrightAttribution{
-		{Holder: "Paessler AG", Verbatim: "Copyright (c) 2017, Paessler AG"},
-	}, ReplacedModules([]string{"", "github.com/PaesslerAG/gval"}))
+	got := InferRepublication("example.com/fork/lib", []CopyrightAttribution{
+		{Holder: "Upstream Ltd", Verbatim: "Copyright (c) 2017, Upstream Ltd"},
+	}, ReplacedModules([]string{"", "example.com/upstream/lib"}))
 	if len(got) != 1 {
 		t.Fatalf("indicators = %+v, want exactly one, for the named path", got)
 	}
-	if got[0].Canonical != "github.com/PaesslerAG/gval" {
+	if got[0].Canonical != "example.com/upstream/lib" {
 		t.Errorf("canonical = %q, want the named path", got[0].Canonical)
 	}
 }

@@ -96,7 +96,7 @@ func TestEdgeQuery_ResolvesFromCoordinatesNotComposedSummaries(t *testing.T) {
 	}
 }
 
-// TestEdgeQuery_RefusalReadsNoRecord is the sharpest case in the ticket: a
+// TestEdgeQuery_RefusalReadsNoRecord is the sharpest case of the defect: a
 // symbol whose module the store has never analysed is not a question about any
 // record, so refusing it must not read one.
 func TestEdgeQuery_RefusalReadsNoRecord(t *testing.T) {
@@ -126,8 +126,8 @@ func TestEdgeQuery_RefusalReadsNoRecord(t *testing.T) {
 //
 // The foreign-module qualification on the answer line is decided the same way,
 // and had to be: it is read from the store's own column beside the record, not
-// from a composed one. Measured when it briefly composed instead — a one-row
-// answer over a 213,828-edge record went from 1,710 ms to 2,193 ms. This test is
+// from a composed one, because composing it made a one-row answer over a large
+// record measurably slower. This test is
 // the codified form of that decision, which is why it is pinned at zero rather
 // than relaxed to admit one more read.
 //

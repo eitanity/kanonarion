@@ -64,8 +64,8 @@ func TestCompose_RefusesTwoToolchainsThatReachedDifferentVerdicts(t *testing.T) 
 // TestCompose_TwoToolchainsReachingOneVerdictAreNotADisagreement is the other
 // half. Two toolchains that reached the same answer reached the same answer, and
 // refusing on the label alone would refuse reads the dimension has nothing to say
-// about — the defect measured on the call-graph ledger, where 18 of 30 refusals
-// held byte-identical results.
+// about — the defect found on the call-graph ledger, where most refusals held
+// byte-identical results.
 func TestCompose_TwoToolchainsReachingOneVerdictAreNotADisagreement(t *testing.T) {
 	t.Parallel()
 	older := sampleRecord(t)

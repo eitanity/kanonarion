@@ -19,10 +19,9 @@ import (
 
 // Symptom A, at the stage that showed it worst. A module measured under a retired
 // fetch pipeline version was refused with "module not fetched" while its zip sat
-// in the blob store; on the maintainer's store that was 1357 of 5652 fetched
-// coordinates. The version here is deliberately neither the licence pipeline
-// version nor anything the stage could name, because the point is that the stage
-// names no fetch pipeline version at all.
+// in the blob store. The version here is deliberately neither the licence
+// pipeline version nor anything the stage could name, because the point is that
+// the stage names no fetch pipeline version at all.
 func TestExecute_ExtractsFromARetiredFetchPipelineVersion(t *testing.T) {
 	coord := mustCoord(t, "example.com/retired", "v1.6.0")
 	blobStore := &fakeBlobStore{}

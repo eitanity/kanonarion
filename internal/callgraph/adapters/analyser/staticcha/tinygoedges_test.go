@@ -1,6 +1,7 @@
 package staticcha_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/callgraph/adapters/analyser/staticcha/tinylower"
 	"context"
 	"fmt"
 	"go/build"
@@ -123,7 +124,7 @@ func analyseEdgesFixtureFor(t *testing.T, version, goos, goarch string) domain.C
 	if err != nil {
 		t.Fatal(err)
 	}
-	rec, err := staticcha.New("0.0.0-test", "", slog.Default()).WithTinyGo(frame).AnalyseDir(context.Background(), program, coord)
+	rec, err := staticcha.New(goenv.New(), "0.0.0-test", "", slog.Default()).WithTinyGo(frame).AnalyseDir(context.Background(), program, coord)
 	if err != nil {
 		t.Fatalf("AnalyseDir: %v", err)
 	}
@@ -241,7 +242,7 @@ func TestAnalyseDir_LoweringGapKeepsTheLoadsCause(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		rec, err := staticcha.New("0.0.0-test", "", slog.Default()).WithTinyGo(frame).AnalyseDir(context.Background(), program, coord)
+		rec, err := staticcha.New(goenv.New(), "0.0.0-test", "", slog.Default()).WithTinyGo(frame).AnalyseDir(context.Background(), program, coord)
 		if err != nil {
 			t.Fatalf("AnalyseDir: %v", err)
 		}
@@ -251,7 +252,7 @@ func TestAnalyseDir_LoweringGapKeepsTheLoadsCause(t *testing.T) {
 	if rec.OverallStatus != domain.CallGraphStatusPartial || rec.FailureCause != domain.FailureCauseModule {
 		t.Fatalf("status = %s, cause %s, want Partial with the module's cause: %s", rec.OverallStatus, rec.FailureCause, rec.FailureDetail)
 	}
-	remedy := domain.IncompleteGraphRemedy(rec.Coordinate, rec.FailureCause, rec.FailureDetail, "/work/tree", rec.Frame)
+	remedy := domain.IncompleteGraphRemedy(rec.Coordinate, rec.FailureCause, rec.FailureDetail, "/work/tree", rec.Frame, tinylower.Versions())
 	for _, want := range []string{"TinyGo 0.41.0", "Fix the package so it compiles", "kanonarion local /work/tree --tinygo fakeboard"} {
 		if !strings.Contains(remedy, want) {
 			t.Errorf("remedy does not say %q:\n%s", want, remedy)

@@ -29,7 +29,7 @@ func artefactTestRecord(t *testing.T) domain.LicenseRecord {
 }
 
 // TestArtefactFields_AbsentFromCanonicalJSONWhenEmpty is the compatibility
-// proof the ticket's "no rehash, no purge" rests on. A record written before
+// proof "no rehash, no purge" rests on. A record written before
 // these fields existed must serialise to the same bytes it always did, or its
 // stored content hash stops verifying and millions of rows become unreadable.
 // Asserting the keys are absent asserts the mechanism, not the consequence.

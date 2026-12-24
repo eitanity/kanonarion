@@ -1,6 +1,7 @@
 package osv_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -56,7 +57,7 @@ func divergenceWindow(t *testing.T) (*osv.Database, *atomic.Int64) {
 		map[string]string{pinnedAdvisory: `{"id":"` + pinnedAdvisory + `","summary":"in the pinned generation"}`},
 	))}
 
-	return osv.New(clientRewritingTo(t, srv), store, testClock), &hits
+	return osv.New(goenv.New(), clientRewritingTo(t, srv), store, testClock), &hits
 }
 
 // TestLookupFindings_DoesNotReportWhatTheSnapshotCannotProduce is the coordinate

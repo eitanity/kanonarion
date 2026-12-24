@@ -194,10 +194,9 @@ func isolatedOnly(recs []VulnerabilityRecord) []VulnerabilityRecord {
 // project records no completeness at all, because the call graph it searched was
 // not one this tool built. Every target-rooted record therefore sits on the
 // bottom completeness rung and every isolated one on the top, and the isolated
-// answer wins on that rung no matter how much older it is. Measured on a real
-// store, an isolated "NOT reachable" from 17:49 was served over two
-// target-rooted records from 17:52 and 17:54 that carried the consumer's route
-// to the vulnerable symbol.
+// answer wins on that rung no matter how much older it is: an isolated "NOT
+// reachable" was served over newer target-rooted records that carried the
+// consumer's route to the vulnerable symbol.
 //
 // The rule here is not a new rung. Rooting stays a dimension: this picks the
 // frame FIRST and lets the ladder decide only within it. A record rooted at a

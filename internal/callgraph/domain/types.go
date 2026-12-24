@@ -701,9 +701,8 @@ type CallGraphRecord struct {
 	//
 	// Routing on identity instead would answer nothing the moment the caller had an
 	// uncommitted edit, because the tree in front of them would then match no
-	// content state the ledger holds. Measured on the maintainer's store, one local
-	// coordinate held eighteen generations across sixteen distinct digests: one
-	// working tree at sixteen content states, not sixteen checkouts.
+	// content state the ledger holds: one working tree at many content states, not
+	// many checkouts.
 	//
 	// It is provenance rather than claim — two copies of one tree at two paths
 	// describe the same graph — so it is cleared before a graph digest is taken.

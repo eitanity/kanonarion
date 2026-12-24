@@ -1,6 +1,7 @@
 package gosum
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"errors"
 	"fmt"
@@ -27,6 +28,7 @@ func newServerClient(t *testing.T, handler http.HandlerFunc) (*Client, *httptest
 	host := ts.Listener.Addr().String()
 	cacheDir := t.TempDir()
 	c := &Client{
+		env:    goenv.New(),
 		server: host,
 		newOps: func() *ops {
 			return &ops{
@@ -54,7 +56,7 @@ func TestLookupPolicyReasonsAreNotFailures(t *testing.T) {
 
 	t.Run("GOPRIVATE match", func(t *testing.T) {
 		t.Setenv("GOPRIVATE", "golang.org/x")
-		res := (&Client{}).Lookup(context.Background(), testCoord)
+		res := (&Client{env: goenv.New()}).Lookup(context.Background(), testCoord)
 		assertPolicy(t, res, "GONOSUMCHECK/GOPRIVATE")
 	})
 }

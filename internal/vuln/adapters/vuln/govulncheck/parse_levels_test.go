@@ -1,6 +1,7 @@
 package govulncheck
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"slices"
 	"strings"
 	"testing"
@@ -69,7 +70,7 @@ func findingByID(t *testing.T, findings []domain.VulnerabilityFinding, id string
 // a release candidate — and a not-reachable verdict derived from a silence that
 // never happened.
 func TestParseResultsByModule_EveryLevelIsRead(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	byModule, err := s.parseResultsByModule(t.Context(), strings.NewReader(levelsFixture), domain.ScanModeSource)
 	if err != nil {
@@ -149,7 +150,7 @@ func assertUnreachedButExamined(t *testing.T, stdlib []domain.VulnerabilityFindi
 // same levels. The two paths must weigh one advisory the same way; before this
 // the isolated parse dropped a non-symbolic finding message entirely.
 func TestParseResults_EveryLevelIsRead(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	findings, err := s.parseResults(t.Context(), strings.NewReader(levelsFixture), "stdlib", domain.ScanModeSource)
 	if err != nil {
@@ -188,7 +189,7 @@ func TestParseResults_EveryLevelIsRead(t *testing.T) {
 // linkage says the vulnerable package is in the build; it says nothing about
 // whether a route to the vulnerable code exists.
 func TestParseResultsByModule_InitOnlyStaysUndetermined(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	byModule, err := s.parseResultsByModule(t.Context(), strings.NewReader(symbolPairFixture), domain.ScanModeSource)
 	if err != nil {

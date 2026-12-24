@@ -9,9 +9,8 @@ import "fmt"
 // treats them asymmetrically without saying so. A positive carries a route: a
 // hop-by-hop path that either exists or does not, and a reader can check it. A
 // negative is the ABSENCE of a route, and an absence is worth exactly as much as
-// the search that failed to find one. Measured on a working store: 236 negatives
-// all read "confidence: High", and not one of them rested on a call-graph search
-// — every one was read off an analyser's silence.
+// the search that failed to find one. A negative reading "confidence: High" can
+// rest on no call-graph search at all — only on an analyser's silence.
 //
 // So this is not a second confidence scale. Confidence answers "how sure is the
 // verdict"; soundness answers "what was actually searched", which is the

@@ -1,6 +1,8 @@
 package kanonarion
 
 import (
+	"fmt"
+
 	fetchdomain "code.eitanity.com/kanonarion/internal/fetch/domain"
 	ifaceports "code.eitanity.com/kanonarion/internal/iface/ports"
 	licapp "code.eitanity.com/kanonarion/internal/license/application"
@@ -48,5 +50,15 @@ func DefaultVCSHostAllowlist() VCSHostAllowlist { return fetchdomain.DefaultVCSH
 //
 // Stability: constructor of VCSHostAllowlist; unstable pre-v1.
 func NewVCSHostAllowlist(hosts []string) (VCSHostAllowlist, error) {
-	return fetchdomain.NewVCSHostAllowlist(hosts) //nolint:wrapcheck // the domain error names the host it refused
+	allowlist, err := fetchdomain.NewVCSHostAllowlist(hosts)
+	if err != nil {
+		return VCSHostAllowlist{}, fmt.Errorf("VCS host allowlist: %w", err)
+	}
+	return allowlist, nil
 }
+
+// ErrEmptyVCSHostAllowlist matches NewVCSHostAllowlist's refusal of an empty
+// host list.
+//
+// Stability: error sentinel (matched by consumers); unstable pre-v1.
+var ErrEmptyVCSHostAllowlist = fetchdomain.ErrEmptyVCSHostAllowlist

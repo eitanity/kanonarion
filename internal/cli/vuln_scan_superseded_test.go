@@ -26,8 +26,7 @@ import (
 //
 // The condition is permanent, not transient. A run stores the record identities
 // it was built from, so re-scanning writes new records beside the old ones and
-// leaves the run pointing where it pointed. Measured on the development store:
-// 51 of 72 runs read this way and always will.
+// leaves the run pointing where it pointed.
 
 // supersededRunFixture is a run recorded at runPipeline naming one module, with
 // no record served at this build's generation. held seeds what the store holds

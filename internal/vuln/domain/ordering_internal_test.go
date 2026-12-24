@@ -258,12 +258,12 @@ func TestSetContentHash_KeepsRouteHopsInCallOrder(t *testing.T) {
 // Verification recomputes from the record as it was read back, so a recipe that
 // canonicalised would rearrange a stored record on the way to checking it, and
 // every record already stored in another arrangement would fail to reproduce its
-// own seal — 51 of the 2,006 vulnerability records on the working store when this
-// was measured. Those records are not wrong about what they measured; they are
+// own seal. Those records are not wrong about what they measured; they are
 // arranged differently.
 //
-// The fixture is one of those 51, lifted byte for byte out of the store, so this
-// is the real case and not a reconstruction of it.
+// The fixture is one of those records, lifted out of a store with only its
+// project's paths renamed and its seal recomputed, so its arrangement is the
+// real case and not a reconstruction of it.
 func TestVerifyContentHash_ReproducesAStoredArrangement(t *testing.T) {
 	t.Parallel()
 

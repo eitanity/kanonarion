@@ -128,7 +128,7 @@ func TestToolchainVersionOf_ReadsTheBuildEnvNotTheStdlibNode(t *testing.T) {
 	}
 }
 
-// TestToolchainAxis_NeverEntersTheModuleRollups is the ticket's regression: the
+// TestToolchainAxis_NeverEntersTheModuleRollups is the regression: the
 // roll-up counts a reader tallies must be identical whether the toolchain
 // judgment found nothing, found an advisory, or was never made at all. The
 // toolchain is not a dependency of the artefact, and one advisory against cmd/go

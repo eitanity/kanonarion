@@ -1,10 +1,10 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -566,7 +566,13 @@ func seedJSONDocVulnerabilities(t *testing.T, ctx context.Context, db sqlitestor
 	t.Helper()
 	store := vulnsqlite.New(db)
 	snapshot := vulntest.MustNewAt(jsonDocSnapSource, jsonDocSnapshotV, jsonDocAt)
-	if err := store.PutDatabaseSnapshot(ctx, snapshot, strings.NewReader("advisory snapshot bytes")); err != nil {
+	// A real database in the published layout, so the advisory reads answer
+	// from it; the one advisory is the finding the scan records below.
+	body := advisoryFixtureZip(t, jsonDocSnapshotV, map[string]string{jsonDocFindingID: `{"id":"` + jsonDocFindingID +
+		`","summary":"fixture advisory","published":"2026-02-01T00:00:00Z","modified":"2026-02-01T00:00:00Z",` +
+		`"affected":[{"package":{"name":"example.com/dep"},"ranges":[{"type":"SEMVER","events":[{"introduced":"0"},{"fixed":"1.3.0"}]}],` +
+		`"ecosystem_specific":{"imports":[{"path":"example.com/dep","symbols":["New"]}]}}]}`})
+	if err := store.PutDatabaseSnapshot(ctx, snapshot, bytes.NewReader(body)); err != nil {
 		t.Fatalf("seeding the advisory snapshot: %v", err)
 	}
 

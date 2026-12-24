@@ -121,7 +121,7 @@ func countRows(t *testing.T, s *sqlite.Store, q string) int {
 	return n
 }
 
-// TestLedger_ReAnalysisAppendsAndBothSurvive is the ticket's observable: re-analyse
+// TestLedger_ReAnalysisAppendsAndBothSurvive is the acceptance: re-analyse
 // one artefact twice and both records, and both edge sets, persist.
 //
 // Before the conversion the second write overwrote the first and deleted its
@@ -733,14 +733,13 @@ func TestMigration_BackfillLeavesAnUnrecordedLevelAlone(t *testing.T) {
 }
 
 // TestMigration_RetiresStrandedSyntheticLocalRecords is the regression guard on a
-// defect a road test caught after the fact, not a unit test.
+// defect no unit test caught.
 //
 // `kanonarion local` used to store a working tree at <path>@v0.0.0. Retiring that
 // synthetic version left the old rows behind — and, crucially, FROZE them: nothing
 // writes that coordinate any more, so the row can never be superseded, while an
-// unscoped caller/callee query still spans every stored coordinate. Measured on
-// the maintainer's store, every project symbol was reported twice and the stale
-// half named a test that had since been deleted. Any user who had ever run
+// unscoped caller/callee query still spans every stored coordinate, so every
+// project symbol was reported twice. Any user who had ever run
 // `kanonarion local` inherits that on upgrade.
 func TestMigration_RetiresStrandedSyntheticLocalRecords(t *testing.T) {
 	s := openTestStore(t)
@@ -865,10 +864,9 @@ func TestMigration_RetiresAWorktreeRecordAndItsEdges(t *testing.T) {
 // A working tree's generations are a sequence, so composition serves the last and
 // needs none of the others. Loading N to return the Nth was unbounded waste:
 // `kanonarion local` appends a generation on every run, and each one cost a blob
-// decode plus a full edge reconstruction on EVERY later query. Measured on a
-// 115k-edge project before this path existed, each additional generation added
-// ~0.45s permanently; after it, 7 through 10 generations measured 1.87 / 1.94 /
-// 1.77 / 1.83s — flat.
+// decode plus a full edge reconstruction on EVERY later query, so each
+// additional generation added time permanently; with this path the cost is
+// flat.
 //
 // The test asserts the answer rather than the timing, because a timing assertion
 // is flaky and the correctness property is what must not regress: the newest

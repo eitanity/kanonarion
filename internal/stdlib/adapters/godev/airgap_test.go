@@ -34,7 +34,7 @@ func TestGoDev_ControlFetches(t *testing.T) {
 	t.Setenv("GOPROXY", "https://proxy.example.com")
 	srv, hits := countingServer(t)
 
-	if _, err := godev.NewWithManifestURL(srv.URL).FetchReleases(context.Background()); err != nil {
+	if _, err := godev.NewWithManifestURL(goenv.New(), srv.URL).FetchReleases(context.Background()); err != nil {
 		t.Fatalf("FetchReleases with the network permitted: %v", err)
 	}
 	if got := hits.Load(); got != 1 {
@@ -52,7 +52,7 @@ func TestGoDev_RefusedUnderAirGap(t *testing.T) {
 	t.Setenv("GOENV", path)
 	t.Setenv("GOPROXY", "")
 	srv, hits := countingServer(t)
-	c := godev.NewWithManifestURL(srv.URL)
+	c := godev.NewWithManifestURL(goenv.New(), srv.URL)
 
 	if _, err := c.FetchReleases(context.Background()); !errors.Is(err, godev.ErrNetworkForbidden) {
 		t.Errorf("FetchReleases error = %v, want ErrNetworkForbidden", err)

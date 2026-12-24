@@ -35,7 +35,7 @@ func TestToolchains_StagingFailureIsReportedAsThisHostsFault(t *testing.T) {
 	home, _ := isolate(t)
 	fakeSDK(t, filepath.Join(home, "sdk", "go1.30.0"), "go1.30.0")
 	noScratchDir(t)
-	tc := goenv.NewToolchains()
+	tc := goenv.New().NewToolchains()
 	reported := "go: go.mod requires go >= 1.28 (running go 1.26.5; GOTOOLCHAIN=local)"
 
 	retry, refusal := tc.Escalate(reported)
@@ -199,10 +199,10 @@ func TestValue_ReadsTheUserConfigDirWhenGOENVIsUnset(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("GOPROXY", "")
 
-	if got := goenv.Value("GOPROXY"); got != "off" {
+	if got := goenv.New().Value("GOPROXY"); got != "off" {
 		t.Errorf("Value(GOPROXY) = %q, want off read from the user config directory's go/env", got)
 	}
-	if !goenv.NetworkForbidden() {
+	if !goenv.New().NetworkForbidden() {
 		t.Error("an air gap declared with `go env -w GOPROXY=off` was not seen")
 	}
 }
@@ -215,7 +215,7 @@ func TestOnDiskToolchainsAtLeast_IgnoresADirectoryThatNamesNoRelease(t *testing.
 	home, _ := isolate(t)
 	fakeSDK(t, filepath.Join(home, "sdk", "go1.30.0"), "devel go1.31-abcdef")
 
-	if got := goenv.OnDiskToolchainsAtLeast("1.28"); len(got) != 0 {
+	if got := goenv.New().OnDiskToolchainsAtLeast("1.28"); len(got) != 0 {
 		t.Errorf("OnDiskToolchainsAtLeast offered %v; a toolchain that names no release cannot be shown to satisfy anything", names(got))
 	}
 }
@@ -227,7 +227,7 @@ func TestOnDiskToolchainsAtLeast_IgnoresADirectoryThatNamesNoRelease(t *testing.
 func TestToolchains_IgnoresASentenceItCannotReadAVersionOutOf(t *testing.T) {
 	home, _ := isolate(t)
 	fakeSDK(t, filepath.Join(home, "sdk", "go1.30.0"), "go1.30.0")
-	tc := goenv.NewToolchains()
+	tc := goenv.New().NewToolchains()
 
 	retry, refusal := tc.Escalate("go: something requires go >= latest (running go 1.26.5)")
 
@@ -246,7 +246,7 @@ func TestValue_NoConfigDirectoryIsNoEnvFile(t *testing.T) {
 	t.Setenv("HOME", "")
 	t.Setenv("GOPROXY", "")
 
-	if got := goenv.Value("GOPROXY"); got != "" {
+	if got := goenv.New().Value("GOPROXY"); got != "" {
 		t.Errorf("Value(GOPROXY) = %q with no env file to read", got)
 	}
 }

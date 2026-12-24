@@ -911,8 +911,9 @@ func (uc *FetchModuleUseCase) verify(
 	// VCS resolution + cross-verify. resolveGitRef returns a *provisional*
 	// Verified meaning "git ref resolved, ready to cross-verify" — not that the
 	// zip was reproduced from the git tree. crossVerify is what actually
-	// reproduces it, and it is the only step skipVCSVerify gates.
-	gitRef, vcsStatus, vcsDetail, originRefusal, urlBinding, vcsCouldNotRun, loc := uc.resolveGitRef(ctx, log, coord, info, vcsHosts)
+	// reproduces it. Under skipVCSVerify the resolution reads only what the proxy
+	// and the module path state, and nothing is cross-verified.
+	gitRef, vcsStatus, vcsDetail, originRefusal, urlBinding, vcsCouldNotRun, loc := uc.resolveGitRef(ctx, log, coord, info, vcsHosts, skipVCSVerify)
 	// urlBinding says where the clone URL came from. It is only ATTRIBUTED to
 	// the record where a reproduction was actually attempted against that URL,
 	// below: a run that resolved a URL and never cloned from it established
@@ -921,14 +922,12 @@ func (uc *FetchModuleUseCase) verify(
 	switch {
 	case skipVCSVerify:
 		// Cross-verify is skipped (e.g. when GitHub rate limits make git
-		// operations unreliable). The git leg never ran, so a provisional
-		// Verified cannot stand — that would claim an assurance leg we
-		// deliberately did not perform. Downgrade it so the combine below lands
-		// on VerifiedBySumDBOnly, never the strongest Verified.
-		if vcsStatus == domain2.Verified {
-			vcsStatus = domain2.VerifiedBySumDBOnly
-			vcsDetail = "VCS cross-verification skipped"
-		}
+		// operations unreliable). The git leg never ran, so nothing the
+		// resolution returned can stand: neither a provisional Verified nor a
+		// reason the leg fell short. The combine below lands on
+		// VerifiedBySumDBOnly, never the strongest Verified.
+		vcsStatus = domain2.VerifiedBySumDBOnly
+		vcsDetail = "VCS cross-verification skipped"
 	case vcsStatus == domain2.Verified && gitRef.CommitHash != "":
 		vcsStatus, vcsDetail, gitRef.Subdir, vcsCouldNotRun = uc.crossVerify(ctx, log, coord, gitRef, loc, dl.ZipHash)
 		establishedBinding = urlBinding
@@ -1198,12 +1197,16 @@ func isReplaced(coord, original coordinate.ModuleCoordinate) bool {
 // repository the module lives. The bool reports that the git leg could not
 // run: the remote did not answer within the bound while the tag was being
 // resolved.
+//
+// offline reads only what the proxy's Origin and the module path state: no host
+// is looked up and no git runs, so an inferred tag keeps no commit.
 func (uc *FetchModuleUseCase) resolveGitRef(
 	ctx context.Context,
 	log *slog.Logger,
 	coord coordinate.ModuleCoordinate,
 	info ports.ModuleInfo,
 	vcsHosts domain2.VCSHostAllowlist,
+	offline bool,
 ) (domain2.GitReference, domain2.VerificationStatus, string, string, domain2.VCSURLBinding, bool, moduleLocation) {
 	var originRejected string
 	if info.Origin != nil && info.Origin.URL != "" && info.Origin.Hash != "" {
@@ -1215,7 +1218,7 @@ func (uc *FetchModuleUseCase) resolveGitRef(
 		if err == nil {
 			err = domain2.ValidateOriginSubdir(info.Origin.Subdir)
 		}
-		if err == nil {
+		if err == nil && !offline {
 			// The URL-only guard has passed, so the host is not a private
 			// literal. Resolve it: a name is the form the guard cannot settle
 			// on its own, and it is the form an SSRF attempt would take.
@@ -1229,7 +1232,7 @@ func (uc *FetchModuleUseCase) resolveGitRef(
 			// (Origin refused) rather than a misleading "could not infer URL".
 			originRejected = fmt.Sprintf("proxy Origin %q refused: %v", info.Origin.URL, err)
 		} else {
-			if warning != "" {
+			if warning != "" && !offline {
 				// The proxy is untrusted, so an off-list host it names is the
 				// case most worth saying out loud rather than merely allowing.
 				log.WarnContext(ctx, "origin_host_off_allowlist",
@@ -1253,7 +1256,7 @@ func (uc *FetchModuleUseCase) resolveGitRef(
 		}
 	}
 
-	gitRef, status, detail, timedOut, loc := uc.resolveInferredGitRef(ctx, log, coord, vcsHosts)
+	gitRef, status, detail, timedOut, loc := uc.resolveInferredGitRef(ctx, log, coord, vcsHosts, offline)
 	// The refusal is returned separately rather than folded into detail here.
 	// Folding it in loses it twice over: the inferred path can return a
 	// provisional Verified (so there is no failure to attach it to), and
@@ -1296,11 +1299,13 @@ func bindingForProxyURL(modulePath, originURL string) domain2.VCSURLBinding {
 // Origin, using the pseudo-version commit prefix or an inferred forge URL, and
 // the module's location derived from its path. The bool reports that tag
 // resolution could not run because the remote did not answer within the bound.
+// Under offline a tag is named and not resolved; see resolveGitRef.
 func (uc *FetchModuleUseCase) resolveInferredGitRef(
 	ctx context.Context,
 	log *slog.Logger,
 	coord coordinate.ModuleCoordinate,
 	vcsHosts domain2.VCSHostAllowlist,
+	offline bool,
 ) (domain2.GitReference, domain2.VerificationStatus, string, bool, moduleLocation) {
 	loc, ok := inferredLocation(coord.Path())
 	if !ok {
@@ -1313,7 +1318,7 @@ func (uc *FetchModuleUseCase) resolveInferredGitRef(
 			return domain2.GitReference{}, domain2.UnverifiedMissingOrigin,
 				fmt.Sprintf("could not extract commit prefix from pseudo-version: %v", err), false, loc
 		}
-		repoURL, detail := inferAllowedRepoURL(ctx, log, coord.Path(), vcsHosts)
+		repoURL, detail := inferAllowedRepoURL(ctx, log, coord.Path(), vcsHosts, offline)
 		if repoURL == "" {
 			return domain2.GitReference{}, domain2.UnverifiedMissingOrigin, detail, false, loc
 		}
@@ -1324,7 +1329,7 @@ func (uc *FetchModuleUseCase) resolveInferredGitRef(
 		}, domain2.Verified, "", false, loc
 	}
 
-	repoURL, detail := inferAllowedRepoURL(ctx, log, coord.Path(), vcsHosts)
+	repoURL, detail := inferAllowedRepoURL(ctx, log, coord.Path(), vcsHosts, offline)
 	if repoURL == "" {
 		return domain2.GitReference{}, domain2.UnverifiedMissingOrigin, detail, false, loc
 	}
@@ -1333,6 +1338,9 @@ func (uc *FetchModuleUseCase) resolveInferredGitRef(
 	// nothing. The coordinate recorded alongside this ref keeps the full version.
 	// A module below the repository root is tagged under its directory.
 	ref := loc.tagRef(coord.GitTagVersion())
+	if offline {
+		return domain2.GitReference{URL: repoURL, Ref: ref}, domain2.UnverifiedNoVCS, "", false, loc
+	}
 	commit, err := uc.vcs.ResolveTag(ctx, repoURL, ref)
 	if err != nil {
 		status := domain2.UnverifiedNoVCS
@@ -1614,12 +1622,14 @@ func (uc *FetchModuleUseCase) WithHostResolver(f func(ctx context.Context, host 
 // handed to a git subprocess, so a policy that narrows the forge allowlist must
 // govern it too — otherwise "trust github.com only" would still clone gitlab.
 // Returns ("", reason) when no URL can be inferred or the inferred host is off
-// the allowlist; the reason is recorded as the verification detail.
+// the allowlist; the reason is recorded as the verification detail. The off-list
+// warning says the host is contacted, so offline does not log it.
 func inferAllowedRepoURL(
 	ctx context.Context,
 	log *slog.Logger,
 	modulePath string,
 	vcsHosts domain2.VCSHostAllowlist,
+	offline bool,
 ) (string, string) {
 	repoURL := inferRepoURL(modulePath)
 	if repoURL == "" {
@@ -1629,7 +1639,7 @@ func inferAllowedRepoURL(
 	if err != nil {
 		return "", fmt.Sprintf("inferred VCS URL %s refused: %v", repoURL, err)
 	}
-	if warning != "" {
+	if warning != "" && !offline {
 		log.WarnContext(ctx, "inferred_host_off_allowlist",
 			slog.String("url", repoURL),
 			slog.String("warning", warning))

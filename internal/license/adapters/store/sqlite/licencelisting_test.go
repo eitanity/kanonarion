@@ -97,8 +97,8 @@ func TestListLicenseRecords_IdentityIsReadThroughCoverage(t *testing.T) {
 }
 
 // TestListLicenseRecords_OrdinaryRecordIsUnchanged is the control by volume:
-// 1,809 of the maintainer's 1,828 records carry one root licence over their own
-// code, and no listing row for one of them may move.
+// nearly every record carries one root licence over its own code, and no
+// listing row for one of them may move.
 func TestListLicenseRecords_OrdinaryRecordIsUnchanged(t *testing.T) {
 	s := openTestStore(t)
 	for _, spdx := range []string{"MIT", "Apache-2.0", "BSD-3-Clause", "CC0-1.0"} {

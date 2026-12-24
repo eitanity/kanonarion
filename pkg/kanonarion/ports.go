@@ -26,14 +26,14 @@ import (
 
 // Substitution ports (implemented by consumers). Each is a TYPE ALIAS to the
 // internal port interface, re-exporting exactly the seams the enterprise build
-// must replace — persistence, blob, config, and the network clients (
-// §2.3). The AST/parse-coupled and infrastructure-leaning ports
+// must replace — persistence, blob, config, and the network clients.
+// The AST/parse-coupled and infrastructure-leaning ports
 // (Extractor, InterfaceExtractor, CallGraphAnalyser, ReachabilityAnalyser,
 // GoModParser, ExampleParser, LicenseDetector, SBOMGenerator, ZipFS) and every
-// *Hasher type are deliberately NOT re-exported (§3): enterprise reuses
+// *Hasher type are deliberately NOT re-exported: enterprise reuses
 // core's implementations of those via the DI container.
 //
-// Port-asymmetry rule (§4): a port is implemented by consumers, so
+// Port-asymmetry rule: a port is implemented by consumers, so
 // ADDING A METHOD to any port below is a BREAKING change — it fails every
 // external implementer at compile time. Within a major version these interfaces
 // evolve only by introducing a NEW OPTIONAL interface that core type-asserts for
@@ -61,7 +61,7 @@ import (
 // storage and let each write destroy the evidence of the one before it.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type FactStore = fetchports.FactStore
 
 // FactRecordLister is the optional capability a FactStore may also implement to
@@ -70,7 +70,7 @@ type FactStore = fetchports.FactStore
 // fetch pipeline uses it to inherit validation legs from earlier measurements.
 //
 // Stability: optional substitution port (implemented by consumers); unstable
-// pre-v1. It is the additive-extension mechanism (§4) applied to FactStore.
+// pre-v1. It is the additive-extension mechanism applied to FactStore.
 type FactRecordLister = fetchports.FactRecordLister
 
 // SealedRecord is a fact record that has been shown to carry its own content
@@ -120,7 +120,7 @@ func ComposeFetchRecords(records []FactRecord) (CompositeRecord, error) {
 // persistence seam the enterprise build replaces with its own backend.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type WalkStore = walkports.WalkStore
 
 // WalkPresence reports whether the walks a stored scan run names are still
@@ -129,28 +129,28 @@ type WalkStore = walkports.WalkStore
 // does not carry the method.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type WalkPresence = vulnports.WalkPresence
 
 // LicenseStore persists and retrieves LicenseRecords — the license persistence
 // seam the enterprise build replaces with its own backend.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type LicenseStore = licenseports.LicenseStore
 
 // InterfaceStore persists and retrieves InterfaceRecords — the public-API
 // persistence seam the enterprise build replaces with its own backend.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type InterfaceStore = ifaceports.InterfaceStore
 
 // CallGraphStore persists and retrieves CallGraphRecords — the call-graph
 // persistence seam the enterprise build replaces with its own backend.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type CallGraphStore = callgraphports.CallGraphStore
 
 // CallGraphOutcomeReader reads what the newest call-graph generation at a
@@ -159,21 +159,21 @@ type CallGraphStore = callgraphports.CallGraphStore
 // it, and Storage names it separately because CallGraphStore does not.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type CallGraphOutcomeReader = callgraphports.CallGraphOutcomeReader
 
 // ExampleStore persists and retrieves ExampleRecords — the example-harvest
 // persistence seam the enterprise build replaces with its own backend.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type ExampleStore = exampleports.ExampleStore
 
 // ExtractionStore persists and retrieves ExtractionRuns — the extraction-run
 // persistence seam the enterprise build replaces with its own backend.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type ExtractionStore = extractports.ExtractionStore
 
 // VulnerabilityStore persists and retrieves VulnerabilityRecords — the
@@ -181,14 +181,14 @@ type ExtractionStore = extractports.ExtractionStore
 // backend.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type VulnerabilityStore = vulnports.VulnerabilityStore
 
 // SBOMStore persists and retrieves SBOMRecords — the SBOM persistence seam the
 // enterprise build replaces with its own backend.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type SBOMStore = sbomports.SBOMStore
 
 // AttestationStore persists the attestations a Signer produces, separately
@@ -197,7 +197,7 @@ type SBOMStore = sbomports.SBOMStore
 // that splits them supplies both.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type AttestationStore = fetchports.AttestationStore
 
 // AuditSink appends an event to the append-only assurance log. One value
@@ -205,41 +205,41 @@ type AttestationStore = fetchports.AttestationStore
 // acquirer all take this method set.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type AuditSink = fetchports.AuditSink
 
 // AuditEvent is one entry an AuditSink appends.
 //
 // Stability: supporting type of the AuditSink port; unstable pre-v1. Fields may
-// be added within a major version (§4).
+// be added within a major version.
 type AuditEvent = audit.Event
 
 // DirectiveStore persists and retrieves project directive scan records — the
 // replace/exclude persistence seam a backend replaces.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type DirectiveStore = directiveports.DirectiveStore
 
 // GoDebugStore persists and retrieves project godebug records — the godebug
 // persistence seam a backend replaces.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type GoDebugStore = godebugports.GoDebugStore
 
 // VendorStore persists and retrieves project vendored-closure scan records —
 // the vendor-tree persistence seam a backend replaces.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type VendorStore = vendorports.VendorStore
 
 // FIPSStore persists and retrieves project FIPS records — the FIPS
 // persistence seam a backend replaces.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type FIPSStore = fipsports.FIPSStore
 
 // StdlibStore persists and retrieves acquired standard-library facts, keyed by
@@ -247,21 +247,21 @@ type FIPSStore = fipsports.FIPSStore
 // backend replaces.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type StdlibStore = stdlibports.Store
 
 // StalenessLedger persists resolved staleness rows, keyed on module path — the
 // staleness persistence seam a backend replaces.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type StalenessLedger = stalenessports.Ledger
 
 // NativeStore persists and retrieves per-module native-component records — the
 // native-code persistence seam a backend replaces.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type NativeStore = nativeports.NativeStore
 
 // BlobStore persists binary artefacts (module zips and go.mod files) under an
@@ -282,7 +282,7 @@ type NativeStore = nativeports.NativeStore
 // Exists is true — how the bytes arrive is entirely its own business.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type BlobStore = fetchports.BlobStore
 
 // BlobPathOptimizer is the optional capability a BlobStore may also implement
@@ -292,7 +292,7 @@ type BlobStore = fetchports.BlobStore
 // separate optional interface, not by widening BlobStore.
 //
 // Stability: optional substitution port (implemented by consumers); unstable
-// pre-v1. It is itself the additive-extension mechanism (§4).
+// pre-v1. It is itself the additive-extension mechanism.
 type BlobPathOptimizer = fetchports.BlobPathOptimizer
 
 // BlobIdentity is the content-chosen address Put, Get, Exists and GetPath all
@@ -389,7 +389,7 @@ const (
 // persistence seam the enterprise build replaces with its own backend.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type ConfigStore = configports.ConfigStore
 
 // ConfigHashLedger answers which configuration hash a backend's audit sink
@@ -398,7 +398,7 @@ type ConfigStore = configports.ConfigStore
 // holds it; nil means the backend keeps no last hash.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type ConfigHashLedger = configports.ConfigHashLedger
 
 // Clock supplies wall-clock time. It is injected wherever a domain-relevant
@@ -406,26 +406,26 @@ type ConfigHashLedger = configports.ConfigHashLedger
 // instant; it is the time seam the enterprise build may replace.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type Clock = fetchports.Clock
 
 // ModuleProxy retrieves modules over the Go module proxy protocol — the proxy
 // network seam the enterprise build replaces (e.g. with an internal mirror).
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type ModuleProxy = fetchports.ModuleProxy
 
 // VCSClient performs git operations on source repositories — the VCS network
 // seam the enterprise build replaces (e.g. with an internal git mirror).
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type VCSClient = fetchports.VCSClient
 
 // SumDBClient queries the Go checksum database — the transparency-log network
 // seam the enterprise build replaces (e.g. with a private GOSUMDB).
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type SumDBClient = fetchports.SumDBClient

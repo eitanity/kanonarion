@@ -131,10 +131,10 @@ func TestParseGraph_Malformed(t *testing.T) {
 }
 
 func TestGoBinDefault(t *testing.T) {
-	if got := New("", nil).goBin(); got != "go" {
+	if got := New("", NewDistLists(), nil).goBin(); got != "go" {
 		t.Errorf("goBin() with empty binary = %q, want \"go\"", got)
 	}
-	if got := New("/opt/go/bin/go", nil).goBin(); got != "/opt/go/bin/go" {
+	if got := New("/opt/go/bin/go", NewDistLists(), nil).goBin(); got != "/opt/go/bin/go" {
 		t.Errorf("goBin() = %q, want the configured path", got)
 	}
 }

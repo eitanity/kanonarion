@@ -198,9 +198,8 @@ func walkAsBasis(rec walkdomain.WalkRecord) basisWalk { return basisWalk{rec: &r
 // The basis walk answers wherever it holds the module, and the section names it.
 // One document therefore reports one build, and the count is that build's: a
 // module's dependency set differs between frames by scope and by resolved
-// version — measured, 15 in a module's own walk against 10 in a consumer's,
-// where the consumer build drops three test-only dependencies and MVS raises a
-// fourth from v1.7.0 to v1.10.0.
+// version: a consumer build drops test-only dependencies and MVS can raise
+// others.
 //
 // With no basis walk — a document whose other sections named no build — the
 // section falls back to the walks rooted at the queried module and runs the same

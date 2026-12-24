@@ -300,7 +300,7 @@ func TestMigration2_MovesASameMajorAnswerOutOfTheNewerMajorColumns(t *testing.T)
 		nmVersion string
 	}{
 		// Mislabelled: the walk started at 3, so /v2 is the pin's own major.
-		{"github.com/gavv/httpexpect", 3, "github.com/gavv/httpexpect/v2", "v2.17.0"},
+		{"example.com/lib", 3, "example.com/lib/v2", "v2.17.0"},
 		// gopkg.in encodes the major with ".v", and the same reading applies.
 		{"gopkg.in/thing", 3, "gopkg.in/thing.v2", "v2.4.0"},
 		// Non-zero controls: genuine newer majors, at or above the walk's start.
@@ -321,7 +321,7 @@ func TestMigration2_MovesASameMajorAnswerOutOfTheNewerMajorColumns(t *testing.T)
 	s := stalesqlite.New(db)
 
 	moved := []struct{ path, wantRepPath, wantRepVersion string }{
-		{"github.com/gavv/httpexpect", "github.com/gavv/httpexpect/v2", "v2.17.0"},
+		{"example.com/lib", "example.com/lib/v2", "v2.17.0"},
 		{"gopkg.in/thing", "gopkg.in/thing.v2", "v2.4.0"},
 	}
 	for _, m := range moved {

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"code.eitanity.com/kanonarion/internal/callgraph/adapters/analyser/staticcha/tinylower"
 	"fmt"
 	"io/fs"
 	"os"
@@ -147,7 +148,7 @@ func TestReanalysisRemedy_IsRunnableAndNeverAPlaceholder(t *testing.T) {
 		"forced": cgdomain.ForcedReanalysisInstruction,
 	}
 	for _, coord := range []coordinate.ModuleCoordinate{
-		coordinatetest.MustNew("github.com/cortezaproject/corteza/server", coordinate.LocalVersion),
+		coordinatetest.MustNew("example.com/app/server", coordinate.LocalVersion),
 		coordinatetest.MustNew("github.com/spf13/cobra", "v1.8.1"),
 		coordinatetest.MustNew("github.com/Masterminds/sprig", "v2.22.0+incompatible"),
 	} {
@@ -164,7 +165,7 @@ func TestReanalysisRemedy_IsRunnableAndNeverAPlaceholder(t *testing.T) {
 // The three answers the builder can give, pinned by shape so a change to any of
 // them is deliberate.
 func TestReanalysisRemedy_SaysWhichOfThreeThingsItKnows(t *testing.T) {
-	local := coordinatetest.MustNew("github.com/cortezaproject/corteza/server", coordinate.LocalVersion)
+	local := coordinatetest.MustNew("example.com/app/server", coordinate.LocalVersion)
 	published := coordinatetest.MustNew("github.com/spf13/cobra", "v1.8.1")
 	const dir = "/srv/checkouts/project"
 
@@ -222,7 +223,7 @@ func TestIncompleteGraphRemedy_NeverPrintsAPlaceholder(t *testing.T) {
 		} {
 			for _, detail := range []string{"", "missing go.sum entry for x; to add it: go mod tidy"} {
 				for _, dir := range []string{"", "/srv/checkouts/project"} {
-					got := cgdomain.IncompleteGraphRemedy(coord, cause, detail, dir, cgdomain.BuildFrame{})
+					got := cgdomain.IncompleteGraphRemedy(coord, cause, detail, dir, cgdomain.BuildFrame{}, tinylower.Versions())
 					if strings.Contains(got, cgdomain.LocalDirPlaceholder) {
 						t.Errorf("IncompleteGraphRemedy(%s, %q, dir=%q) prints %s:\n%s",
 							coord, cause, dir, cgdomain.LocalDirPlaceholder, got)
@@ -276,7 +277,7 @@ func TestNotFetchedRemedy_IsRunnableForEitherCoordinateKind(t *testing.T) {
 		coordinatetest.MustNew("github.com/spf13/cobra", "v1.8.1"),
 	} {
 		t.Run(coord.String(), func(t *testing.T) {
-			assertRunnableFor(t, coord, quotedInvocation(t, fetchdomain.NotFetchedRemedy(coord)))
+			assertRunnableFor(t, coord, quotedInvocation(t, fetchdomain.NotFetchedRemedy(coord, nil)))
 		})
 	}
 }

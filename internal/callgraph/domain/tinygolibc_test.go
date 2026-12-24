@@ -28,7 +28,7 @@ func TestReadTinyGoLibcAbsence(t *testing.T) {
 // The absence's remedy builds the libc and re-runs without --force, since the
 // record is never served back; it sends no one to fix the source.
 func TestIncompleteGraphRemedy_AnUnbuiltLibc(t *testing.T) {
-	got := domain.IncompleteGraphRemedy(localApp(t), domain.FailureCauseEnvironment, libcAbsence, "/w", tinyWasip1)
+	got := domain.IncompleteGraphRemedy(localApp(t), domain.FailureCauseEnvironment, libcAbsence, "/w", tinyWasip1, nil)
 	want := "  TinyGo has not built wasi-libc for target wasip1 on this host, so clang read the preamble\n" +
 		"  without its headers: " + libcDir + " does not exist. The gap is in the environment, not in the source.\n" +
 		"  Build any program for the target, which builds that libc, then re-analyse:\n" +
@@ -53,7 +53,7 @@ func TestIncompleteGraphRemedy_AnUnbuiltLibc(t *testing.T) {
 // Control: clang refusing a preamble with the libc's headers in place is the
 // module's own error, served from cache and fixed in the source.
 func TestIncompleteGraphRemedy_ARejectionWithTheHeadersIsTheModules(t *testing.T) {
-	got := domain.IncompleteGraphRemedy(localApp(t), domain.FailureCauseModule, libcRejection, "/w", tinyWasip1)
+	got := domain.IncompleteGraphRemedy(localApp(t), domain.FailureCauseModule, libcRejection, "/w", tinyWasip1, nil)
 	if got != "  Fix the package so it compiles, then re-analyse:\n  kanonarion local /w --tinygo wasip1" {
 		t.Errorf("remedy = %q", got)
 	}
@@ -71,7 +71,7 @@ func TestRecordIsCacheable_APreambleReadWithoutTheLibcIsRemeasured(t *testing.T)
 	if domain.RecordIsCacheable(rec) {
 		t.Error("a record read without TinyGo's libc headers was served")
 	}
-	got := domain.IncompleteGraphRemedy(localApp(t), domain.FailureCauseModule, legacy, "/w", tinyWasip1)
+	got := domain.IncompleteGraphRemedy(localApp(t), domain.FailureCauseModule, legacy, "/w", tinyWasip1, nil)
 	if got != "  A kanonarion that read the preamble without TinyGo's libc headers wrote this record; this one\n"+
 		"  passes them. Re-analyse:\n  kanonarion local /w --tinygo wasip1" {
 		t.Errorf("remedy = %q", got)

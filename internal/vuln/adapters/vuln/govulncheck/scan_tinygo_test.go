@@ -341,7 +341,7 @@ func TestTinyGoScan_AFailedGoListIsAScanFailure(t *testing.T) {
 func TestTinyGoScan_UnparsableListOutputIsAScanFailure(t *testing.T) {
 	h := newTinyGoHost(t, "not json", 0, "")
 	mode, fault, err := capturingScanner(t, &bytes.Buffer{}, slog.LevelInfo).WithTinyGo(h.frame).
-		scanModeFor(t.Context(), goenv.NewToolchains(), os.Environ(), t.TempDir())
+		scanModeFor(t.Context(), goenv.New().NewToolchains(), os.Environ(), t.TempDir())
 	if err != nil || mode != "" || fault == nil || !strings.Contains(fault.errorDetail, "did not parse") {
 		t.Errorf("mode %q, fault %+v, err %v; want a parse failure", mode, fault, err)
 	}
@@ -353,7 +353,7 @@ func TestTinyGoScan_CancelledListStopsTheScan(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	_, fault, err := capturingScanner(t, &bytes.Buffer{}, slog.LevelInfo).WithTinyGo(h.frame).
-		scanModeFor(ctx, goenv.NewToolchains(), os.Environ(), t.TempDir())
+		scanModeFor(ctx, goenv.New().NewToolchains(), os.Environ(), t.TempDir())
 	if err == nil || fault != nil {
 		t.Errorf("fault %+v, err %v; want the stop", fault, err)
 	}

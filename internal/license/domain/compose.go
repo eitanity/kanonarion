@@ -161,14 +161,14 @@ func findConflict(records []LicenseRecord) *LicenceConflict {
 	// the margin. The same reasoning applies here.
 	//
 	// Exact equality would make this rule very nearly unfireable, and that was
-	// measured rather than reasoned. Two detections of one real module in the
-	// maintainer's store came out at 0.98816568047337283 and 0.99: a fifth of a
-	// percent apart, naming MIT and AGPL-3.0-only. Under exact equality the
-	// ladder would silently serve AGPL — a different licence family chosen on a
-	// 0.002 confidence margin, which is precisely the relicensing-or-misdetection
-	// signal this rule exists to surface. Confidence is a float derived from
-	// coverage percentages, so two answers about the same bytes essentially never
-	// tie to the bit unless they came from an identical run.
+	// measured rather than reasoned. Two detections of one real module can come
+	// out a fifth of a percent apart, naming MIT and AGPL-3.0-only. Under exact
+	// equality the ladder would silently serve AGPL — a different licence family
+	// chosen on a 0.002 confidence margin, which is precisely the
+	// relicensing-or-misdetection signal this rule exists to surface. Confidence is
+	// a float derived from coverage percentages, so two answers about the same
+	// bytes essentially never tie to the bit unless they came from an identical
+	// run.
 	top := records[0].PrimaryConfidence
 	for _, r := range records[1:] {
 		if r.PrimaryConfidence > top {
@@ -259,9 +259,9 @@ func servesBefore(a, b LicenseRecord) bool {
 // the one worth stating plainly: it names WHICH FETCH MEASUREMENT supplied the
 // bytes, not which bytes. The project root is re-ingested on every run — the
 // fetch ledger is never served a cached local record either — so a new fetch
-// record is appended each time and its own seal covers its own clock. Measured on
-// a scratch store: three runs over one unchanged tree, one artefact identity, and
-// three different source content hashes. Comparing it would make every re-read of
+// record is appended each time and its own seal covers its own clock: runs over
+// one unchanged tree share one artefact identity and differ in source content
+// hash. Comparing it would make every re-read of
 // an unchanged tree a new measurement, which is exactly what this function exists
 // to recognise.
 //

@@ -283,22 +283,22 @@ func TestSupersededRequirements_returnsIntermediateVersions(t *testing.T) {
 }
 
 func TestSupersededRequirements_skipsModuleReplaceTarget(t *testing.T) {
-	// mattn/go-sqlite3@v1.14.44 is replaced by rqlite/go-sqlite3@v1.47.0. The
+	// upstream/lib@v1.14.44 is replaced by fork/lib@v1.47.0. The
 	// edge To is normalised to the replacement path but keeps the original
-	// require version as its constraint. Pairing To.Path (rqlite) with the
-	// constraint (v1.14.44) would fabricate rqlite/go-sqlite3@v1.14.44, a
+	// require version as its constraint. Pairing To.Path (fork) with the
+	// constraint (v1.14.44) would fabricate fork/lib@v1.14.44, a
 	// coordinate that never existed. The replace node must be recognised and the
 	// edge skipped.
 	g := domain.Graph{
 		Nodes: []domain.GraphNode{
 			{
-				Coordinate:         coord("github.com/rqlite/go-sqlite3", "v1.47.0"),
-				OriginalCoordinate: coord("github.com/mattn/go-sqlite3", "v1.14.44"),
+				Coordinate:         coord("example.com/fork/lib", "v1.47.0"),
+				OriginalCoordinate: coord("example.com/upstream/lib", "v1.14.44"),
 				ResolutionSource:   domain.ResolutionReplace,
 			},
 		},
 		Edges: []domain.GraphEdge{
-			{From: coord("github.com/rqlite/rqlite/v10", "v10.2.0"), To: coord("github.com/rqlite/go-sqlite3", "v1.47.0"), ConstraintVersion: "v1.14.44"},
+			{From: coord("example.com/app/v10", "v10.2.0"), To: coord("example.com/fork/lib", "v1.47.0"), ConstraintVersion: "v1.14.44"},
 		},
 	}
 	if got := g.SupersededRequirements(); len(got) != 0 {
@@ -370,8 +370,8 @@ func TestKnownVersions_coversSelectedVersionsOnly(t *testing.T) {
 			{Coordinate: coord("github.com/go-logr/logr", "v1.4.3")},
 			{Coordinate: coord("github.com/go-logr/stdr", "v1.2.2")},
 			{
-				Coordinate:         coord("github.com/rqlite/go-sqlite3", "v1.47.0"),
-				OriginalCoordinate: coord("github.com/mattn/go-sqlite3", "v1.14.44"),
+				Coordinate:         coord("example.com/fork/lib", "v1.47.0"),
+				OriginalCoordinate: coord("example.com/upstream/lib", "v1.14.44"),
 			},
 		},
 		Edges: []domain.GraphEdge{
@@ -382,10 +382,10 @@ func TestKnownVersions_coversSelectedVersionsOnly(t *testing.T) {
 	known := g.KnownVersions()
 
 	for _, want := range []coordinate.ModuleCoordinate{
-		coord("github.com/go-logr/logr", "v1.4.3"),       // selected node
-		coord("github.com/go-logr/stdr", "v1.2.2"),       // selected node
-		coord("github.com/rqlite/go-sqlite3", "v1.47.0"), // replacement
-		coord("github.com/mattn/go-sqlite3", "v1.14.44"), // the coordinate it replaced
+		coord("github.com/go-logr/logr", "v1.4.3"),    // selected node
+		coord("github.com/go-logr/stdr", "v1.2.2"),    // selected node
+		coord("example.com/fork/lib", "v1.47.0"),      // replacement
+		coord("example.com/upstream/lib", "v1.14.44"), // the coordinate it replaced
 	} {
 		if _, ok := known[want]; !ok {
 			t.Errorf("KnownVersions() is missing %s", want)

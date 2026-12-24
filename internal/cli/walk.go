@@ -381,6 +381,11 @@ func runWalkProject(ctx context.Context, gomodPath string, force, allowPartial b
 		}
 	}
 
+	// --allow-partial accepts gaps in a walk, not a checksum the go command refused.
+	if refusal := goSumRefusalOfBuildList(rec.Graph.BuildListUnavailable); refusal != nil {
+		return result, refusal
+	}
+
 	return result, walkExit(rec.OverallStatus, allowPartial,
 		"walk failed: project go.mod could not be resolved",
 		walkPartialMessage(rec, rootIngestErr))
@@ -650,7 +655,7 @@ func resolveWalkCoordinate(ctx context.Context, arg, goproxy string, stderr io.W
 		return coordinate.ModuleCoordinate{}, perr
 	}
 	if version == "latest" {
-		proxy, proxyErr := fetchadapterproxy.New(goproxy, false)
+		proxy, proxyErr := fetchadapterproxy.New(runCaches.env, goproxy, false)
 		if proxyErr != nil {
 			return coordinate.ModuleCoordinate{}, proxyAdapterError(proxyErr)
 		}

@@ -3,6 +3,7 @@
 package golist_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"errors"
 	"os"
@@ -38,7 +39,7 @@ func TestAnalyseImports_KilledListLeavesNoTempDir(t *testing.T) {
 		cancel()
 	}()
 
-	if _, err := golist.New(bin).AnalyseImports(ctx, t.TempDir()); err == nil || !errors.Is(ctx.Err(), context.Canceled) {
+	if _, err := golist.New(goenv.New(), bin).AnalyseImports(ctx, t.TempDir()); err == nil || !errors.Is(ctx.Err(), context.Canceled) {
 		t.Fatalf("err = %v, want the killed list's error under a cancelled context", err)
 	}
 	b, err := os.ReadFile(rec) // #nosec G304 -- this test's own file

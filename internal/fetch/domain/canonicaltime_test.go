@@ -17,9 +17,8 @@ var timeCoord = coordinatetest.MustNew("example.com/mod", "v1.0.0")
 // This is what lets sub-second measurement land without rehashing anything.
 // Every record written before it existed came from a pipeline that truncated to
 // seconds, so every one of them takes the whole-second branch and its stored
-// content hash still recomputes. The maintainer's store holds 6629 such records;
-// a canonical encoding that widened unconditionally would invalidate all of them
-// at once.
+// content hash still recomputes. A canonical encoding that widened
+// unconditionally would invalidate all of them at once.
 func TestCanonicalTime_WholeSecondRecordHashesUnchanged(t *testing.T) {
 	// The exact bytes a pre-sub-second pipeline produced, hashed by hand.
 	at := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)

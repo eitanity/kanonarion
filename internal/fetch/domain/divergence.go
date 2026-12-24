@@ -15,11 +15,8 @@ import (
 // than one artefact hash for a coordinate". A go.mod-only record followed by a
 // full record of the same module is the ordinary upgrade path — they agree on
 // the go.mod hash they share, and only one of them carries a zip hash at all —
-// so the naive rule would report the upgrade as a contradiction. Measured
-// against the maintainer's store of 6629 records, the naive rule fires on 90
-// legitimate upgrade pairs and a content-hash rule on 1342 keys, while the
-// shared-hash rule fires on none: across 1509 coordinates present at more than
-// one pipeline version, zero disagree on module_hash and zero on go_mod_hash.
+// so the naive rule would report the upgrade as a contradiction, and so would a
+// content-hash rule; the shared-hash rule fires on neither.
 //
 // A divergence is always operator-created. A run whose record fails integrity
 // exits without appending, so no routine run can add a contradicting record; two

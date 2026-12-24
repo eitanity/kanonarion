@@ -22,10 +22,12 @@ import (
 )
 
 // Analyser implements ports.SymbolAnalyser using go/packages.
-type Analyser struct{}
+type Analyser struct {
+	env *goenv.Env
+}
 
 // New constructs an Analyser.
-func New() *Analyser { return &Analyser{} }
+func New(env *goenv.Env) *Analyser { return &Analyser{env: env} }
 
 // NeedDeps is deliberately absent. The imported-package PkgPath and Module the
 // indexing recursion below reads are populated anyway by the type-checking
@@ -43,8 +45,8 @@ func loadEnv(root string) []string { return goenv.Worktree(os.Environ(), root) }
 // load type-checks every package under root, running again under an on-disk
 // toolchain when the installed one is older than the tree's go directive, as
 // the sibling working-tree children do.
-func load(ctx context.Context, root string) ([]*packages.Package, error) {
-	toolchains := goenv.NewToolchains()
+func (a *Analyser) load(ctx context.Context, root string) ([]*packages.Package, error) {
+	toolchains := a.env.NewToolchains()
 	defer func() { _ = toolchains.Close() }()
 	for {
 		cfg := &packages.Config{
@@ -78,7 +80,7 @@ func load(ctx context.Context, root string) ([]*packages.Package, error) {
 // variant carrying it: the in-package test variant holds the production
 // references too, so classifying it wholesale would move them.
 func (a *Analyser) AnalyseSymbols(ctx context.Context, root string) ([]domain.ImportedModule, error) {
-	pkgs, err := load(ctx, root)
+	pkgs, err := a.load(ctx, root)
 	if err != nil {
 		return nil, err
 	}

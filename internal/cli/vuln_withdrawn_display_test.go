@@ -144,8 +144,8 @@ func TestVulnScanStatusLabel_WithdrawnUnderACoverageGap(t *testing.T) {
 	}
 }
 
-// TestVulnReachabilityVerdict_WithdrawnIsNotAReachabilityAnswer pins the ticket
-// comment's point: reachability is not the mitigation for a retracted advisory.
+// TestVulnReachabilityVerdict_WithdrawnIsNotAReachabilityAnswer pins the
+// point: reachability is not the mitigation for a retracted advisory.
 // Answering "not reachable" would offer one, inviting the reader to conclude the
 // module would be at risk if something called it.
 func TestVulnReachabilityVerdict_WithdrawnIsNotAReachabilityAnswer(t *testing.T) {

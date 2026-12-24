@@ -134,7 +134,7 @@ question actually needs.
 per-module verification (128 module(s)):
   checksum database only               go.uber.org/zap@v1.21.0
     recorded status: VerifiedBySumDBOnly — resolving tag refs/tags/v1.21.0: ls-remote https://go.uber.org/zap: …
-  cross-verified (checksum db + VCS)   github.com/cortezaproject/gval@v1.2.4 (replacing github.com/PaesslerAG/gval@v1.2.1)
+  cross-verified (checksum db + VCS)   example.com/fork/lib@v1.2.4 (replacing example.com/upstream/lib@v1.2.1)
     recorded status: Verified
 ```
 

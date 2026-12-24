@@ -91,5 +91,5 @@ log without a bespoke diff schema.
 ## Scope notes
 
 - OSS scope is **source-directive** audit. Build-time `GODEBUG` *env* capture
-  and extraction of settings embedded in a prebuilt binary are split to the
-  linked Enterprise ticket, as are SIEM events.
+  and extraction of settings embedded in a prebuilt binary are in Enterprise,
+  as are SIEM events.

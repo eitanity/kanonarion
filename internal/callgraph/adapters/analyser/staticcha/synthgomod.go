@@ -29,11 +29,9 @@ import (
 // version selection reads the go.mod of every module reachable through every
 // requirement, transitively, and one absent from the local cache fails the whole
 // load. Pinned requires do not help — the pins are correct and it is their own
-// dependencies' dependencies that are missing. Measured on this store, five
-// coordinates whose requires pinned perfectly still failed at
-// golang.org/x/telemetry, a test-only dependency of a dependency of a
-// dependency, which nothing in the build ever compiles. From 1.17 the graph is
-// pruned to what the build actually reads, and the same five load.
+// dependencies' dependencies that are missing, such as a test-only dependency
+// of a dependency that nothing in the build ever compiles. From 1.17 the graph
+// is pruned to what the build actually reads, and such modules load.
 //
 // It stays as far below 1.22 as the pruning allows, which is the constraint the
 // original choice of 1.16 was really protecting: from 1.22 loop variables are

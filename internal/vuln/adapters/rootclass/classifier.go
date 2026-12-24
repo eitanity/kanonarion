@@ -355,13 +355,12 @@ func (c *Classifier) frameMiss(ctx context.Context, coord coordinate.ModuleCoord
 // ancestrySearchBound is the hop limit of the upward entry-point search. Zero is
 // unbounded, and unbounded is what the measurement chose.
 //
-// A bound was the obvious economy, and the graphs say it would lie. On a
-// 21,713-node application graph the distances from an entry point down to owned
-// code run out to 14 hops, and 8.9% of the owned nodes with an ancestor sit
-// further than 6 hops from it. Stopping at 6 would report "nothing enters this"
-// for one owned node in eleven that something demonstrably does. The search is
-// one breadth-first walk over an index built once per command, so the honest
-// answer is also the affordable one.
+// A bound was the obvious economy, and the graphs say it would lie. On a large
+// application graph the distances from an entry point down to owned code run to
+// many hops, and a bound would report "nothing enters this" for owned nodes
+// that something demonstrably does. The search is one breadth-first walk over
+// an index built once per command, so the honest answer is also the affordable
+// one.
 const ancestrySearchBound = 0
 
 // entryPointAncestry measures how far nodeID sits below the nearest entry point,

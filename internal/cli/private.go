@@ -1,13 +1,11 @@
 package cli
 
-import "code.eitanity.com/kanonarion/internal/adapters/goenv"
-
 // refusePrivateCoordinate refuses a private module named on its own: with no
 // project go.sum there is nothing to verify the module-cache bytes against,
 // and the proxy route would name the path to a proxy. Not positional, it is
 // @latest that is refused: only a proxy could resolve it.
 func refusePrivateCoordinate(path string, positional bool) error {
-	if _, ok := goenv.NoProxy(path); !ok {
+	if _, ok := runCaches.env.NoProxy(path); !ok {
 		return nil
 	}
 	if !positional {

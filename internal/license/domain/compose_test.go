@@ -138,10 +138,9 @@ func TestCompose_NoLicenceFoundDoesNotContradictOneThatWas(t *testing.T) {
 }
 
 // TestCompose_NearEqualConfidenceDisagreementIsReported pins the band rather
-// than exact equality. The numbers are the ones measured on the maintainer's
-// store: a real detection at 0.98816568047337283 against one at 0.99, naming
-// different licence families. Exact equality would serve AGPL silently on a
-// 0.002 margin.
+// than exact equality: a detection at 0.98816568047337283 against one at 0.99,
+// naming different licence families. Exact equality would serve AGPL silently
+// on a 0.002 margin.
 func TestCompose_NearEqualConfidenceDisagreementIsReported(t *testing.T) {
 	t.Parallel()
 

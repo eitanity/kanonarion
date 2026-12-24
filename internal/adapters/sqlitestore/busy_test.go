@@ -77,7 +77,7 @@ func holdWriteLock(t *testing.T, holder *sql.DB, d time.Duration) *sync.WaitGrou
 	return &done
 }
 
-// TestRetryOnBusy_RetriesAndSucceeds is the ticket's own acceptance: the write
+// TestRetryOnBusy_RetriesAndSucceeds is the acceptance: the write
 // must SUCCEED after retrying, and the test must assert that the retry happened
 // rather than that the write eventually worked — a write that never contended
 // would pass the second check and prove nothing.

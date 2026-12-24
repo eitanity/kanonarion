@@ -59,7 +59,7 @@ func TestFilterGraphToScope_KeepsSetDropsRest(t *testing.T) {
 // = original require path) is in scope when its ORIGINAL path is kept — the keep
 // set is built from require/import paths, which never surface the replacement.
 // Matching only Coordinate.Path would drop it, losing the replaced module's
-// entire surface (regression: mattn/go-sqlite3 => rqlite/go-sqlite3 vanished from
+// entire surface (regression: a replace-to-fork dependency vanished from
 // the walk though it is linked into the binary).
 func TestFilterGraphToScope_KeepsModuleReplaceByOriginalPath(t *testing.T) {
 	main := c("example.com/project", coordinate.LocalVersion)

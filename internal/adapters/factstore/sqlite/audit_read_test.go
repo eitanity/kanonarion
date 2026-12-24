@@ -26,11 +26,10 @@ func writeLedger(t *testing.T, lines ...string) string {
 	return path
 }
 
-// The three shapes the reference store's own torn lines take, reproduced from
-// the measurement of it: a spliced prefix, a splice mid-string, and a bare
-// truncation. All three are the same mechanism — two unsynchronised appends
-// interleaving — and a reader that tolerates one but not another would still
-// abort on a production ledger.
+// The three shapes a torn line takes: a spliced prefix, a splice mid-string,
+// and a bare truncation. All three are the same mechanism — two unsynchronised
+// appends interleaving — and a reader that tolerates one but not another would
+// still abort on a production ledger.
 const (
 	tornSplicedPrefix = `{"{"event_type":"license_extracted","timestamp":"2026-07-08T16:30:01Z"}`
 	tornMidString     = `{"event_type":"license_extracted","timestamp":"2026-07-08T16:30:04Z","payload":{"module":"github.com/docker/docke{"event_type":"license_extracted"}`
@@ -43,10 +42,9 @@ func goodLine(ts, module string) string {
 
 // TestReadLedger_CountsATornLineAndKeepsReading is the prove-can-fail test for
 // the whole reader. A torn line must be COUNTED as a named category and the read
-// must continue: a strict line-by-line parse aborts at line 4,601 of the
-// reference store's 33,012-line ledger and takes the other 33,008 events with
-// it, and a silent skip is worse still — the reader would report a smaller
-// ledger than exists and nothing would say so.
+// must continue: a strict line-by-line parse aborts at the first torn line and
+// takes every later event with it, and a silent skip is worse still — the
+// reader would report a smaller ledger than exists and nothing would say so.
 //
 // It fails on both failure modes. If the reader aborts, the entries after the
 // tear are missing. If it skips silently, the fault count is zero.

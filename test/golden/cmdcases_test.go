@@ -38,6 +38,11 @@ package golden_test
 //	license-compat        --json and text; a pinned closure, the unpinned read
 //	                      that must state which walk it chose, an absent target.
 //	vuln-by-id            --json; an advisory, a RETRACTED advisory, an absent one.
+//	vuln-advisory-list    --json and text; a whole snapshot, --since (covered and
+//	                      not), --symbol, a filtered zero, a pinned and an unheld
+//	                      snapshot, an empty store, the two exit-20 refusals.
+//	vuln-advisory-show    --json and text; two packages, a withdrawal by CVE, a
+//	                      custom-range-only fix, an absent id.
 //	verification-coverage --json.
 //	dependents            --json under --any-build, and the refusal a question that
 //	                      names no build gets.
@@ -191,6 +196,7 @@ func commandCases(t *testing.T, emptyStore, project string, audit *auditFixture)
 	cases = append(cases, auditCases(t, gomod, project, unroutable, audit)...)
 	cases = append(cases, sbomCases(t)...)
 	cases = append(cases, printedRemedyCases(t, emptyStore)...)
+	cases = append(cases, advisoryCases(t, emptyStore)...)
 	// One store for the read-only document cases. The sbom cases above each
 	// build their own, because generating a document writes one.
 	cases = append(cases, noticeCases(buildDocumentStore(t))...)
@@ -376,8 +382,7 @@ func reachabilityCases(emptyStore string) []cmdCase {
 		// --json surface. Before this, the search over an application's graph was
 		// rooted at every function the module owns, so the vulnerable symbol was
 		// itself a root, every search reached it in zero hops, and this rung could
-		// not be produced for any record in any store. Measured on a working store
-		// at the time: 37 negatives, every one inferred, zero confirmed.
+		// not be produced for any record in any store.
 		{
 			name: "reachability_json_confirmed_negative",
 			args: []string{"reachability", "example.com/mod@v1.2.0", "--vuln", "GO-2026-0003", "--json"},

@@ -150,6 +150,10 @@ values there, as they did when `verdict` and `reachability_state` gained theirs)
   compiles C. Existing records are unchanged; no pipeline bump.
 - `reachability --json` gains `remedy`, present only on a `not_determined`
   answer whose fidelity is `module`. Additive; absent everywhere else.
+- `callers` and `callees` `--transitive --json` gain `answer`
+  (`RESOLVED-PRESENT`, `RESOLVED-ABSENT` or `UNRESOLVED`) and `answer_reason`,
+  the text after the dash on the text `answer:` line. Both are always present.
+  No other field changes, and the single-hop `--json` array is unchanged.
 - The `build` object (`vuln-scan-show --json`, `verification-coverage --json`)
   and the SBOM's `kanonarion:build:*` properties gain `goarm`, `tinygo_target`,
   `tinygo_version` and `tinygo_tags` on a TinyGo walk only. They are absent on

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"code.eitanity.com/kanonarion/internal/coordinate"
@@ -50,7 +51,7 @@ func (f *fakeExtract) Execute(_ context.Context, req extractapp.ExtractRequest) 
 // newDriver builds a driver over the fakes with the canonical default stages.
 func newDriver(w *fakeWalk, e *fakeExtract) *LocalWalkExtractUseCase {
 	uc := &LocalWalkExtractUseCase{
-		walk:          w,
+		walkFor:       func(string) (walkRunner, error) { return w, nil },
 		extract:       e,
 		defaultStages: []string{"license", "interface", "callgraph", "example"},
 	}
@@ -172,39 +173,70 @@ func TestRun_DefaultLeavesRootUnanalysed(t *testing.T) {
 	if w.gotReq.AnalyseLocalRoot {
 		t.Error("AnalyseLocalRoot must default off (root stays skipped per current behaviour)")
 	}
-	// The walk is project-rooted whether or not the root's own packages are
-	// analysed, so it records where it happened — while leaving resolution
-	// authority where it was, with the internal resolver.
+}
+
+// The walk is the CLI's go.mod walk whether or not the project's own packages
+// are analysed: it is built for the project directory, which records where it
+// happened and resolves through the toolchain there.
+func TestRun_WalksTheProjectDirWhateverAnalyseLocalRootSays(t *testing.T) {
+	dir := writeGoMod(t, "example.com/widget")
 	wantDir, err := filepath.Abs(dir)
 	if err != nil {
 		t.Fatalf("Abs: %v", err)
 	}
-	if w.gotReq.ProjectDir != wantDir {
-		t.Errorf("ProjectDir = %q, want the directory the walk was taken from (%q)", w.gotReq.ProjectDir, wantDir)
-	}
-	if w.gotReq.ResolutionDir != "" {
-		t.Errorf("ResolutionDir = %q, want empty so the internal resolver still serves this walk", w.gotReq.ResolutionDir)
+	for _, analyse := range []bool{false, true} {
+		w := &fakeWalk{rec: walkdomain.WalkRecord{ID: "w"}}
+		var builtFor string
+		uc := newDriver(w, &fakeExtract{run: extractdomain.ExtractionRun{ID: "r"}})
+		uc.walkFor = func(projectDir string) (walkRunner, error) {
+			builtFor = projectDir
+			return w, nil
+		}
+		if _, err := uc.Run(context.Background(), LocalWalkExtractRequest{Dir: dir, AnalyseLocalRoot: analyse}); err != nil {
+			t.Fatalf("AnalyseLocalRoot=%t: Run: %v", analyse, err)
+		}
+		if builtFor != wantDir || w.gotReq.ProjectDir != wantDir || w.gotReq.ResolutionDir != wantDir {
+			t.Errorf("AnalyseLocalRoot=%t: walk built for %q, ProjectDir %q, ResolutionDir %q; want %q for all three",
+				analyse, builtFor, w.gotReq.ProjectDir, w.gotReq.ResolutionDir, wantDir)
+		}
+		if w.gotReq.AnalyseLocalRoot != analyse {
+			t.Errorf("AnalyseLocalRoot = %t, want %t", w.gotReq.AnalyseLocalRoot, analyse)
+		}
 	}
 }
 
-// TestRun_AnalyseLocalRootGivesResolutionAuthorityToTheProjectDir pins the other
-// half of the split: local-root analysis is what hands the Go toolchain in the
-// project directory the last word on the module set.
-func TestRun_AnalyseLocalRootGivesResolutionAuthorityToTheProjectDir(t *testing.T) {
+// A walk that cannot be built (an unreadable go.sum, a refused GOSUMDB) stops
+// the run before anything is walked or extracted.
+func TestRun_WalkBuildErrorPropagates(t *testing.T) {
 	dir := writeGoMod(t, "example.com/widget")
-	w := &fakeWalk{rec: walkdomain.WalkRecord{ID: "w"}}
-	e := &fakeExtract{run: extractdomain.ExtractionRun{ID: "r"}}
-	uc := newDriver(w, e)
+	e := &fakeExtract{}
+	uc := newDriver(&fakeWalk{}, e)
+	uc.walkFor = func(string) (walkRunner, error) { return nil, errors.New("go.sum unreadable") }
 
-	if _, err := uc.Run(context.Background(), LocalWalkExtractRequest{Dir: dir, AnalyseLocalRoot: true}); err != nil {
-		t.Fatalf("Run: %v", err)
+	_, err := uc.Run(context.Background(), LocalWalkExtractRequest{Dir: dir})
+	if err == nil || !strings.Contains(err.Error(), "go.sum unreadable") {
+		t.Fatalf("Run error = %v, want the walk-build error", err)
 	}
-	wantDir, err := filepath.Abs(dir)
-	if err != nil {
-		t.Fatalf("Abs: %v", err)
+	if e.gotReq.WalkID != "" {
+		t.Error("extract must not run when the walk could not be built")
 	}
-	if w.gotReq.ResolutionDir != wantDir {
-		t.Errorf("ResolutionDir = %q, want %q", w.gotReq.ResolutionDir, wantDir)
+}
+
+// NewLocalWalkExtractUseCase hands walkFor's walk to Run.
+func TestNewLocalWalkExtractUseCase_BuildsTheWalkPerRun(t *testing.T) {
+	var built []string
+	uc := NewLocalWalkExtractUseCase(func(projectDir string) (*walkapp.ExecuteWalkUseCase, error) {
+		built = append(built, projectDir)
+		return nil, errors.New("stop")
+	}, nil, nil)
+	dir := writeGoMod(t, "example.com/widget")
+	for range 2 {
+		if _, err := uc.Run(context.Background(), LocalWalkExtractRequest{Dir: dir}); err == nil {
+			t.Fatal("Run succeeded; want the walk-build error")
+		}
+	}
+	if len(built) != 2 {
+		t.Errorf("walk built %d times over two runs, want once per run", len(built))
 	}
 }
 
@@ -277,46 +309,5 @@ func TestNewLocalWalkExtractUseCase_CopiesDefaultStages(t *testing.T) {
 	stages[0] = "mutated"
 	if uc.defaultStages[0] != "license" {
 		t.Errorf("constructor did not copy default stages; got %q after caller mutation", uc.defaultStages[0])
-	}
-}
-
-// fakeWorkspace answers the go.work probe with a canned directory or error.
-type fakeWorkspace struct {
-	dir string
-	err error
-}
-
-func (f fakeWorkspace) Workspace(context.Context, string) (string, error) { return f.dir, f.err }
-
-// A project inside a go.work resolves through the toolchain, the only resolver
-// that knows the members; one outside a workspace resolves as before; a probe
-// that could not answer stops the run rather than reading as "no workspace".
-func TestRun_WorkspaceProjectResolvesThroughTheToolchain(t *testing.T) {
-	dir := writeGoMod(t, "example.com/widget")
-	wantDir, err := filepath.Abs(dir)
-	if err != nil {
-		t.Fatalf("Abs: %v", err)
-	}
-	for _, tc := range []struct {
-		name    string
-		probe   fakeWorkspace
-		want    string
-		wantErr bool
-	}{
-		{"inside a workspace", fakeWorkspace{dir: "/ws"}, wantDir, false},
-		{"outside a workspace", fakeWorkspace{}, "", false},
-		{"probe failed", fakeWorkspace{err: errors.New("go: not found")}, "", true},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			w := &fakeWalk{rec: walkdomain.WalkRecord{ID: "w"}}
-			uc := newDriver(w, &fakeExtract{run: extractdomain.ExtractionRun{ID: "r"}}).WithWorkspaceProbe(tc.probe)
-			_, err := uc.Run(context.Background(), LocalWalkExtractRequest{Dir: dir})
-			if (err != nil) != tc.wantErr {
-				t.Fatalf("Run error = %v, want error %v", err, tc.wantErr)
-			}
-			if !tc.wantErr && w.gotReq.ResolutionDir != tc.want {
-				t.Errorf("ResolutionDir = %q, want %q", w.gotReq.ResolutionDir, tc.want)
-			}
-		})
 	}
 }

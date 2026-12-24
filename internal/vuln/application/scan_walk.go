@@ -1198,8 +1198,8 @@ func (uc *ScanWalkUseCase) prefetchGoModOnly(ctx context.Context, coords []coord
 // go1.17 or later reads a pruned graph that the selected versions already
 // satisfy. Seeding instead from the walk's superseded requirements and expanding
 // outwards has no root and no stopping condition tied to what any module
-// actually reads: on a 285-node graph that reaches 2431 versions and fetches
-// 2345, where rooting at the 136 pre-pruning modules needs 249.
+// actually reads, so it fetches roughly ten times what rooting at the
+// pre-pruning modules needs.
 //
 // Traversal continues THROUGH versions already in the cache, because a selected
 // version's go.mod is how a deeper missing version is reached; it is simply not

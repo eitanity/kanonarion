@@ -41,7 +41,7 @@ func classifyAs(root vuldomain.RouteRoot) routeRootFunc {
 	return func(vuldomain.ReachabilityRoute) vuldomain.RouteRoot { return root }
 }
 
-// TestVulnShowPutsTheTestRootOnTheVerdictLine is the ticket's non-negotiable
+// TestVulnShowPutsTheTestRootOnTheVerdictLine is the non-negotiable
 // rendering rule: a route whose root is test scope says so beside the verdict,
 // so a test-only reach is never read as a production one. A line further down is
 // a line that gets skipped.
@@ -144,8 +144,8 @@ func TestReachabilityVerdictCarriesTheRoot(t *testing.T) {
 	}
 }
 
-// TestReachabilityVerdictNeverCallsItExploitable guards the one rule the ticket
-// states twice: naming the root kind is a fact, "exploitable" is not, and this
+// TestReachabilityVerdictNeverCallsItExploitable guards the one rule stated
+// twice: naming the root kind is a fact, "exploitable" is not, and this
 // work does not introduce it.
 func TestReachabilityVerdictNeverCallsItExploitable(t *testing.T) {
 	rec := rootedRecord()

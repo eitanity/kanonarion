@@ -2,6 +2,7 @@ package gosum
 
 import (
 	"bytes"
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"io"
 	"net/http"
@@ -76,7 +77,7 @@ func FuzzSumDBNote(f *testing.F) {
 			cacheDir: t.TempDir(),
 			httpCli:  &http.Client{Transport: fuzzRT{body: body}},
 		}
-		c := &Client{sc: sumdb.NewClient(o), server: defaultServer}
+		c := &Client{sc: sumdb.NewClient(o), server: defaultServer, env: goenv.New()}
 
 		res := c.Lookup(context.Background(), coord)
 		if res.Available {

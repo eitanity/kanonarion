@@ -43,11 +43,11 @@ func TestNoProxy_FollowsGoPrecedence(t *testing.T) {
 			clearPrivateEnv(t)
 			t.Setenv("GOPRIVATE", tc.private)
 			t.Setenv("GONOPROXY", tc.noproxy)
-			got, ok := goenv.NoProxy(tc.path)
+			got, ok := goenv.New().NoProxy(tc.path)
 			if got != tc.want || ok != tc.ok {
 				t.Errorf("NoProxy(%q) = %q, %v; want %q, %v", tc.path, got, ok, tc.want, tc.ok)
 			}
-			if has := goenv.HasNoProxyPatterns(); has != (tc.private != "" && tc.noproxy == "" || tc.noproxy != "") {
+			if has := goenv.New().HasNoProxyPatterns(); has != (tc.private != "" && tc.noproxy == "" || tc.noproxy != "") {
 				t.Errorf("HasNoProxyPatterns() = %v with GOPRIVATE=%q GONOPROXY=%q", has, tc.private, tc.noproxy)
 			}
 		})
@@ -59,7 +59,7 @@ func TestNoProxy_FollowsGoPrecedence(t *testing.T) {
 func TestNoProxy_ReadsTheEnvFile(t *testing.T) {
 	clearPrivateEnv(t)
 	writeEnvFile(t, "GOPRIVATE=corp.example.com\n")
-	if got, ok := goenv.NoProxy("corp.example.com/a"); !ok || got != "GOPRIVATE" {
+	if got, ok := goenv.New().NoProxy("corp.example.com/a"); !ok || got != "GOPRIVATE" {
 		t.Errorf("NoProxy = %q, %v; want GOPRIVATE from the env file", got, ok)
 	}
 }
@@ -87,7 +87,7 @@ func TestNoSumDB_NamesTheVariableInForce(t *testing.T) {
 			t.Setenv("GONOSUMDB", tc.nosumdb)
 			t.Setenv("GONOSUMCHECK", tc.nosumcheck)
 			t.Setenv("GONOPROXY", "none")
-			got, ok := goenv.NoSumDB("corp.example.com/a")
+			got, ok := goenv.New().NoSumDB("corp.example.com/a")
 			if got != tc.want || ok != tc.ok {
 				t.Errorf("NoSumDB = %q, %v; want %q, %v", got, ok, tc.want, tc.ok)
 			}
@@ -101,7 +101,7 @@ func TestNoSumDBPatterns_SkipsEmptyEntriesAndTheBooleanForm(t *testing.T) {
 	t.Setenv("GOPRIVATE", "a.test,, b.test")
 	t.Setenv("GONOSUMCHECK", "yes")
 	t.Setenv("GONOSUMDB", "c.test")
-	if got, want := goenv.NoSumDBPatterns(), []string{"a.test", "b.test", "c.test"}; !slices.Equal(got, want) {
+	if got, want := goenv.New().NoSumDBPatterns(), []string{"a.test", "b.test", "c.test"}; !slices.Equal(got, want) {
 		t.Errorf("NoSumDBPatterns() = %v, want %v", got, want)
 	}
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"code.eitanity.com/kanonarion/internal/coordinate"
@@ -212,15 +211,13 @@ func TestLocalWalkExtract_DefaultRootStaysSkipped(t *testing.T) {
 	if sr := modRes.Stages["license"]; sr.Status.String() != "skipped" {
 		t.Errorf("license stage = %s, want skipped when root analysis is off", sr.Status)
 	}
-	// Without root analysis nothing hands the Go toolchain the last word, so the
-	// module set is the internal resolver's approximation of the build. The walk
-	// records that as incomplete: a consumer of this driver reads OverallStatus,
-	// and succeeded would tell them they have the set that compiles.
-	if !strings.Contains(res.Walk.Graph.PartialReason, "build_list_approximate") {
-		t.Errorf("PartialReason = %q, want the approximate-set reason", res.Walk.Graph.PartialReason)
+	// Root analysis decides only what is extracted: the toolchain in the
+	// project directory still names the module set, so the walk is complete.
+	if res.Walk.Graph.PartialReason != "" {
+		t.Errorf("PartialReason = %q, want none: the toolchain resolved the build list", res.Walk.Graph.PartialReason)
 	}
-	if res.Walk.OverallStatus != walkdomain.WalkPartial {
-		t.Errorf("walk status = %s, want partial", res.Walk.OverallStatus)
+	if res.Walk.OverallStatus != walkdomain.WalkSucceeded {
+		t.Errorf("walk status = %s, want succeeded", res.Walk.OverallStatus)
 	}
 }
 

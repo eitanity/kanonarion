@@ -1,6 +1,7 @@
 package staticcha
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"errors"
 	"go/token"
@@ -230,7 +231,7 @@ func TestProbeSourceDirs_AFailedProbeNamesNoDirectory(t *testing.T) {
 	sourceDirsProbe = func(context.Context, string, []string) (SourceDirs, error) {
 		return SourceDirs{GOROOT: "/usr/local/go"}, errors.New("no toolchain on PATH")
 	}
-	a := New("0.1.0", "", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	a := New(goenv.New(), "0.1.0", "", slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if got := a.probeSourceDirs(context.Background(), t.TempDir(), nil); got != (SourceDirs{}) {
 		t.Errorf("probeSourceDirs = %+v, want the zero value when the probe failed", got)
 	}
@@ -244,7 +245,7 @@ func TestProbeSourceDirs_TheProbesAnswerIsUsedAsGiven(t *testing.T) {
 
 	want := SourceDirs{GOROOT: "/usr/local/go", BuildCache: "/cache/go-build", ModuleCache: "/go/pkg/mod"}
 	sourceDirsProbe = func(context.Context, string, []string) (SourceDirs, error) { return want, nil }
-	a := New("0.1.0", "", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	a := New(goenv.New(), "0.1.0", "", slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if got := a.probeSourceDirs(context.Background(), t.TempDir(), nil); got != want {
 		t.Errorf("probeSourceDirs = %+v, want %+v", got, want)
 	}

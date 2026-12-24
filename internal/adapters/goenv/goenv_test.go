@@ -28,6 +28,143 @@ func noEnvFile(t *testing.T) {
 	t.Setenv("GOENV", filepath.Join(t.TempDir(), "absent"))
 }
 
+// TestEnv_InstancesShareNothing: two Envs pointed at two env files each answer
+// from their own, and an Env built after a file changed reads it as it stands.
+func TestEnv_InstancesShareNothing(t *testing.T) {
+	t.Setenv("GOPRIVATE", "")
+	dir := t.TempDir()
+	write := func(path, contents string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
+			t.Fatalf("writing env file: %v", err)
+		}
+	}
+	fileA, fileB := filepath.Join(dir, "a"), filepath.Join(dir, "b")
+	write(fileA, "GOPRIVATE=a.example.com\n")
+	write(fileB, "GOPRIVATE=b.example.com\n")
+
+	a, b := goenv.New(), goenv.New()
+	t.Setenv("GOENV", fileA)
+	if !a.PrivateModulePath("a.example.com/m") || a.PrivateModulePath("b.example.com/m") {
+		t.Errorf("the Env pointed at %s does not answer from it: GOPRIVATE=%q", fileA, a.Value("GOPRIVATE"))
+	}
+	t.Setenv("GOENV", fileB)
+	if !b.PrivateModulePath("b.example.com/m") || b.PrivateModulePath("a.example.com/m") {
+		t.Errorf("the Env pointed at %s does not answer from it: GOPRIVATE=%q", fileB, b.Value("GOPRIVATE"))
+	}
+
+	write(fileB, "GOPRIVATE=c.example.com\n")
+	if got := goenv.New().Value("GOPRIVATE"); got != "c.example.com" {
+		t.Errorf("a new Env answers %q, want c.example.com: it shares the first Env's read", got)
+	}
+}
+
+// TestValue_SeesTheEnvFileRewritten: a `go env -w` made after the first read
+// is what the same Env answers next. Each rewrite changes the file's size, so
+// the test does not depend on the filesystem's modification-time granularity.
+func TestValue_SeesTheEnvFileRewritten(t *testing.T) {
+	clearPrivateEnv(t)
+	t.Setenv("GOPROXY", "")
+	path := filepath.Join(t.TempDir(), "env")
+	writeFile(t, path, "GOPROXY=https://proxy.example\n")
+	t.Setenv("GOENV", path)
+	env := goenv.New()
+	if got := env.Value("GOPROXY"); got != "https://proxy.example" {
+		t.Fatalf("Value(GOPROXY) = %q before the rewrite", got)
+	}
+	if env.NetworkForbidden() {
+		t.Fatal("NetworkForbidden() = true before the rewrite")
+	}
+	if _, ok := env.NoProxy("corp.example.com/x"); ok {
+		t.Fatal("NoProxy matched before GOPRIVATE was written")
+	}
+
+	writeFile(t, path, "GOPROXY=off\nGOPRIVATE=corp.example.com/*\n")
+	if got := env.Value("GOPROXY"); got != "off" {
+		t.Errorf("Value(GOPROXY) = %q after the rewrite, want off", got)
+	}
+	if !env.NetworkForbidden() {
+		t.Error("NetworkForbidden() = false after GOPROXY=off was written")
+	}
+	if _, ok := env.NoProxy("corp.example.com/x"); !ok {
+		t.Error("NoProxy does not match corp.example.com/x after GOPRIVATE was written")
+	}
+}
+
+// TestValue_ReadsAnEnvFileCreatedLater: an absent file is the empty set until
+// it appears, and the empty set again once it is removed.
+func TestValue_ReadsAnEnvFileCreatedLater(t *testing.T) {
+	t.Setenv("GOPROXY", "")
+	path := filepath.Join(t.TempDir(), "env")
+	t.Setenv("GOENV", path)
+	env := goenv.New()
+	if got := env.Value("GOPROXY"); got != "" {
+		t.Fatalf("Value(GOPROXY) = %q with no env file", got)
+	}
+	writeFile(t, path, "GOPROXY=off\n")
+	if got := env.Value("GOPROXY"); got != "off" {
+		t.Errorf("Value(GOPROXY) = %q after the file was created, want off", got)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatalf("removing the env file: %v", err)
+	}
+	if got := env.Value("GOPROXY"); got != "" {
+		t.Errorf("Value(GOPROXY) = %q after the file was removed, want empty", got)
+	}
+}
+
+// TestValue_FollowsTheEnvFileThroughASymlink: $GOENV naming a link is read
+// through it, so a rewrite of the target and a repointed link are both seen.
+func TestValue_FollowsTheEnvFileThroughASymlink(t *testing.T) {
+	t.Setenv("GOPROXY", "")
+	dir := t.TempDir()
+	a, b, link := filepath.Join(dir, "a"), filepath.Join(dir, "b"), filepath.Join(dir, "env")
+	writeFile(t, a, "GOPROXY=https://a.example\n")
+	writeFile(t, b, "GOPROXY=off\n")
+	if err := os.Symlink(a, link); err != nil {
+		t.Fatalf("linking the env file: %v", err)
+	}
+	t.Setenv("GOENV", link)
+	env := goenv.New()
+	if got := env.Value("GOPROXY"); got != "https://a.example" {
+		t.Fatalf("Value(GOPROXY) = %q through the link", got)
+	}
+
+	writeFile(t, a, "GOPROXY=https://a2.example\n")
+	if got := env.Value("GOPROXY"); got != "https://a2.example" {
+		t.Errorf("Value(GOPROXY) = %q after the link's target was rewritten, want https://a2.example", got)
+	}
+
+	if err := os.Remove(link); err != nil {
+		t.Fatalf("removing the link: %v", err)
+	}
+	if err := os.Symlink(b, link); err != nil {
+		t.Fatalf("repointing the link: %v", err)
+	}
+	if got := env.Value("GOPROXY"); got != "off" {
+		t.Errorf("Value(GOPROXY) = %q after the link was repointed, want off", got)
+	}
+}
+
+// TestValue_AnEnvFileThatCannotBeStatIsEmpty: a path that cannot be stat'd for
+// a reason other than absence answers as an unreadable file does.
+func TestValue_AnEnvFileThatCannotBeStatIsEmpty(t *testing.T) {
+	t.Setenv("GOPROXY", "")
+	notADir := filepath.Join(t.TempDir(), "file")
+	writeFile(t, notADir, "GOPROXY=off\n")
+	t.Setenv("GOENV", filepath.Join(notADir, "env"))
+	if got := goenv.New().Value("GOPROXY"); got != "" {
+		t.Errorf("Value(GOPROXY) = %q from a path under a regular file, want empty", got)
+	}
+}
+
+func writeFile(t *testing.T, path, contents string) {
+	t.Helper()
+	if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
+		t.Fatalf("writing %s: %v", path, err)
+	}
+}
+
 // TestValue_EnvironmentWinsOverFile pins the go command's precedence: a
 // variable set in the process environment is the answer, and the env file is
 // not consulted for it.
@@ -35,10 +172,10 @@ func TestValue_EnvironmentWinsOverFile(t *testing.T) {
 	writeEnvFile(t, "GOPROXY=off\n")
 	t.Setenv("GOPROXY", "https://proxy.example.com")
 
-	if got := goenv.Proxy(); got != "https://proxy.example.com" {
+	if got := goenv.New().Proxy(); got != "https://proxy.example.com" {
 		t.Errorf("Proxy() = %q, want the environment's value", got)
 	}
-	if goenv.NetworkForbidden() {
+	if goenv.New().NetworkForbidden() {
 		t.Error("NetworkForbidden() = true; the environment names a proxy and outranks the file")
 	}
 }
@@ -50,13 +187,13 @@ func TestValue_FileConsultedWhenUnset(t *testing.T) {
 	writeEnvFile(t, "GOPROXY=off\nGOSUMDB=sum.golang.org\n")
 	t.Setenv("GOPROXY", "")
 
-	if got := goenv.Proxy(); got != "off" {
+	if got := goenv.New().Proxy(); got != "off" {
 		t.Errorf("Proxy() = %q, want off read from the env file", got)
 	}
-	if !goenv.NetworkForbidden() {
+	if !goenv.New().NetworkForbidden() {
 		t.Error("NetworkForbidden() = false; `go env -w GOPROXY=off` must forbid the network")
 	}
-	if got := goenv.Value("GOSUMDB"); got != "sum.golang.org" {
+	if got := goenv.New().Value("GOSUMDB"); got != "sum.golang.org" {
 		t.Errorf("Value(GOSUMDB) = %q, want the file's value", got)
 	}
 }
@@ -68,7 +205,7 @@ func TestValue_EmptyEnvironmentFallsThrough(t *testing.T) {
 	writeEnvFile(t, "GOPRIVATE=corp.example.com\n")
 	t.Setenv("GOPRIVATE", "")
 
-	if got := goenv.Value("GOPRIVATE"); got != "corp.example.com" {
+	if got := goenv.New().Value("GOPRIVATE"); got != "corp.example.com" {
 		t.Errorf("Value(GOPRIVATE) = %q, want the file's value", got)
 	}
 }
@@ -78,10 +215,10 @@ func TestValue_GOENVOff(t *testing.T) {
 	t.Setenv("GOENV", "off")
 	t.Setenv("GOPROXY", "")
 
-	if got := goenv.Proxy(); got != "" {
+	if got := goenv.New().Proxy(); got != "" {
 		t.Errorf("Proxy() = %q, want empty: GOENV=off means no file is read", got)
 	}
-	if goenv.NetworkForbidden() {
+	if goenv.New().NetworkForbidden() {
 		t.Error("NetworkForbidden() = true with no source naming off")
 	}
 }
@@ -92,7 +229,7 @@ func TestValue_AbsentFileIsNotAnError(t *testing.T) {
 	noEnvFile(t)
 	t.Setenv("GOPROXY", "")
 
-	if got := goenv.Proxy(); got != "" {
+	if got := goenv.New().Proxy(); got != "" {
 		t.Errorf("Proxy() = %q, want empty", got)
 	}
 }
@@ -104,10 +241,10 @@ func TestParse_MalformedLinesIgnored(t *testing.T) {
 	writeEnvFile(t, "\r\nnot-an-assignment\n=novalue\nGOPROXY=off\r\nGOFLAGS=-mod=mod\n")
 	t.Setenv("GOPROXY", "")
 
-	if got := goenv.Proxy(); got != "off" {
+	if got := goenv.New().Proxy(); got != "off" {
 		t.Errorf("Proxy() = %q, want off", got)
 	}
-	if got := goenv.Value("GOFLAGS"); got != "-mod=mod" {
+	if got := goenv.New().Value("GOFLAGS"); got != "-mod=mod" {
 		t.Errorf("Value(GOFLAGS) = %q, want -mod=mod (a value containing '=' keeps it)", got)
 	}
 }
@@ -150,20 +287,20 @@ func TestNetworkForbidden_OnlyOff(t *testing.T) {
 		{"off,https://proxy.example.com", true},
 	} {
 		t.Setenv("GOPROXY", tc.proxy)
-		if got := goenv.NetworkForbidden(); got != tc.want {
+		if got := goenv.New().NetworkForbidden(); got != tc.want {
 			t.Errorf("NetworkForbidden() with GOPROXY=%q = %v, want %v", tc.proxy, got, tc.want)
 		}
 	}
 }
 
-// BenchmarkNetworkForbidden measures what every egress decision now pays. The
-// env file is read once per process and cached per path, so the steady-state
-// cost is the cached map lookup, not a syscall.
+// BenchmarkNetworkForbidden measures what every egress decision pays when the
+// env file has not changed: one stat and the cached map lookup.
 func BenchmarkNetworkForbidden(b *testing.B) {
 	b.Setenv("GOENV", filepath.Join(b.TempDir(), "absent"))
 	b.Setenv("GOPROXY", "")
+	env := goenv.New()
 	for b.Loop() {
-		_ = goenv.NetworkForbidden()
+		_ = env.NetworkForbidden()
 	}
 }
 
@@ -182,13 +319,14 @@ func BenchmarkNetworkForbidden_EveryResolutionReadsTheFile(b *testing.B) {
 	}
 	b.Setenv("GOPROXY", "")
 	b.Setenv("GOENV", paths[0])
+	env := goenv.New()
 	var i int
 	for b.Loop() {
 		i++
 		if err := os.Setenv("GOENV", paths[i%2]); err != nil {
 			b.Fatalf("setting GOENV: %v", err)
 		}
-		_ = goenv.NetworkForbidden()
+		_ = env.NetworkForbidden()
 	}
 }
 
@@ -203,14 +341,14 @@ func TestDeclare_OffOverALiveEnvironment(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Declare: %v", err)
 	}
-	if !goenv.NetworkForbidden() || os.Getenv("GOPROXY") != "off" {
-		t.Errorf("forbidden=%v GOPROXY=%q, want the air gap declared and exported", goenv.NetworkForbidden(), os.Getenv("GOPROXY"))
+	if !goenv.New().NetworkForbidden() || os.Getenv("GOPROXY") != "off" {
+		t.Errorf("forbidden=%v GOPROXY=%q, want the air gap declared and exported", goenv.New().NetworkForbidden(), os.Getenv("GOPROXY"))
 	}
 	if err := restore(); err != nil {
 		t.Fatalf("restore: %v", err)
 	}
-	if goenv.NetworkForbidden() || os.Getenv("GOPROXY") != "https://proxy.example.com" {
-		t.Errorf("after restore: forbidden=%v GOPROXY=%q", goenv.NetworkForbidden(), os.Getenv("GOPROXY"))
+	if goenv.New().NetworkForbidden() || os.Getenv("GOPROXY") != "https://proxy.example.com" {
+		t.Errorf("after restore: forbidden=%v GOPROXY=%q", goenv.New().NetworkForbidden(), os.Getenv("GOPROXY"))
 	}
 }
 
@@ -224,7 +362,7 @@ func TestDeclare_OffWithTheVariableUnset(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Declare: %v", err)
 	}
-	if !goenv.NetworkForbidden() {
+	if !goenv.New().NetworkForbidden() {
 		t.Error("an off-first list did not forbid the network")
 	}
 	if err := restore(); err != nil {
@@ -242,8 +380,8 @@ func TestDeclare_AProxyURLOverAnAirGappedEnvFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Declare: %v", err)
 	}
-	if goenv.NetworkForbidden() || goenv.Proxy() != "https://proxy.example.com" {
-		t.Errorf("forbidden=%v proxy=%q, want the flag's proxy", goenv.NetworkForbidden(), goenv.Proxy())
+	if goenv.New().NetworkForbidden() || goenv.New().Proxy() != "https://proxy.example.com" {
+		t.Errorf("forbidden=%v proxy=%q, want the flag's proxy", goenv.New().NetworkForbidden(), goenv.New().Proxy())
 	}
 	if os.Getenv("GOPROXY") != "https://proxy.example.com" {
 		t.Errorf("the flag's proxy was not exported to children: GOPROXY=%q", os.Getenv("GOPROXY"))
@@ -251,7 +389,7 @@ func TestDeclare_AProxyURLOverAnAirGappedEnvFile(t *testing.T) {
 	if err := restore(); err != nil {
 		t.Fatalf("restore: %v", err)
 	}
-	if !goenv.NetworkForbidden() {
+	if !goenv.New().NetworkForbidden() {
 		t.Error("after restore the env file's air gap is not back")
 	}
 }
@@ -263,7 +401,7 @@ func TestDeclare_AnEmptyValueDeclaresNothing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Declare: %v", err)
 	}
-	if !goenv.NetworkForbidden() {
+	if !goenv.New().NetworkForbidden() {
 		t.Error("an empty flag overrode the environment")
 	}
 	if err := restore(); err != nil {
@@ -278,8 +416,8 @@ func TestDeclare_DirectLeavesTheEnvironmentInForce(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Declare: %v", err)
 	}
-	if goenv.Proxy() != "off" || !goenv.NetworkForbidden() || os.Getenv("GOPROXY") != "off" {
-		t.Errorf("proxy=%q forbidden=%v GOPROXY=%q, want the environment's off in force", goenv.Proxy(), goenv.NetworkForbidden(), os.Getenv("GOPROXY"))
+	if goenv.New().Proxy() != "off" || !goenv.New().NetworkForbidden() || os.Getenv("GOPROXY") != "off" {
+		t.Errorf("proxy=%q forbidden=%v GOPROXY=%q, want the environment's off in force", goenv.New().Proxy(), goenv.New().NetworkForbidden(), os.Getenv("GOPROXY"))
 	}
 	if err := restore(); err != nil {
 		t.Fatalf("restore: %v", err)

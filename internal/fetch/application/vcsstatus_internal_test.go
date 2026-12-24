@@ -45,7 +45,7 @@ func TestResolveGitRef_ToolMissing(t *testing.T) {
 	uc := &FetchModuleUseCase{vcs: toolMissingVCS{}}
 	coord := coordinatetest.MustNew("github.com/foo/bar", "v1.0.0")
 
-	_, status, _, _, _, _, _ := uc.resolveGitRef(context.Background(), slog.Default(), coord, ports.ModuleInfo{}, domain2.DefaultVCSHostAllowlist())
+	_, status, _, _, _, _, _ := uc.resolveGitRef(context.Background(), slog.Default(), coord, ports.ModuleInfo{}, domain2.DefaultVCSHostAllowlist(), false)
 	if status != domain2.UnverifiedVCSToolMissing {
 		t.Errorf("status = %q, want UnverifiedVCSToolMissing", status)
 	}
@@ -55,7 +55,7 @@ func TestResolveGitRef_GenericFailureStaysNoVCS(t *testing.T) {
 	uc := &FetchModuleUseCase{vcs: genericFailVCS{}}
 	coord := coordinatetest.MustNew("github.com/foo/bar", "v1.0.0")
 
-	_, status, _, _, _, _, _ := uc.resolveGitRef(context.Background(), slog.Default(), coord, ports.ModuleInfo{}, domain2.DefaultVCSHostAllowlist())
+	_, status, _, _, _, _, _ := uc.resolveGitRef(context.Background(), slog.Default(), coord, ports.ModuleInfo{}, domain2.DefaultVCSHostAllowlist(), false)
 	if status != domain2.UnverifiedNoVCS {
 		t.Errorf("status = %q, want UnverifiedNoVCS", status)
 	}
@@ -72,7 +72,7 @@ func TestResolveGitRef_RejectsMaliciousOrigin(t *testing.T) {
 		Hash: "--upload-pack=touch",
 	}}
 
-	gitRef, status, _, refusal, _, _, _ := uc.resolveGitRef(context.Background(), slog.Default(), coord, info, domain2.DefaultVCSHostAllowlist())
+	gitRef, status, _, refusal, _, _, _ := uc.resolveGitRef(context.Background(), slog.Default(), coord, info, domain2.DefaultVCSHostAllowlist(), false)
 	if status == domain2.Verified {
 		t.Fatal("malicious Origin must not be trusted as Verified")
 	}
@@ -101,7 +101,7 @@ func TestResolveGitRef_AcceptsValidOrigin(t *testing.T) {
 		Hash: strings.Repeat("a", 40),
 	}}
 
-	gitRef, status, _, _, _, _, _ := uc.resolveGitRef(context.Background(), slog.Default(), coord, info, domain2.DefaultVCSHostAllowlist())
+	gitRef, status, _, _, _, _, _ := uc.resolveGitRef(context.Background(), slog.Default(), coord, info, domain2.DefaultVCSHostAllowlist(), false)
 	if status != domain2.Verified {
 		t.Fatalf("valid Origin should resolve Verified, got %q", status)
 	}
@@ -140,7 +140,7 @@ func TestResolveGitRef_IncompatibleStripsSuffixFromTagRef(t *testing.T) {
 	coord := coordinatetest.MustNew("github.com/Masterminds/sprig", "v2.22.0+incompatible")
 
 	gitRef, status, detail, _, _, _, _ := uc.resolveGitRef(context.Background(), slog.Default(),
-		coord, ports.ModuleInfo{}, domain2.DefaultVCSHostAllowlist())
+		coord, ports.ModuleInfo{}, domain2.DefaultVCSHostAllowlist(), false)
 
 	if len(vcs.refs) != 1 {
 		t.Fatalf("VCS was asked for %d refs (%v), want exactly one", len(vcs.refs), vcs.refs)
@@ -169,7 +169,7 @@ func TestResolveGitRef_IncompatibleAgreesWithProxyOrigin(t *testing.T) {
 
 	vcs := &tagRecordingVCS{}
 	inferred, _, _, _, _, _, _ := (&FetchModuleUseCase{vcs: vcs}).resolveGitRef(context.Background(),
-		slog.Default(), coord, ports.ModuleInfo{}, domain2.DefaultVCSHostAllowlist())
+		slog.Default(), coord, ports.ModuleInfo{}, domain2.DefaultVCSHostAllowlist(), false)
 
 	info := ports.ModuleInfo{Origin: &ports.ModuleOrigin{
 		URL:  "https://github.com/docker/cli",
@@ -177,7 +177,7 @@ func TestResolveGitRef_IncompatibleAgreesWithProxyOrigin(t *testing.T) {
 		Hash: strings.Repeat("a", 40),
 	}}
 	fromOrigin, status, _, _, _, _, _ := (&FetchModuleUseCase{vcs: &tagRecordingVCS{}}).resolveGitRef(
-		context.Background(), slog.Default(), coord, info, domain2.DefaultVCSHostAllowlist())
+		context.Background(), slog.Default(), coord, info, domain2.DefaultVCSHostAllowlist(), false)
 
 	if status != domain2.Verified {
 		t.Fatalf("proxy-Origin path status = %q, want Verified", status)
@@ -197,7 +197,7 @@ func TestResolveGitRef_NonIncompatibleVersionsUnchanged(t *testing.T) {
 	tagged := &tagRecordingVCS{}
 	taggedRef, _, _, _, _, _, _ := (&FetchModuleUseCase{vcs: tagged}).resolveGitRef(context.Background(),
 		slog.Default(), coordinatetest.MustNew("github.com/foo/bar", "v1.8.1"),
-		ports.ModuleInfo{}, domain2.DefaultVCSHostAllowlist())
+		ports.ModuleInfo{}, domain2.DefaultVCSHostAllowlist(), false)
 	if taggedRef.Ref != "refs/tags/v1.8.1" {
 		t.Errorf("tagged ref = %q, want refs/tags/v1.8.1", taggedRef.Ref)
 	}
@@ -205,7 +205,7 @@ func TestResolveGitRef_NonIncompatibleVersionsUnchanged(t *testing.T) {
 	pseudo := &tagRecordingVCS{}
 	pseudoRef, _, _, _, _, _, _ := (&FetchModuleUseCase{vcs: pseudo}).resolveGitRef(context.Background(),
 		slog.Default(), coordinatetest.MustNew("github.com/foo/bar", "v0.0.0-20210101120000-abcdefabcdef"),
-		ports.ModuleInfo{}, domain2.DefaultVCSHostAllowlist())
+		ports.ModuleInfo{}, domain2.DefaultVCSHostAllowlist(), false)
 	if len(pseudo.refs) != 0 {
 		t.Errorf("pseudo-version asked the VCS for tags %v, want none", pseudo.refs)
 	}

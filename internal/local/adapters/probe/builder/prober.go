@@ -110,10 +110,11 @@ type Prober struct {
 	// target and tinygo are the declared build frame; zero declares the host.
 	target goenv.Target
 	tinygo goenv.TinyGo
+	env    *goenv.Env
 }
 
 // New constructs a Prober. goBinary may be empty (uses "go" from PATH).
-func New(goBinary string) *Prober { return &Prober{goBinary: goBinary} }
+func New(env *goenv.Env, goBinary string) *Prober { return &Prober{goBinary: goBinary, env: env} }
 
 // goBin is the go every child runs: under a TinyGo frame the merged root's own.
 func (p *Prober) goBin() string {
@@ -232,7 +233,7 @@ func (p *Prober) Probe(ctx context.Context, root string) (ports.SymbolProbeResul
 	if p.buildsWasm() {
 		return ports.SymbolProbeResult{}, &WasmArtefactError{Flag: p.frameFlag()}
 	}
-	toolchains := goenv.NewToolchainsFor(p.tinygo)
+	toolchains := p.env.NewToolchainsFor(p.tinygo)
 	defer func() { _ = toolchains.Close() }()
 
 	mainPkgs, err := p.findMainPackages(ctx, toolchains, root)

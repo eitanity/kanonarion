@@ -98,23 +98,23 @@ func TestModCacheDir_ResolvesTheWayTheGoCommandDoes(t *testing.T) {
 	t.Setenv("HOME", home)
 
 	t.Setenv("GOMODCACHE", "/explicit/cache")
-	if got, want := modCacheDir(), "/explicit/cache"; got != want {
+	if got, want := New().modCacheDir(), "/explicit/cache"; got != want {
 		t.Errorf("modCacheDir = %q, want the explicit %q", got, want)
 	}
 
 	t.Setenv("GOMODCACHE", "")
 	t.Setenv("GOPATH", "/first"+string(os.PathListSeparator)+"/second")
-	if got, want := modCacheDir(), filepath.Join("/first", "pkg", "mod"); got != want {
+	if got, want := New().modCacheDir(), filepath.Join("/first", "pkg", "mod"); got != want {
 		t.Errorf("modCacheDir = %q, want %q: a list is legal in GOPATH and the module cache lives under its first entry", got, want)
 	}
 
 	t.Setenv("GOPATH", "")
-	if got, want := modCacheDir(), filepath.Join(home, "go", "pkg", "mod"); got != want {
+	if got, want := New().modCacheDir(), filepath.Join(home, "go", "pkg", "mod"); got != want {
 		t.Errorf("modCacheDir = %q, want the default GOPATH %q", got, want)
 	}
 
 	t.Setenv("HOME", "")
-	if got := modCacheDir(); got != "" {
+	if got := New().modCacheDir(); got != "" {
 		t.Errorf("modCacheDir = %q with no home to derive one from; an invented path would be searched and "+
 			"silently find nothing", got)
 	}

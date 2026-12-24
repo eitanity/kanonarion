@@ -1,6 +1,7 @@
 package staticcha_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"log/slog"
 	"os"
@@ -55,7 +56,7 @@ func TestAnalyseStdlib_LiveToolchain(t *testing.T) {
 		t.Skipf("the toolchain version %q is not a coordinate version: %v", src.Version, err)
 	}
 
-	a := cganalyser.New("0.0.0-test", "", slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})))
+	a := cganalyser.New(goenv.New(), "0.0.0-test", "", slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})))
 	rec, err := a.AnalyseStdlib(context.Background(), src, coord)
 	if err != nil {
 		t.Fatalf("AnalyseStdlib: %v", err)

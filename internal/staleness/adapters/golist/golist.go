@@ -62,21 +62,20 @@ type Resolver struct {
 	// timeout bounds the whole batched call. It is a field so the refusal path
 	// can be driven in a test without waiting.
 	timeout time.Duration
+	env     *goenv.Env
 }
 
 var _ ports.BatchLatestResolver = (*Resolver)(nil)
 
 // batchTimeout bounds one batched resolution. It is generous by the standard of
-// a single metadata request because it covers the whole closure — the measured
-// warm figure for a 552-module build list on this project's road-test target is
-// under five seconds — and it exists only so a wedged child cannot hang a
-// command indefinitely.
+// a single metadata request because it covers the whole closure, and it exists
+// only so a wedged child cannot hang a command indefinitely.
 const batchTimeout = 5 * time.Minute
 
 // New returns a Resolver running the go command in dir. goproxy is the
 // --goproxy override, or empty to let the child read the environment.
-func New(dir, goproxy string) *Resolver {
-	return &Resolver{dir: dir, goproxy: goproxy, timeout: batchTimeout}
+func New(env *goenv.Env, dir, goproxy string) *Resolver {
+	return &Resolver{dir: dir, goproxy: goproxy, timeout: batchTimeout, env: env}
 }
 
 // goListModule is the subset of `go list -m -json` this adapter reads.
@@ -183,7 +182,7 @@ func (r *Resolver) networkForbidden() bool {
 	if strings.TrimSpace(r.goproxy) != "" {
 		return goenv.FirstProxyEntry(r.goproxy) == "off"
 	}
-	return goenv.NetworkForbidden()
+	return r.env.NetworkForbidden()
 }
 
 // childEnv is the environment for the go command. It is this process's, plus
@@ -221,8 +220,8 @@ var _ ports.LatestResolver = (*PrivateResolver)(nil)
 
 // NewPrivate returns a PrivateResolver running the go command in dir, which
 // may be empty for the process working directory.
-func NewPrivate(dir, goproxy string) *PrivateResolver {
-	return &PrivateResolver{r: Resolver{dir: dir, goproxy: goproxy, timeout: batchTimeout}}
+func NewPrivate(env *goenv.Env, dir, goproxy string) *PrivateResolver {
+	return &PrivateResolver{r: Resolver{dir: dir, goproxy: goproxy, timeout: batchTimeout, env: env}}
 }
 
 // LatestInfo resolves path@latest through the go command.

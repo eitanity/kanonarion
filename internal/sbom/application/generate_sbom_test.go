@@ -299,12 +299,12 @@ func TestGenerateSBOM_AllowListKeepsStdlibNode(t *testing.T) {
 // Coordinate, but `go list -deps` reports the dependency at its original
 // require coordinate, so the --package allow-list only ever holds the original.
 // The scoped filter must keep such a node via its OriginalCoordinate; matching
-// only Coordinate silently drops the fork (e.g. mattn/go-sqlite3 =>
-// rqlite/go-sqlite3), losing its whole capability and licence surface even
+// only Coordinate silently drops the fork (e.g. example.com/upstream/lib =>
+// example.com/fork/lib), losing its whole capability and licence surface even
 // though it is linked into the binary.
 func TestGenerateSBOM_AllowListKeepsReplaceToForkNode(t *testing.T) {
-	orig := coordinatetest.MustNew("github.com/mattn/go-sqlite3", "v1.14.44")
-	fork := coordinatetest.MustNew("github.com/rqlite/go-sqlite3", "v1.47.0")
+	orig := coordinatetest.MustNew("example.com/upstream/lib", "v1.14.44")
+	fork := coordinatetest.MustNew("example.com/fork/lib", "v1.47.0")
 	rootDep := coordinatetest.MustNew("example.com/a", "v1.0.0")
 
 	// The graph carries the fork node keyed by its replacement coordinate, with

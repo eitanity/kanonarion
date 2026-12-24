@@ -106,7 +106,7 @@ func TestProbeStartMajor(t *testing.T) {
 	}
 }
 
-// TestProbeStartMajor_NeverBelowPinned is the invariant the ticket names
+// TestProbeStartMajor_NeverBelowPinned is the invariant, stated
 // explicitly: the probe never looks below the major already in use.
 func TestProbeStartMajor_NeverBelowPinned(t *testing.T) {
 	for _, path := range []string{
@@ -162,10 +162,9 @@ func TestNewerMajor_Exists(t *testing.T) {
 }
 
 // TestComparePin_PlacesAPinAheadOfLatestAsAhead covers the three shapes a pin
-// ahead of @latest actually takes in a real store, measured across 541
-// comparable coordinates: a pre-modules +incompatible major above the newest
-// version the unsuffixed path serves, a pseudo-version taken after the last
-// tag, and a plain tag above the newest one the proxy will answer with.
+// ahead of @latest actually takes: a pre-modules +incompatible major above the
+// newest version the unsuffixed path serves, a pseudo-version taken after the
+// last tag, and a plain tag above the newest one the proxy will answer with.
 //
 // String equality could only say "different", which the callers read as
 // "behind", so each of these named a DOWNGRADE as the upgrade target.
@@ -280,14 +279,14 @@ func TestPlanProbe_SameMajorQuestion(t *testing.T) {
 			// The case the probe used to miss: /v2 is published and IS the
 			// target, /v3 does not exist.
 			name:          "incompatible pin asks about its own major",
-			path:          "github.com/gavv/httpexpect",
+			path:          "example.com/lib",
 			version:       "v2.0.0+incompatible",
 			wantStart:     3,
 			wantSameMajor: 2,
 		},
 		{
 			name:      "suffixed path never re-probes its own major",
-			path:      "github.com/gavv/httpexpect/v2",
+			path:      "example.com/lib/v2",
 			version:   "v2.16.0",
 			wantStart: 3,
 		},

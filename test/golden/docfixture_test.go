@@ -13,7 +13,7 @@ package golden_test
 //   - A native-component record is read by `context`, `vuln-show` and
 //     `vuln-scan-show` as well as by the SBOM. Seeding one into the shared
 //     fixture moves three recorded surfaces that this change is not entitled to
-//     move, so the non-Go component the ticket requires lives here.
+//     move, so the non-Go component the SBOM requires lives here.
 //
 // What this fixture has to be able to EXPRESS, and why each shape is present:
 //

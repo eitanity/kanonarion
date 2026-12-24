@@ -596,11 +596,33 @@ func mergeNegativeInputs(in *domain.NegativeAnswerInputs, belowFull *domain.Comp
 	}
 }
 
-// writeCallAnswer prints, in text mode, the three-valued verdict for an empty
-// callers/callees answer: a confident RESOLVED-ABSENT, or an UNRESOLVED verdict
-// with the soundness sinks named so a reviewer can act on them. kind is
-// "callers", "callees", or the transitive variants.
-func writeCallAnswer(stdout io.Writer, kind, symbolID string, v domain.Answer, opts ports.EdgeQueryOptions) error {
+// callAnswer is an edge query's three-valued answer as both surfaces state it:
+// the token, and the sentence the text line carries after the dash. One value
+// feeds the text line and the --transitive --json fields, so they cannot disagree.
+type callAnswer struct {
+	outcome domain.AnswerOutcome
+	reason  string
+	// shown is false for a present answer with nothing to qualify it: the text
+	// path prints no line for it, and the JSON fields still state it.
+	shown bool
+}
+
+// write prints the answer line, in text mode, when the answer is shown.
+func (a callAnswer) write(stdout io.Writer) error {
+	if !a.shown {
+		return nil
+	}
+	if _, err := fmt.Fprintf(stdout, "answer: %s — %s\n", a.outcome, a.reason); err != nil {
+		return fmt.Errorf("writing answer: %w", err)
+	}
+	return nil
+}
+
+// negativeAnswerLine is the three-valued verdict for an empty callers/callees
+// answer: a confident RESOLVED-ABSENT, or an UNRESOLVED verdict with the
+// soundness sinks named so a reviewer can act on them. kind is "callers",
+// "callees", or the transitive variants.
+func negativeAnswerLine(kind, symbolID string, v domain.Answer, opts ports.EdgeQueryOptions) callAnswer {
 	// A scope the caller chose is stated on the verdict line, not folded into
 	// the outcome: --exclude-tests narrows what "none" covers, and a reader who
 	// cannot see that narrowing will read the answer as wider than it is.
@@ -608,21 +630,17 @@ func writeCallAnswer(stdout io.Writer, kind, symbolID string, v domain.Answer, o
 	if opts.ExcludeTests {
 		scope = " (production only; --" + testScopeFlagName + " was given)"
 	}
-	switch v.Outcome {
-	case domain.AnswerUnresolved:
-		if _, err := fmt.Fprintf(stdout,
-			"answer: UNRESOLVED — %s of %s cannot be confirmed absent%s: %s\n",
-			kind, symbolID, scope, v.Reason()); err != nil {
-			return fmt.Errorf("writing answer: %w", err)
-		}
-	default:
-		if _, err := fmt.Fprintf(stdout,
-			"answer: RESOLVED-ABSENT — no %s of %s across a fully-built path%s\n",
-			kind, symbolID, scope); err != nil {
-			return fmt.Errorf("writing answer: %w", err)
-		}
+	if v.Outcome == domain.AnswerUnresolved {
+		return callAnswer{outcome: domain.AnswerUnresolved, shown: true, reason: fmt.Sprintf(
+			"%s of %s cannot be confirmed absent%s: %s", kind, symbolID, scope, v.Reason())}
 	}
-	return nil
+	return callAnswer{outcome: domain.AnswerResolvedAbsent, shown: true, reason: fmt.Sprintf(
+		"no %s of %s across a fully-built path%s", kind, symbolID, scope)}
+}
+
+// writeCallAnswer prints negativeAnswerLine, in text mode.
+func writeCallAnswer(stdout io.Writer, kind, symbolID string, v domain.Answer, opts ports.EdgeQueryOptions) error {
+	return negativeAnswerLine(kind, symbolID, v, opts).write(stdout)
 }
 
 // droppedEdgesNotice states that the queried symbol's own package failed to

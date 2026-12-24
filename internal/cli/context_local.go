@@ -85,8 +85,8 @@ func runContextLocal(ctx context.Context, dir string, f contextFlags, stdout, st
 
 	uc := localapp.NewLocalContextUseCase(
 		localsnapshot.Builder{},
-		localimporter.New(""),
-		localsymbols.New(),
+		localimporter.New(runCaches.env, ""),
+		localsymbols.New(runCaches.env),
 	)
 
 	lctx, err := uc.Execute(ctx, localapp.LocalContextRequest{

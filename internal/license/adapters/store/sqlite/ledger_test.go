@@ -93,8 +93,8 @@ func TestLedger_ReExtractionAppendsAndBothSurvive(t *testing.T) {
 	}
 }
 
-// TestLedger_ConfidenceOutranksRecency is the rule the epic corrected five
-// tickets for. A later, weaker measurement must not displace a stronger earlier
+// TestLedger_ConfidenceOutranksRecency is the rule.
+// A later, weaker measurement must not displace a stronger earlier
 // one merely by being newer.
 func TestLedger_ConfidenceOutranksRecency(t *testing.T) {
 	s := openTestStore(t)
@@ -123,7 +123,7 @@ func TestLedger_ConfidenceOutranksRecency(t *testing.T) {
 	}
 }
 
-// TestLedger_EqualConfidenceDisagreementIsReported pins the case the ticket says
+// TestLedger_EqualConfidenceDisagreementIsReported pins the case that
 // must not be composed away: two equally confident detections of one artefact
 // naming different licences is a relicensing or a misdetection, and picking one
 // makes it invisible.
@@ -294,10 +294,9 @@ func seedPreLedgerRow(t *testing.T, db sqlitestore.DB, r domain2.LicenseRecord) 
 }
 
 // TestLedger_ConflictIsReportedOnItsRowNotAsTheListsError pins that one module
-// in dispute does not delete the answers for every other module. Measured on the
-// maintainer's store, a single conflicting module made all 2,206 unlistable
-// before this — a denial of 2,205 correct answers in the name of surfacing one
-// problem.
+// in dispute does not delete the answers for every other module: one
+// conflicting module made every record unlistable before this, denying every
+// correct answer in the name of surfacing one problem.
 func TestLedger_ConflictIsReportedOnItsRowNotAsTheListsError(t *testing.T) {
 	s := openTestStore(t)
 	ctx := context.Background()
@@ -371,8 +370,8 @@ func TestMigration7_CarriesExistingRowsInUnpurged(t *testing.T) {
 	coords := []coordinate.ModuleCoordinate{identified, legacy}
 	want := map[string]string{} // coordinate -> content hash
 
-	// One row of each shape the maintainer's store actually holds: 176 rows carry
-	// a real zip identity, and 2,030 predate the field and carry none.
+	// One row of each shape a store holds: a real zip identity, and a row that
+	// predates the field and carries none.
 	//
 	// Both are seeded through SQL rather than through the store. The store's code
 	// is always at HEAD while only the schema is old, so its append already names

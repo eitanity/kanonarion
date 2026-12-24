@@ -67,10 +67,8 @@ func TestCallGraphShow_NamesForeignModulesBuiltWithBodies(t *testing.T) {
 }
 
 // TestCallGraphShow_SaysNothingWhenNoForeignModuleWasBuilt is the zero-paired
-// control the ticket names. Of the four large parents measured on the store,
-// three build no nested module at all — hashicorp/go-msgpack@v1.1.5 and
-// aws-sdk-go-v2@v1.42.0 among them — and a line on those records would be noise
-// on the overwhelming majority of the store.
+// control. Most large parents build no nested module at all, and a line on
+// those records would be noise on the overwhelming majority of the store.
 func TestCallGraphShow_SaysNothingWhenNoForeignModuleWasBuilt(t *testing.T) {
 	rec := builtRecord([]cgdomain.CallNode{{ID: "example.com/m.Root", Symbol: "Root"}}, nil)
 	rec.NodeCount = len(rec.Nodes)
@@ -145,7 +143,7 @@ func TestRunCallers_StatesAnAnswerDrawnFromAForeignModule(t *testing.T) {
 }
 
 // TestRunCallers_SaysNothingWhenTheAnswerIsTheModulesOwn is the other direction
-// the ticket requires tested. The record holds a foreign module, but this
+// the acceptance requires tested. The record holds a foreign module, but this
 // answer's rows are the module's own nodes, so there is nothing to state and a
 // statement would be a false narrowing.
 func TestRunCallers_SaysNothingWhenTheAnswerIsTheModulesOwn(t *testing.T) {

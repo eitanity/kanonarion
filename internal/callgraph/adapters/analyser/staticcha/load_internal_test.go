@@ -1,6 +1,7 @@
 package staticcha
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"fmt"
 	"go/token"
@@ -58,7 +59,7 @@ func TestLoadAndBuildSSA_OnePackagePerImportPath(t *testing.T) {
 		t.Fatalf("coordinate: %v", err)
 	}
 
-	a := New("0.1.0", "", slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})))
+	a := New(goenv.New(), "0.1.0", "", slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})))
 	fset, cleanup, targets := loadTargets(t, a, dir, coord)
 	defer cleanup()
 

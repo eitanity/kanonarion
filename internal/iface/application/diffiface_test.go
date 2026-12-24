@@ -151,7 +151,7 @@ func (s *failOnSecondReadStore) FindSymbol(ctx context.Context, name, pv string,
 
 var _ ports.InterfaceStore = (*failOnSecondReadStore)(nil)
 
-// The whole thing, put together on the shape the ticket was measured against: a
+// The whole thing, put together on the shape of the defect: a
 // module that respells its entire surface from interface{} to any, plus two
 // signatures that also stop naming their results. Every one of them is spelling
 // and the breaking count is zero — the report that a naive text comparison got

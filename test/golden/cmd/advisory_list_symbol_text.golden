@@ -1,0 +1,10 @@
+# a qualified --symbol, and how many advisories name no function to match
+$ kanonarion vuln-advisory-list --symbol example.com/net/html.Parse
+exit 0
+--- stdout ---
+snapshot vuln.go.dev@2026-12-11T21:51:05Z holds 4 advisories; 2 match
+1 of the 4 advisories --symbol was compared with name no function, so no symbol can match them
+GO-2026-0101   live       CVE-2026-1101  example.com/net  3 functions
+GO-2025-0104   live       no CVE  example.com/net  3 functions
+--- stderr ---
+(empty)

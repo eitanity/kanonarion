@@ -98,12 +98,11 @@ func TestSameMeasurement_IgnoresOnlyTheClock(t *testing.T) {
 }
 
 // TestSameMeasurement_TheFETCHMeasurementIsNotPartOfTheMEASUREMENT is the case a
-// scratch-store road test found and no unit test had.
+// road test found and no unit test had.
 //
 // The project root is re-ingested on every run, so the fetch ledger appends a new
 // record each time and SourceContentHash — which names that record, not the bytes
-// — moves. Measured: three runs over one unchanged tree, one artefact identity,
-// three source content hashes. Comparing it would make every re-read of an
+// — moves. Comparing it would make every re-read of an
 // unchanged tree a new measurement.
 func TestSameMeasurement_TheFETCHMeasurementIsNotPartOfTheMEASUREMENT(t *testing.T) {
 	t.Parallel()

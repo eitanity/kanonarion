@@ -1,6 +1,7 @@
 package staticcha_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"log/slog"
 	"os"
@@ -41,7 +42,7 @@ func TestAnalyse_MonorepoReplaceIsDroppedAndTheModuleLoads(t *testing.T) {
 			"// Canonical is the module's exported entry point.\nfunc Canonical(v string) string { return semver.Canonical(v) }\n",
 	}
 
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	rec, err := a.Analyse(context.Background(), writeZipToTemp(t, makeZip(t, coord, files)), coord, domain.AnalysisInputs{})
 	if err != nil {
 		t.Fatalf("Analyse returned error: %v", err)
@@ -97,7 +98,7 @@ func TestAnalyse_VersionToVersionReplaceIsLeftAlone(t *testing.T) {
 			"// Canonical is the module's exported entry point.\nfunc Canonical(v string) string { return semver.Canonical(v) }\n",
 	}
 
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	rec, err := a.Analyse(context.Background(), writeZipToTemp(t, makeZip(t, coord, files)), coord, domain.AnalysisInputs{})
 	if err != nil {
 		t.Fatalf("Analyse returned error: %v", err)
@@ -130,7 +131,7 @@ func TestAnalyse_UnobtainableRequirementIsTheEnvironment(t *testing.T) {
 			"// F is the module's exported entry point.\nfunc F() { nosuchdep.G() }\n",
 	}
 
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	rec, err := a.Analyse(context.Background(), writeZipToTemp(t, makeZip(t, coord, files)), coord, domain.AnalysisInputs{})
 	if err != nil {
 		t.Fatalf("Analyse returned error: %v", err)
@@ -159,8 +160,7 @@ func TestAnalyse_UnobtainableRequirementIsTheEnvironment(t *testing.T) {
 // _test.go files never appears in its graph and its "module lookup disabled"
 // sentence reaches no error set the record was classified from. Every module
 // whose only absent requirement was a test framework was therefore filed against
-// the module. Measured on the maintainer's store: nine coordinates, all of them
-// short of a testing library.
+// the module.
 func TestAnalyse_TestOnlyRequirementIsAlsoTheEnvironment(t *testing.T) {
 	coord := mustTestCoord(t, "example.com/premod", "v1.0.0")
 	files := map[string]string{
@@ -171,7 +171,7 @@ func TestAnalyse_TestOnlyRequirementIsAlsoTheEnvironment(t *testing.T) {
 			"func TestF(t *testing.T) { nosuchtestdep.Assert(t, F() == 1) }\n",
 	}
 
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	rec, err := a.Analyse(context.Background(), writeZipToTemp(t, makeZip(t, coord, files)), coord, domain.AnalysisInputs{})
 	if err != nil {
 		t.Fatalf("Analyse returned error: %v", err)
@@ -192,7 +192,7 @@ func TestAnalyse_TestOnlyRequirementIsAlsoTheEnvironment(t *testing.T) {
 // majority of records must not move, and a rewrite that reformatted every go.mod
 // would change the analysed tree of modules this fix has no business touching.
 func TestAnalyse_ModuleWithNoReplaceIsUntouched(t *testing.T) {
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	rec, err := a.Analyse(context.Background(), writeZipToTemp(t, makeZip(t, testCoord, testModuleFiles)), testCoord, domain.AnalysisInputs{})
 	if err != nil {
 		t.Fatalf("Analyse returned error: %v", err)
@@ -242,7 +242,7 @@ func TestAnalyse_NestedModuleReplaceIsDroppedAndTheModuleLoads(t *testing.T) {
 			"// Canonical is the module's exported entry point.\nfunc Canonical(v string) string { return semver.Canonical(v) }\n",
 	}
 
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	rec, err := a.Analyse(context.Background(), writeZipToTemp(t, makeZip(t, coord, files)), coord, domain.AnalysisInputs{})
 	if err != nil {
 		t.Fatalf("Analyse returned error: %v", err)
@@ -272,7 +272,7 @@ func TestAnalyse_AbsentInTreeReplaceOfAnotherModuleKeepsGosMessage(t *testing.T)
 			"// Value is the module's exported entry point.\nfunc Value() int { return other.V }\n",
 	}
 
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	rec, err := a.Analyse(context.Background(), writeZipToTemp(t, makeZip(t, coord, files)), coord, domain.AnalysisInputs{})
 	if err != nil {
 		t.Fatalf("Analyse returned error: %v", err)
@@ -315,7 +315,7 @@ func TestAnalyse_DependencyErrorNamesNoHostPath(t *testing.T) {
 	var details []string
 	for range 2 {
 		cache := copiedModuleCache(t, "golang.org/x/sys", xsys)
-		a := staticcha.New("0.1.0", "", slog.Default()).WithRealModcache(cache)
+		a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default()).WithRealModcache(cache)
 		rec, err := a.Analyse(context.Background(), writeZipToTemp(t, makeZip(t, coord, files)), coord, domain.AnalysisInputs{})
 		if err != nil {
 			t.Fatalf("Analyse returned error: %v", err)

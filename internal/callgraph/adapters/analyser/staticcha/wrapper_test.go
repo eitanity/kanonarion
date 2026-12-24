@@ -1,6 +1,7 @@
 package staticcha_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"log/slog"
 	"reflect"
@@ -95,7 +96,7 @@ func Main() {
 
 func analyseWrapModule(t *testing.T) domain.CallGraphRecord {
 	t.Helper()
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	zipPath := writeZipToTemp(t, makeZip(t, wrapCoord, wrapModuleFiles))
 	rec, err := a.Analyse(context.Background(), zipPath, wrapCoord, domain.AnalysisInputs{})
 	if err != nil {
@@ -220,8 +221,8 @@ func TestAnalyse_ConcreteMethodValueRoundTripsRegistrationAndInvocation(t *testi
 	}
 }
 
-// TestAnalyse_InterfaceMethodValueWrapperIsNotRecordedAsExact is the case the
-// ticket's "known exactly and by construction" does not cover. A method value
+// TestAnalyse_InterfaceMethodValueWrapperIsNotRecordedAsExact is the case
+// "known exactly and by construction" does not cover. A method value
 // taken on an INTERFACE wraps a method nobody wrote a single body for; the
 // callee set is whatever implements it. Recording that as Direct would launder
 // a class-hierarchy over-approximation into the one confidence rank that means

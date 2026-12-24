@@ -81,7 +81,7 @@ func assumeUsableToolchain(context.Context, string, []string) (string, error) { 
 // load that had none, and the run's failure is then filed as the module's
 // property and cached forever.
 //
-// This is the classification the ticket for this axis calls "at the boundary,
+// This is the classification "at the boundary,
 // where the go/packages error is still a value rather than prose": the decision
 // is made here, once, at the moment of failure, and travels on the record. No
 // later reader re-derives it from a string.

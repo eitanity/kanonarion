@@ -2,6 +2,7 @@ package govulncheck
 
 import (
 	"bytes"
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -57,7 +58,7 @@ const projectStreamFixture = `
 //
 // The identical fixture is parsed compact and indented: the two must agree.
 func TestParseResultsByModule_IndentedStreamIsNotDiscarded(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 	xtext := coordinatetest.MustNew("golang.org/x/text", "v0.37.0")
 
 	indented := indentStream(t, projectStreamFixture)
@@ -97,7 +98,7 @@ func TestParseResultsByModule_IndentedStreamIsNotDiscarded(t *testing.T) {
 // findings, leaving an isolated source scan structurally unable to report
 // anything at all.
 func TestParseResults_IndentedStreamIsNotDiscarded(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 	indented := indentStream(t, projectStreamFixture)
 
 	findings, err := s.parseResults(t.Context(), strings.NewReader(indented), "golang.org/x/text", domain.ScanModeSource)
@@ -116,7 +117,7 @@ func TestParseResults_IndentedStreamIsNotDiscarded(t *testing.T) {
 // framing change: a stream cut mid-message is a parse that saw less than
 // govulncheck emitted, which must never be reported as a clean verdict.
 func TestStreamMessages_TruncatedStreamIsAnError(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 	indented := indentStream(t, projectStreamFixture)
 	truncated := indented[:len(indented)-40]
 
@@ -135,7 +136,7 @@ func TestStreamMessages_TruncatedStreamIsAnError(t *testing.T) {
 // of a reachability answer and nothing between them, and "which of my
 // dependencies drags this in" could not be answered from it.
 func TestParseResultsByModule_KeepsTheVersionedRoute(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	byModule, err := s.parseResultsByModule(t.Context(), strings.NewReader(projectStreamFixture), domain.ScanModeSource)
 	if err != nil {

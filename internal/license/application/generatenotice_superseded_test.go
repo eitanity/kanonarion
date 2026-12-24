@@ -44,7 +44,7 @@ func TestGenerateNotice_SupersededOnlyCoordinateSaysSo(t *testing.T) {
 	uc := application.NewGenerateNoticeUseCase(
 		supersededLicences{&fakeLicenseStore{}, held},
 		supersedingFacts{&fakeFactStore{}, map[string]bool{"zip:h1:dir=": true}},
-		&fakeBlobStore{}, application.PipelineVersion,
+		&fakeBlobStore{}, application.PipelineVersion, nil,
 	)
 	res, err := uc.Generate(context.Background(), application.NoticeRequest{Coordinates: []coordinate.ModuleCoordinate{coord}})
 	if err != nil {
@@ -59,7 +59,7 @@ func TestGenerateNotice_SupersededOnlyCoordinateSaysSo(t *testing.T) {
 	uc = application.NewGenerateNoticeUseCase(
 		supersededLicences{&fakeLicenseStore{}, held},
 		supersedingFacts{&fakeFactStore{}, nil},
-		&fakeBlobStore{}, application.PipelineVersion,
+		&fakeBlobStore{}, application.PipelineVersion, nil,
 	)
 	res, err = uc.Generate(context.Background(), application.NoticeRequest{Coordinates: []coordinate.ModuleCoordinate{coord}})
 	if err != nil {

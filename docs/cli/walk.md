@@ -118,7 +118,7 @@ Each text row names the walk, its root module, start time, status, scope and
 recorded platform, which is what `--goos`/`--goarch` match:
 
 ```
-01M4VFZT1GA721ZWJNE823C139  example.com/mod@local  2026-10-13T20:41:43Z  succeeded  scope=code  platform=linux/amd64  depth=full  nodes=4 failures=0
+01KR0000000000000000000025  example.com/mod@local  2026-10-13T20:41:43Z  succeeded  scope=code  platform=linux/amd64  depth=full  nodes=4 failures=0
 ```
 
 A walk rooted at a published `module@version` resolves no platform and prints
@@ -270,7 +270,7 @@ the ID was compared against:
 ```
 the <id-b> argument named a walk the store does not hold; no walk record matched walk id "01NOPE" — the
 value is compared for exact equality against the walk id of all 14 walk record(s) in the store (e.g.
-01KZECZ66M1BM4NT10RWXN359N); to list every walk record: kanonarion walk-list --limit 0
+01KR0000000000000000000014); to list every walk record: kanonarion walk-list --limit 0
 ```
 
 ## `go.mod` walks
@@ -376,16 +376,16 @@ dropped.
 
 **Toolchain-unavailable fallback.** Under `--tool` and `--project`, if `go` is
 absent or `go list` fails (incomplete `go.sum`, restricted network, a
-vendor-only tree), the walk falls back to the go.mod require directives. That
-set is not the set that compiles, so the walk is recorded `partial` with reason
-`build_list_unavailable: …` and the command exits `1`. The toolchain's own reason is printed under
-`build list unavailable:` and recorded on the walk at
-`.graph.build_list_unavailable`, so `walk-show` states it too. `--allow-partial`
-exits `0` as it does for any partial walk.
+vendor-only tree), the walk falls back to the go.mod require directives, not the
+set that compiles, and is recorded `partial` with reason
+`build_list_unavailable: …`. It exits `1` (`0` with `--allow-partial`). The
+reason is printed under `build list unavailable:` and is at
+`.graph.build_list_unavailable`. A `go.sum` mismatch exits `10`, as does an
+entry missing under `--from-modcache` or for a private module.
 
 The default code scope has no fallback: it is the import closure `go list
 -deps` resolves, and no require directive states it. Without `go`, or when
-`go list` fails, the walk refuses and exits `20`:
+`go list` fails, the walk refuses and exits `20` (or `10`, as above):
 
 ```
 $ kanonarion walk --gomod ./go.mod
@@ -575,12 +575,12 @@ version and the tag set beside `goos`, `goarch` and `go_version`
 frame is printed as `tinygo/<target> (<goos>/<goarch>)`:
 
 ```console
-$ kanonarion walk-show 01M545E5WQZESCN1480KWPAKV4
+$ kanonarion walk-show 01KR0000000000000000000027
 ...
 build:
   tinygo/pico (linux/arm) under go1.27.2
 $ kanonarion walk-list --tinygo wasip1
-01M545ASCP97M7N350S3VBAQHW  example.com/tagdep@local  2026-10-17T05:28:38.550365743Z  succeeded  scope=code  platform=tinygo/wasip1 (wasip1/wasm)  depth=full  nodes=3 failures=0
+01KR0000000000000000000026  example.com/tagdep@local  2026-10-17T05:28:38.550365743Z  succeeded  scope=code  platform=tinygo/wasip1 (wasip1/wasm)  depth=full  nodes=3 failures=0
 ```
 
 **The walk records who supplies the standard library.** TinyGo replaces part
@@ -597,7 +597,7 @@ follows each standard package's files to where they really live: in TinyGo's
 - `packages` on the `stdlib` node: the standard packages Go supplies.
 
 ```console
-$ kanonarion walk-show 01M574CJB0W75P6DEF00F3V1EM --json | jq '.graph.nodes[] | select(.resolution_source=="tinygo") | .tinygo.packages | length'
+$ kanonarion walk-show 01KR0000000000000000000029 --json | jq '.graph.nodes[] | select(.resolution_source=="tinygo") | .tinygo.packages | length'
 16
 ```
 
@@ -642,7 +642,7 @@ The result is `tinygo.custody` on the TinyGo node:
 | `not_established` | the files no anchor could check, grouped by reason: each `reason` once, with its `paths` sorted |
 
 ```console
-$ kanonarion walk-show 01M5K9NHJQSW5Z23YEWTTF4SQG --json | jq '.graph.nodes[] | select(.tinygo) | .tinygo.custody | {verified_by_module, verified_by_release, differs, not_established}'
+$ kanonarion walk-show 01KR0000000000000000000030 --json | jq '.graph.nodes[] | select(.tinygo) | .tinygo.custody | {verified_by_module, verified_by_release, differs, not_established}'
 {
   "verified_by_module": 185,
   "verified_by_release": 3,
@@ -1126,7 +1126,7 @@ nothing.
 | `2` | Failed walk |
 | `3` | Cancelled |
 | `4` | The walk you named does not exist (`walk-show`, `walk-diff`, `walk-list --walk-id`, `walk-list --latest-success`). `walk-diff` names which of its two IDs was missing. Also: the walk is stored but this build cannot reproduce it (see above) |
-| `10` | Walk record integrity check failed |
+| `10` | Walk record or `go.sum` check failed |
 | `20` | Configuration error |
 
 ## Relation to other stages

@@ -3,6 +3,7 @@ package osv_test
 import (
 	"archive/zip"
 	"bytes"
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"compress/gzip"
 	"context"
 	"crypto/rand"
@@ -152,7 +153,7 @@ func TestSnapshot_ReturnsBulkZipWithLayout(t *testing.T) {
 	srv, _ := buildFakeServer(t)
 	defer srv.Close()
 
-	db := osv.New(clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
+	db := osv.New(goenv.New(), clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
 	snap, rc, err := db.Snapshot(t.Context())
 	if err != nil {
 		t.Fatalf("Snapshot: %v", err)
@@ -192,7 +193,7 @@ func TestSnapshot_IssuesSingleRequest(t *testing.T) {
 	srv, zipHits := buildFakeServer(t)
 	defer srv.Close()
 
-	db := osv.New(clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
+	db := osv.New(goenv.New(), clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
 	_, rc, err := db.Snapshot(t.Context())
 	if err != nil {
 		t.Fatalf("Snapshot: %v", err)
@@ -206,7 +207,7 @@ func TestSnapshot_IssuesSingleRequest(t *testing.T) {
 
 func TestGetSnapshot_DelegatesToStore(t *testing.T) {
 	store := &fakeVulnStore{content: "snapshot-content"}
-	db := osv.New(nil, store, testClock)
+	db := osv.New(goenv.New(), nil, store, testClock)
 
 	snap := vulntest.MustNew("govulndb", "v2024-01-01")
 	rc, err := db.GetSnapshot(t.Context(), snap)
@@ -230,7 +231,7 @@ func TestSnapshot_ServerError_ReturnsError(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	db := osv.New(clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
+	db := osv.New(goenv.New(), clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
 	_, _, err := db.Snapshot(t.Context())
 	if err == nil {
 		t.Fatal("expected error on server 500, got nil")
@@ -244,7 +245,7 @@ func TestSnapshot_RateLimited_ReturnsRetryAfter(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	db := osv.New(clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
+	db := osv.New(goenv.New(), clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
 	_, _, err := db.Snapshot(t.Context())
 	if err == nil {
 		t.Fatal("expected error on HTTP 429, got nil")
@@ -290,7 +291,7 @@ func TestSnapshot_FailsClosedOnLayout(t *testing.T) {
 			}))
 			defer srv.Close()
 
-			db := osv.New(clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
+			db := osv.New(goenv.New(), clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
 			_, _, err := db.Snapshot(t.Context())
 			if err == nil {
 				t.Fatalf("expected fail-closed error for %s, got nil", tc.name)
@@ -463,7 +464,7 @@ func TestSnapshot_LogsByteProgress(t *testing.T) {
 	var logBuf bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logBuf, nil))
 
-	db := osv.New(clientRewritingTo(t, srv), &fakeVulnStore{}, testClock).WithLogger(logger)
+	db := osv.New(goenv.New(), clientRewritingTo(t, srv), &fakeVulnStore{}, testClock).WithLogger(logger)
 	_, rc, err := db.Snapshot(t.Context())
 	if err != nil {
 		t.Fatalf("Snapshot: %v", err)
@@ -505,7 +506,7 @@ const pinnedSnapshotVersion = "2026-07-27T20:14:16Z"
 // service happens to publish today.
 func advisorySnapshotDB(t *testing.T, modules []map[string]any, advisories map[string]string) *osv.Database {
 	t.Helper()
-	return osv.New(nil, &fakeVulnStore{content: string(advisorySnapshotZip(t, modules, advisories))}, testClock)
+	return osv.New(goenv.New(), nil, &fakeVulnStore{content: string(advisorySnapshotZip(t, modules, advisories))}, testClock)
 }
 
 // advisorySnapshotZip builds a stored snapshot in the published layout: the
@@ -679,17 +680,17 @@ func TestLookupFindings_UnreadableSnapshotIsRefused(t *testing.T) {
 	}{
 		{
 			name:     "the store will not produce the snapshot",
-			db:       osv.New(nil, &failingSnapshotStore{err: errors.New("blob missing")}, testClock),
+			db:       osv.New(goenv.New(), nil, &failingSnapshotStore{err: errors.New("blob missing")}, testClock),
 			identity: pinnedSnapshot(t),
 		},
 		{
 			name:     "the stored bytes are not an archive",
-			db:       osv.New(nil, &fakeVulnStore{content: "not a zip"}, testClock),
+			db:       osv.New(goenv.New(), nil, &fakeVulnStore{content: "not a zip"}, testClock),
 			identity: pinnedSnapshot(t),
 		},
 		{
 			name: "the archive carries no modules index",
-			db: osv.New(nil, &fakeVulnStore{content: string(buildVulnDBZip(t, []zipEntry{
+			db: osv.New(goenv.New(), nil, &fakeVulnStore{content: string(buildVulnDBZip(t, []zipEntry{
 				{name: "index/db.json", content: []byte(`{"modified":"` + pinnedSnapshotVersion + `"}`)},
 			}))}, testClock),
 			identity: pinnedSnapshot(t),
@@ -806,7 +807,7 @@ func TestLookupFindings_MultiRangeBackport(t *testing.T) {
 		{"v1.25.12", false},     // base branch fixed
 		{"v1.25.13", false},     // above base fix, below 1.26 introduced
 		{"v1.26.4", true},       // 1.26 branch, unpatched
-		{"v1.26.5", false},      // 1.26 branch fixed (the ticket case)
+		{"v1.26.5", false},      // 1.26 branch fixed (the defect case)
 		{"v1.26.6", false},      // above 1.26 fix, below 1.27 introduced
 		{"v1.27.0-rc.1", true},  // 1.27 branch, unpatched pre-release
 		{"v1.27.0-rc.2", false}, // 1.27 branch fixed
@@ -942,7 +943,7 @@ func TestLatestVersion_ReadsTheStandaloneIndexWithoutTheBody(t *testing.T) {
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 
-	db := osv.New(clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
+	db := osv.New(goenv.New(), clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
 	got, err := db.LatestVersion(t.Context())
 	if err != nil {
 		t.Fatalf("LatestVersion: %v", err)
@@ -966,7 +967,7 @@ func TestLatestVersion_RefusesAnEmptyGeneration(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	db := osv.New(clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
+	db := osv.New(goenv.New(), clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
 	if _, err := db.LatestVersion(t.Context()); err == nil {
 		t.Fatal("an index with no modified field was accepted as a generation")
 	}
@@ -981,7 +982,7 @@ func TestLatestVersion_ServerError_ReturnsError(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	db := osv.New(clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
+	db := osv.New(goenv.New(), clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
 	if _, err := db.LatestVersion(t.Context()); err == nil {
 		t.Fatal("expected error on server 500, got nil")
 	}
@@ -1010,7 +1011,7 @@ func TestPublishedAdvisoryIndex_ReadsTheStandaloneIndexWithoutTheBody(t *testing
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 
-	db := osv.New(clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
+	db := osv.New(goenv.New(), clientRewritingTo(t, srv), &fakeVulnStore{}, testClock)
 	got, err := db.PublishedAdvisoryIndex(t.Context())
 	if err != nil {
 		t.Fatalf("PublishedAdvisoryIndex: %v", err)
@@ -1038,7 +1039,7 @@ func TestSnapshotAdvisoryIndex_ReadsTheStoredSnapshotsOwnIndex(t *testing.T) {
 		{name: "ID/GO-2026-0001.json", content: []byte(`{"id":"GO-2026-0001"}`)},
 	})
 
-	db := osv.New(nil, &fakeVulnStore{content: string(zipBody)}, testClock)
+	db := osv.New(goenv.New(), nil, &fakeVulnStore{content: string(zipBody)}, testClock)
 	got, err := db.SnapshotAdvisoryIndex(t.Context(), vulntest.MustNew("vuln.go.dev", "2026-07-27T20:14:16Z"))
 	if err != nil {
 		t.Fatalf("SnapshotAdvisoryIndex: %v", err)
@@ -1057,7 +1058,7 @@ func TestSnapshotAdvisoryIndex_RefusesASnapshotWithoutAnIndex(t *testing.T) {
 		{name: "index/db.json", content: []byte(`{"modified":"2026-07-27T20:14:16Z"}`)},
 	})
 
-	db := osv.New(nil, &fakeVulnStore{content: string(zipBody)}, testClock)
+	db := osv.New(goenv.New(), nil, &fakeVulnStore{content: string(zipBody)}, testClock)
 	if _, err := db.SnapshotAdvisoryIndex(t.Context(), vulntest.MustNew("vuln.go.dev", "2026-07-27T20:14:16Z")); err == nil {
 		t.Fatal("a snapshot with no index/modules.json was accepted")
 	}

@@ -16,7 +16,7 @@ import (
 // the one goenv.Toolchains settles on for it, the installed go when it satisfies
 // the tree's go line and otherwise one already unpacked here, never a download.
 // goBinary may be empty for "go" on PATH; an empty dir is a tree with no go.mod.
-func Toolchain(ctx context.Context, goBinary, dir string) (goenv.OnDiskToolchain, error) {
+func Toolchain(ctx context.Context, env *goenv.Env, goBinary, dir string) (goenv.OnDiskToolchain, error) {
 	if goBinary == "" {
 		goBinary = "go"
 	}
@@ -28,7 +28,7 @@ func Toolchain(ctx context.Context, goBinary, dir string) (goenv.OnDiskToolchain
 		defer func() { _ = os.RemoveAll(tmp) }()
 		dir = tmp
 	}
-	tcs := goenv.NewToolchains()
+	tcs := env.NewToolchains()
 	defer func() { _ = tcs.Close() }()
 	base := pinnedEnv()
 	// `go list -m` refuses a go line the running toolchain does not satisfy; any
@@ -52,7 +52,7 @@ func Toolchain(ctx context.Context, goBinary, dir string) (goenv.OnDiskToolchain
 // NamedToolchain is the toolchain name ("go1.27.3") a recorded walk resolved
 // under: the installed go when it is that version, otherwise one already
 // unpacked here, never a download. A host holding neither is refused by name.
-func NamedToolchain(ctx context.Context, goBinary, name string) (goenv.OnDiskToolchain, error) {
+func NamedToolchain(ctx context.Context, env *goenv.Env, goBinary, name string) (goenv.OnDiskToolchain, error) {
 	if goBinary == "" {
 		goBinary = "go"
 	}
@@ -65,7 +65,7 @@ func NamedToolchain(ctx context.Context, goBinary, name string) (goenv.OnDiskToo
 	if err != nil || installed.Name == name {
 		return installed, err
 	}
-	if tc, ok := goenv.OnDiskToolchainNamed(name); ok {
+	if tc, ok := env.OnDiskToolchainNamed(name); ok {
 		return tc, nil
 	}
 	return goenv.OnDiskToolchain{}, fmt.Errorf("the walk was resolved under %s, which is neither the installed Go (%s) nor unpacked "+

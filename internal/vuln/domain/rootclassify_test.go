@@ -138,7 +138,7 @@ func TestClassifyRouteRoot_NoRouteIsNotClassified(t *testing.T) {
 	}
 }
 
-// TestClassifyRouteRoot_ClosureRooted covers the --gomod case the ticket names:
+// TestClassifyRouteRoot_ClosureRooted covers the --gomod case:
 // where the analysis was not rooted at the application, the answer says so and
 // names the command that would root it there, instead of presenting a
 // dependency's own entry point as the project's.
@@ -204,7 +204,7 @@ func TestClassifyRouteRoot_ClosureRooted(t *testing.T) {
 }
 
 // TestClassifyRouteRoot_InternalNamesTheNextStep exists because "internal" is
-// the answer for the case the ticket's own evidence wanted closed by hand: the
+// the answer for the case that was closed by hand: the
 // route begins several hops below the handler that drives it. The classification
 // must hand the reader the command that walks those hops, or it has replaced one
 // dead end with another.

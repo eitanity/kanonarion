@@ -9,6 +9,8 @@ kanonarion vuln-scan-list [walk-id] [flags]
 kanonarion vuln-scan-show <run-id> [flags]
 kanonarion vuln-show <module>@<version> [flags]
 kanonarion vuln-by-id <finding-id> [flags]
+kanonarion vuln-advisory-list [flags]
+kanonarion vuln-advisory-show <id> [flags]
 kanonarion vuln-snapshot-list [flags]
 kanonarion vuln-snapshot-show <source> <version> [flags]
 ```
@@ -207,7 +209,7 @@ tinygo code: 16 of 39 standard-library package(s) in this build are TinyGo's cod
 before anything runs, and names the command that scans it:
 
 ```console
-$ kanonarion vuln-scan 01M5487W409X025Z1QAE6KA7MV
+$ kanonarion vuln-scan 01KR0000000000000000000028
 error: execute root command: vuln-scan <walk-id> cannot scan a walk recorded under tinygo/pico (linux/arm): a TinyGo frame reaches the scan only through the manifest; run vuln-scan --gomod /path/to/project/go.mod --tinygo pico
 ```
 
@@ -467,7 +469,7 @@ When a scan run of the same walk against the same advisory snapshot already
 exists, its result is served and `govulncheck` does not run:
 
 ```
-vulnerability scan: reused run vscan-01KZ0DJEV5XKAV1PSN1JM47D37-1785646889502117346 of 2026-08-02T05:01:35Z against snapshot vuln.go.dev@2026-07-27T20:14:16Z; nothing was re-scanned, and its 4 reachability answers came from the source that run read, which this run did not re-read (--force to re-measure)
+vulnerability scan: reused run vscan-01KR0000000000000000000008-1785646889502117346 of 2026-08-02T05:01:35Z against snapshot vuln.go.dev@2026-07-27T20:14:16Z; nothing was re-scanned, and its 4 reachability answers came from the source that run read, which this run did not re-read (--force to re-measure)
 ```
 
 The line names the run whose answers you are reading and when it was made. The
@@ -485,7 +487,10 @@ A stored run is served only when the walk, the advisory snapshot (source,
 version and seal) and the scan pipeline version all match, **and** the stored
 run's coverage is complete — a partial or failed run is never served. The
 snapshot's retrieval time is not compared: two downloads of one generation with
-one seal are one advisory database. `--force` re-measures. `--fresh` refreshes the advisory database and re-measures
+one seal are one advisory database. A run judged against an older stored
+snapshot is also served when the newest stored snapshot lists identical
+advisories for every module in the walk; the line then names both snapshots and
+the module count, and `--json` carries it as `reuse.current_against`. `--force` re-measures. `--fresh` refreshes the advisory database and re-measures
 only when the refresh changes an advisory listed for a module in this walk.
 
 For a walk of a project, one further condition applies: the project directory
@@ -599,14 +604,14 @@ before anything is served the scan re-resolves the scope and compares the module
 set against the selected walk's own nodes. Two outcomes, both stated on stderr:
 
 ```
-manifest re-resolved: 126 module versions, identical to walk 01KZ3VA296P8KTP265M6CDBCHB
+manifest re-resolved: 126 module versions, identical to walk 01KR0000000000000000000009
 ```
 
 The build is the one that walk recorded, so the run proceeds exactly as before —
 including serving a stored scan run for it.
 
 ```
-the manifest no longer resolves to walk 01KZ3VA296P8KTP265M6CDBCHB: 1 changed (github.com/golang-jwt/jwt/v4 v4.5.1 -> v4.5.2); it now resolves 126 module versions, that walk recorded 126
+the manifest no longer resolves to walk 01KR0000000000000000000009: 1 changed (github.com/golang-jwt/jwt/v4 v4.5.1 -> v4.5.2); it now resolves 126 module versions, that walk recorded 126
 re-walking ./go.mod before scanning: no stored run describes this build
 ```
 
@@ -879,7 +884,7 @@ than printed as though it resolves:
 
 ```
 $ kanonarion vuln-scan-list --limit 0
-vscan-01KYBTWG8TW0KY1ME26KXZTH6X-1784956207339475210  walk=01KYBTWG8TW0KY1ME26KXZTH6X  status=Affected      2026-07-25T05:12:12Z  inputs unresolvable: walk absent from this store
+vscan-01KR0000000000000000000006-1784956207339475210  walk=01KR0000000000000000000006  status=Affected      2026-07-25T05:12:12Z  inputs unresolvable: walk absent from this store
 ```
 
 The findings stand; what cannot be recovered is *what was scanned* - which
@@ -1022,7 +1027,7 @@ notice: 279 of 283 module(s) this run names are recorded at pipeline v26, holdin
         not repair this run: a run names the records it was built from, so a new scan
         writes new records beside these and leaves this run reading as it does.
         Scan the walk again for a current answer:
-          kanonarion vuln-scan 01KZ6TG0NS1B8TYTV5YXCC6T3W --reachability
+          kanonarion vuln-scan 01KR0000000000000000000013 --reachability
 ```
 
 Re-scanning the walk does not change how this run renders. It produces a **new**
@@ -1130,11 +1135,11 @@ project was scanned last.
 $ kanonarion vuln-show github.com/pkg/errors@v0.9.1
 error: execute root command: the store holds github.com/pkg/errors@v0.9.1 in 6 consumer frames, and this question names none:
   target-rooted:code.eitanity.com/kanonarion@local
-  target-rooted:github.com/AustralianCyberSecurityCentre/azul-bedrock/v13@local
-  target-rooted:github.com/cortezaproject/corteza/server@local
-  target-rooted:github.com/grafana/loki/v3@local
-  target-rooted:github.com/guacsec/guac@local
-  target-rooted:ragflow@local
+  target-rooted:example.com/api@local
+  target-rooted:example.com/app@local
+  target-rooted:example.com/cli@local
+  target-rooted:example.com/svc@local
+  target-rooted:example.com/web@local
 name the build you mean: kanonarion vuln-show github.com/pkg/errors@v0.9.1 --walk-id <walk of that build>, or kanonarion vuln-show github.com/pkg/errors@v0.9.1 --gomod <path/to/go.mod>
 kanonarion vuln-show github.com/pkg/errors@v0.9.1 --history lists every stored record and the frame it was measured in
 ```
@@ -1151,7 +1156,7 @@ records and findings sit in it:
 ```
 $ kanonarion vuln-show golang.org/x/crypto@v0.31.0
 error: execute root command: no vulnerability record for golang.org/x/crypto@v0.31.0 that this build serves: it reads pipeline v27 and the store holds this coordinate at pipeline v26 (16 record(s), 252 finding(s)). A superseded record is not served, so this answer is empty for want of a scan at this generation — the module has been vuln-scanned, and this is a stale cache, not a coverage gap. Re-scan it — the walk that measured it most recently, of the 3 that hold it:
-  kanonarion vuln-scan 01M0VG1267S1XDJGDFZTVRPM84 --reachability
+  kanonarion vuln-scan 01KR0000000000000000000021 --reachability
 ```
 
 The command named is the one that resolves for the records held. `vuln-scan
@@ -1395,7 +1400,7 @@ an older pipeline version and are replaced by a re-scan.
 ```
 $ kanonarion vuln-show github.com/gorilla/csrf@v1.7.3
 github.com/gorilla/csrf@v1.7.3 - Affected
-  Walk:            01KWA68CG1PT0R1PTT1X75HFAW
+  Walk:            01KR0000000000000000000005
   First validated: 2026-06-29T17:19:15Z  (against this snapshot at pipeline v27, not first awareness)
                    first observation: kanonarion store ledger --event-type vuln_finding_observed --module github.com/gorilla/csrf@v1.7.3
   Last validated:  2026-06-29T17:19:15Z
@@ -1417,7 +1422,7 @@ github.com/gin-gonic/gin@v1.6.2 - Affected
 
 $ kanonarion vuln-show go.etcd.io/bbolt@v1.4.3
 go.etcd.io/bbolt@v1.4.3 — Withdrawn
-  Walk:            01KYKDXSM74WQ9FBSN7WX0S97P
+  Walk:            01KR0000000000000000000007
   First validated: 2026-07-28T06:06:20Z  (against this snapshot at pipeline v27, not first awareness)
                    first observation: kanonarion store ledger --event-type vuln_finding_observed --module go.etcd.io/bbolt@v1.4.3
   Last validated:  2026-07-28T06:06:20Z
@@ -1430,7 +1435,7 @@ go.etcd.io/bbolt@v1.4.3 — Withdrawn
 
 $ kanonarion vuln-show www.velocidex.com/golang/velociraptor@v0.76.6
 www.velocidex.com/golang/velociraptor@v0.76.6 - Unscannable (generated-assets-missing)
-  Walk:     01KV3N2T20MWT7MPJPW4YAQM2F
+  Walk:     01KR0000000000000000000004
   Scanned:  2026-06-16T08:51:03Z
   Snapshot: vuln.go.dev@2026-06-02T21:39:47Z
   Reason:   source analysis unavailable: missing generated or embedded assets (module requires a code-generation step not present in the module zip); results are metadata-only; govulncheck established no reachability
@@ -1894,6 +1899,68 @@ rooting.
 
 ---
 
+### `vuln-advisory-list`
+
+List the advisories in one stored snapshot (the newest by default), newest
+publication first.
+
+```
+kanonarion vuln-advisory-list [flags]
+```
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--module` | *(none)* | Only advisories affecting this module path (exact) |
+| `--symbol` | *(none)* | Only advisories naming this function, bare (`Parse`) or package-qualified (`golang.org/x/net/html.Parse`) |
+| `--state` | *(none)* | `live` or `withdrawn` |
+| `--since` | *(none)* | Only advisories modified at or after this time: RFC3339, or a date read as midnight UTC |
+| `--fresh` | `false` | Bring the stored database up to date first |
+| `--snapshot-source`, `--snapshot-version` | *(newest)* | Read this stored snapshot; both or neither |
+| `--limit`, `--offset` | `20`, `0` | Paging; `--limit 0` lists every match |
+
+```
+$ kanonarion vuln-advisory-list --since 2026-12-04
+snapshot vuln.go.dev@2026-12-11T21:51:05Z holds 4960 advisories; 132 match (modified at or after 2026-12-04T00:00:00Z)
+GO-2026-7043   live       new       no CVE  github.com/blakesmith/ar  names no function
+GO-2026-6278   withdrawn  withdrawn no CVE  github.com/gorilla/websocket  34 functions
+GO-2026-6964   live       changed   CVE-2026-102943  github.com/dagucloud/dagu  names no function
+```
+
+Under `--since` each row says whether the advisory is `new`, `changed` or
+`withdrawn` in the window. A snapshot published before `--since` cannot cover
+it, and the listing says so and names `--fresh`. `--symbol` states how many of
+the advisories it was compared with name no function at all.
+
+Without `--fresh` nothing is fetched. `--fresh` reads the published generation
+and downloads the database only when it differs from the newest stored one; it
+is refused under `GOPROXY=off` and with a pinned snapshot, and a failed refresh
+exits `2` and lists nothing.
+
+`--json` rows carry the aliases, `withdrawn_at`, `review_status`, each module's
+`ranges` and `custom_ranges`, and the functions grouped by package with their
+`goos`/`goarch`.
+
+### `vuln-advisory-show`
+
+Show one advisory from a stored snapshot by its Go id, CVE or GHSA.
+
+```
+kanonarion vuln-advisory-show <id> [--snapshot-source S --snapshot-version V] [flags]
+```
+
+```
+$ kanonarion vuln-advisory-show CVE-2026-33817
+GO-2026-4923  withdrawn 2026-04-08T13:33:56Z
+snapshot:   vuln.go.dev@2026-12-11T21:51:05Z
+...
+```
+
+An id the snapshot does not hold exits `4`, naming the snapshot searched and
+`vuln-advisory-list --fresh`. Function names are as the advisory writes them
+(`Tx.Check`), so they are not a `callers` argument for a method.
+
+---
+
 ### `vuln-snapshot-list`
 
 List all stored vulnerability database snapshots.
@@ -1929,8 +1996,7 @@ the store holds no vulnerability database snapshot at all
   to produce one: kanonarion vuln-scan <walk-id>
 ```
 
-A snapshot is pinned by the scan that judged a walk against it; no command
-fetches one on its own.
+`vuln-advisory-list --fresh` also stores one.
 
 ---
 

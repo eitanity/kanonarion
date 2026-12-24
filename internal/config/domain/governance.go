@@ -5,8 +5,8 @@ import "fmt"
 // This file defines the unified supply-chain governance policy: one coherent
 // schema covering the four supply-chain gaps (replace/exclude,
 // GODEBUG, vendor, FIPS) rather than four ad-hoc additions
-// owns the *shape* and its validation invariants; the gap
-// tickets wire the evaluation rules. Every block reuses the existing
+// owns the *shape* and its validation invariants; the
+// checks wire the evaluation rules. Every block reuses the existing
 // PolicyOutcome vocabulary (allow | notify | warn); an empty/zero outcome is
 // an implicit allow, which is exactly what a pre-v2 config (no governance
 // blocks) resolves to — so the schema bump is additive and back-compatible.

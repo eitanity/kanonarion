@@ -12,9 +12,9 @@ import (
 // TestCallGraphShowJSON_CarriesTheArtefactKind: the dimension that decides how a
 // reachability traversal over this graph is rooted — and therefore whether a
 // negative answer over it could ever be confirmed — reached no read surface at
-// all. Measured before this: callgraph-show --json published 24 keys and
-// artifact_kind was not among them, so a reader could not tell a graph rooted at
-// a library's public API from one rooted at every function an application ships.
+// all: callgraph-show --json did not publish artifact_kind, so a reader could
+// not tell a graph rooted at a library's public API from one rooted at every
+// function an application ships.
 func TestCallGraphShowJSON_CarriesTheArtefactKind(t *testing.T) {
 	for kind, want := range map[cgdomain.ArtifactKind]string{
 		cgdomain.ArtifactApplication:    "Application",

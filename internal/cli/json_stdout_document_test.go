@@ -325,6 +325,8 @@ var jsonStdoutCases = map[string]jsonStdoutCase{
 	"vuln-scan-rescan":      {args: []string{jsonDocWalkID, "--snapshot-source", jsonDocSnapSource, "--snapshot-version", jsonDocSnapshotV}},
 	"vuln-scan-show":        {args: []string{jsonDocScanRunID}},
 	"vuln-show":             {args: []string{jsonDocDepCoord}},
+	"vuln-advisory-list":    {},
+	"vuln-advisory-show":    {args: []string{jsonDocFindingID}},
 	"vuln-snapshot-list":    {},
 	"vuln-snapshot-show":    {args: []string{jsonDocSnapSource, jsonDocSnapshotV}},
 	"walk":                  {argsFn: walkOfflineArgs},

@@ -9,7 +9,7 @@ import "code.eitanity.com/kanonarion/internal/coordinate"
 // Coordinate, with the original require coordinate in OriginalCoordinate, but a
 // require/import-derived scope only ever names the original (`go list` never
 // surfaces the replacement); testing both identities is what keeps a
-// replace-to-fork dependency (e.g. mattn/go-sqlite3 => rqlite/go-sqlite3) whose
+// replace-to-fork dependency (e.g. upstream/lib => fork/lib) whose
 // replacement is not independently required. Matching only one identity silently
 // drops it, losing its whole capability, licence, and vulnerability surface.
 //

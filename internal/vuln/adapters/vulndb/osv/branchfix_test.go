@@ -64,7 +64,7 @@ func lookupOne(t *testing.T, path, indexFixed, id, advisory, version string) (fi
 	return findings[0].FixedIn, findings[0].AffectedRange
 }
 
-// TestLookupFindings_FixIsTheContainingBranchsFix is the ticket's own case. A
+// TestLookupFindings_FixIsTheContainingBranchsFix is the defect's case. A
 // version on the middle branch is told to move to the middle branch's fix, not
 // to the release candidate at the end of the list — which is what the index's
 // single collapsed "fixed" value says, and what was being reported.
@@ -99,7 +99,7 @@ func TestLookupFindings_FixTracksTheVersionAcrossBranches(t *testing.T) {
 }
 
 // TestLookupFindings_BranchFixAppliesToModulePaths is the family half of the
-// ticket's acceptance: the same selection, on a module that is not the standard
+// acceptance: the same selection, on a module that is not the standard
 // library.
 func TestLookupFindings_BranchFixAppliesToModulePaths(t *testing.T) {
 	fixed, _ := lookupOne(t, "example.com/text", "0.40.0-rc.1", "GO-2026-9201", moduleThreeBranchAdvisory, "v0.39.0")

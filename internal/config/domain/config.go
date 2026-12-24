@@ -84,7 +84,7 @@ type Config struct {
 	Staleness             StalenessConfig
 
 	// Unified supply-chain governance policy. Each block is a
-	// top-level config section; rules are wired by the gap tickets
+	// top-level config section; rules are wired by the supply-chain checks
 	// A zero-value block resolves to implicit allow.
 	DirectivePolicy DirectivePolicy
 	GoDebugPolicy   GoDebugPolicy
@@ -358,9 +358,7 @@ type StalenessConfig struct {
 	// The probe asks about a module path one major above the pin, which for
 	// almost every module does not exist. It is therefore one request per module
 	// in the dependency closure, and issuing them one at a time is what made a
-	// 552-module sweep take tens of minutes. Measured against proxy.golang.org
-	// over 554 real candidates: serial ~1.3 s each, 8-wide 0.194 s each,
-	// 16-wide 0.019 s each warm.
+	// sweep of a large closure take tens of minutes.
 	//
 	// It bounds load, not lost answers. An empty 200 is not concurrency: a
 	// single unloaded request for a cold absent major is held about 56 s while
@@ -436,7 +434,7 @@ func DefaultConfig() Config {
 		// Default governance posture. The highest-risk classes
 		// local-path replace, patched-version exclusion, security-weakening
 		// GODEBUG settings, vendor drift — are flagged by default; benign
-		// classes pass. Gap tickets refine the evaluation semantics.
+		// classes pass. Supply-chain checks refine the evaluation semantics.
 		DirectivePolicy: DirectivePolicy{
 			LocalPathReplace:  PolicyOutcomeWarn,
 			ModulePathReplace: PolicyOutcomeWarn,

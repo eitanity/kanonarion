@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"io"
 	"net/http"
@@ -199,7 +200,7 @@ func TestFetchStaleness_SurvivesATransientEmptyProxyAnswer(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	proxy, err := proxyadapter.New(srv.URL, true)
+	proxy, err := proxyadapter.New(goenv.New(), srv.URL, true)
 	if err != nil {
 		t.Fatalf("building proxy client: %v", err)
 	}
@@ -237,7 +238,7 @@ func TestFetchStaleness_AbsentPathIsNotRetriedAndRendersAsBefore(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	proxy, err := proxyadapter.New(srv.URL, true)
+	proxy, err := proxyadapter.New(goenv.New(), srv.URL, true)
 	if err != nil {
 		t.Fatalf("building proxy client: %v", err)
 	}

@@ -81,7 +81,7 @@ func TestResolveTag_ControlSpawnsWithTheExpectedArgv(t *testing.T) {
 	permittedGit(t)
 	logPath := recordingGit(t)
 
-	commit, err := gitexec.New().ResolveTag(context.Background(), "https://example.com/o/r", "refs/tags/v1.0.0")
+	commit, err := gitexec.New(goenv.New()).ResolveTag(context.Background(), "https://example.com/o/r", "refs/tags/v1.0.0")
 	if err != nil {
 		t.Fatalf("ResolveTag with the network permitted: %v", err)
 	}
@@ -105,7 +105,7 @@ func TestResolveTag_RefusedUnderAirGap(t *testing.T) {
 	airGappedGit(t)
 	logPath := recordingGit(t)
 
-	_, err := gitexec.New().ResolveTag(context.Background(), "https://example.com/o/r", "refs/tags/v1.0.0")
+	_, err := gitexec.New(goenv.New()).ResolveTag(context.Background(), "https://example.com/o/r", "refs/tags/v1.0.0")
 	if err == nil {
 		t.Fatal("ResolveTag succeeded under a declared air gap")
 	}
@@ -122,7 +122,7 @@ func TestCheckoutToDir_RefusedUnderAirGap(t *testing.T) {
 	airGappedGit(t)
 	logPath := recordingGit(t)
 
-	err := gitexec.New().CheckoutToDir(context.Background(),
+	err := gitexec.New(goenv.New()).CheckoutToDir(context.Background(),
 		"https://example.com/o/r", "1111111111111111111111111111111111111111", t.TempDir())
 	if err == nil {
 		t.Fatal("CheckoutToDir succeeded under a declared air gap")

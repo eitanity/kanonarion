@@ -24,7 +24,7 @@ import (
 )
 
 // The compile-time assignments below pin every published query use case to the
-// internal use case it must alias (§2.2). Both directions compile only
+// internal use case it must alias. Both directions compile only
 // when the two names denote the identical type, so a re-wired or forked alias
 // fails the build — and proves each query type is reachable through the façade.
 var (
@@ -120,7 +120,7 @@ func TestOpen_QueriesAreCallableAgainstEmptyStore(t *testing.T) {
 	})
 
 	// A read-shaped result type is constructed via its exported fields, not a
-	// constructor (constructors are not part of the contract, §4).
+	// constructor (constructors are not part of the contract).
 	coord := mustCoord(t, "golang.org/x/mod", "v0.35.0")
 
 	_, found, err := queries.Fetch.GetFetchRecord(context.Background(), coord, fetchapp.PipelineVersion)

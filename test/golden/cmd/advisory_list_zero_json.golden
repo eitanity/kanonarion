@@ -1,0 +1,41 @@
+# the filtered zero names the filter and the snapshot
+$ kanonarion vuln-advisory-list --module example.com/absent --state withdrawn --json
+exit 0
+--- stdout ---
+{
+  "records": [],
+  "truncated": false,
+  "limit": 20,
+  "subject": "advisories",
+  "remedy": "--limit 0",
+  "offset": 0,
+  "next_offset": 20,
+  "zero_result": {
+    "subject": "advisory",
+    "filter": {
+      "name": "module and state",
+      "value": "example.com/absent / withdrawn",
+      "compared_against": "affected module paths, then the state",
+      "match": "for exact equality"
+    },
+    "records_considered": 4,
+    "store_empty": false,
+    "paged_past": false,
+    "superseded": null,
+    "superseded_generations": null,
+    "remedy": [
+      "kanonarion vuln-advisory-list"
+    ]
+  },
+  "snapshot": {
+    "source": "vuln.go.dev",
+    "version": "2026-12-11T21:51:05Z"
+  },
+  "advisories_in_snapshot": 4,
+  "matched": 0,
+  "since": null,
+  "symbol": null,
+  "refresh": null
+}
+--- stderr ---
+(empty)

@@ -23,7 +23,7 @@ import (
 // what a measured row emits.
 
 // failingStalenessLookup is a lookup that cannot answer. A live proxy cannot be
-// asked to fail on demand, so the leg the ticket is about is only reachable
+// asked to fail on demand, so the leg under test is only reachable
 // through a fake.
 type failingStalenessLookup struct{ err error }
 

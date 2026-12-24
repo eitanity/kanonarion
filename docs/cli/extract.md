@@ -291,8 +291,11 @@ one names no number the operator chose.
 The child is bounded by the progress it reports, not by how long it has been
 working. It writes one `callgraph progress:` line to stderr each time the
 analysis enters a phase - unpacking, materialising the module cache, loading
-metadata, loading syntax, building SSA, building and walking the call graph -
-and the parent ends it only when **10 minutes pass with no such line**.
+metadata, loading syntax, building SSA, building and walking the call graph,
+writing it to the store, every 500,000 edges written - and the parent ends it
+only when **10 minutes pass with no such line**. The write can outlast the
+analysis: about 21 minutes for the 24,061,648 edges of
+`github.com/go-playground/locales@v0.14.1`.
 
 That is the condition a stalled subprocess actually has. A wall-clock deadline could not
 tell one apart from a healthy analysis of a large module: under

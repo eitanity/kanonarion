@@ -3,7 +3,6 @@ package goenv
 import (
 	"slices"
 	"strings"
-	"sync"
 
 	"golang.org/x/mod/module"
 )
@@ -14,28 +13,35 @@ import (
 
 // NoProxy reports whether path must never be named to a module proxy, and the
 // variable whose pattern said so: GONOPROXY when it is set, else GOPRIVATE.
-func NoProxy(path string) (string, bool) {
-	if Value("GONOPROXY") != "" {
-		return matchVariable(path, "GONOPROXY")
+func (e *Env) NoProxy(path string) (string, bool) {
+	if e.Value("GONOPROXY") != "" {
+		return e.matchVariable(path, "GONOPROXY")
 	}
-	return matchVariable(path, "GOPRIVATE")
+	return e.matchVariable(path, "GOPRIVATE")
+}
+
+// PrivateModulePath reports a module path GONOPROXY (else GOPRIVATE) names:
+// no proxy is ever asked about it.
+func (e *Env) PrivateModulePath(path string) bool {
+	_, ok := e.NoProxy(path)
+	return ok
 }
 
 // HasNoProxyPatterns reports whether NoProxy can match any path at all, so a
 // caller can skip wiring a route no module will take.
-func HasNoProxyPatterns() bool {
-	if Value("GONOPROXY") != "" {
-		return len(patternsOf("GONOPROXY")) > 0
+func (e *Env) HasNoProxyPatterns() bool {
+	if e.Value("GONOPROXY") != "" {
+		return len(e.patternsOf("GONOPROXY")) > 0
 	}
-	return len(patternsOf("GOPRIVATE")) > 0
+	return len(e.patternsOf("GOPRIVATE")) > 0
 }
 
 // NoSumDB reports whether the checksum database is skipped for path, and the
 // variable whose pattern said so. It skips the union of GONOSUMDB, GONOSUMCHECK
 // (in its pattern form) and GOPRIVATE, which is stricter than Go's either-or.
-func NoSumDB(path string) (string, bool) {
+func (e *Env) NoSumDB(path string) (string, bool) {
 	for _, name := range []string{"GONOSUMDB", "GONOSUMCHECK", "GOPRIVATE"} {
-		if v, ok := matchVariable(path, name); ok {
+		if v, ok := e.matchVariable(path, name); ok {
 			return v, true
 		}
 	}
@@ -43,10 +49,10 @@ func NoSumDB(path string) (string, bool) {
 }
 
 // NoSumDBPatterns returns every pattern NoSumDB matches against.
-func NoSumDBPatterns() []string {
+func (e *Env) NoSumDBPatterns() []string {
 	var out []string
 	for _, name := range []string{"GOPRIVATE", "GONOSUMCHECK", "GONOSUMDB"} {
-		out = append(out, patternsOf(name)...)
+		out = append(out, e.patternsOf(name)...)
 	}
 	return out
 }
@@ -63,8 +69,8 @@ func MatchesPathPattern(pattern, path string) bool {
 	return module.MatchPrefixPatterns(pattern, path)
 }
 
-func matchVariable(path, name string) (string, bool) {
-	for _, p := range patternsOf(name) {
+func (e *Env) matchVariable(path, name string) (string, bool) {
+	for _, p := range e.patternsOf(name) {
 		if MatchesPathPattern(p, path) {
 			return name, true
 		}
@@ -72,24 +78,19 @@ func matchVariable(path, name string) (string, bool) {
 	return "", false
 }
 
-var (
-	patternMu    sync.Mutex
-	patternCache = map[string][]string{}
-)
-
 // patternsOf parses a variable's pattern list once per value it takes, so the
 // list a process routes by is read once and a test that changes it is seen.
-func patternsOf(name string) []string {
-	raw := Value(name)
+func (e *Env) patternsOf(name string) []string {
+	raw := e.Value(name)
 	// GONOSUMCHECK=1 switches the checksum database off for every module; read
 	// as a pattern it would match only the module path "1".
 	if name == "GONOSUMCHECK" && IsBooleanTrue(raw) {
 		return nil
 	}
 	key := name + "=" + raw
-	patternMu.Lock()
-	defer patternMu.Unlock()
-	if p, ok := patternCache[key]; ok {
+	e.patternMu.Lock()
+	defer e.patternMu.Unlock()
+	if p, ok := e.patternMap[key]; ok {
 		return p
 	}
 	var out []string
@@ -98,6 +99,6 @@ func patternsOf(name string) []string {
 			out = append(out, p)
 		}
 	}
-	patternCache[key] = out
+	e.patternMap[key] = out
 	return out
 }

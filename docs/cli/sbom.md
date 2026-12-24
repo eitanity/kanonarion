@@ -468,8 +468,8 @@ stderr:
 
 ```
 sbom generated with undetermined licences: 2 component(s) with no licence
-identity: github.com/dgryski/dgoogauth@v0.0.0-20190221195224-5a805980a5f3, ... —
-run 'kanonarion license github.com/dgryski/dgoogauth@v0.0.0-20190221195224-5a805980a5f3',
+identity: example.com/lib@v0.0.0-20190221195224-5a805980a5f3, ... —
+run 'kanonarion license example.com/lib@v0.0.0-20190221195224-5a805980a5f3',
 and the same for the other 1 component(s) named
 ```
 

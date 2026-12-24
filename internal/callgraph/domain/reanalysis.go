@@ -101,7 +101,7 @@ func ForcedReanalysisInstruction(coord coordinate.ModuleCoordinate, dir string) 
 // The two forms exist because the fallback is not an invocation. A local
 // coordinate whose working tree nothing names produces a SENTENCE, and splicing
 // a sentence into "extract it with: …" composes text that reads as a command
-// and is not one — measured on a live store, a refusal ended "extract it with:
+// and is not one — a refusal ended "extract it with:
 // no stored record names the working tree, so run kanonarion local from inside
 // it". A slot takes a command or takes nothing.
 //
@@ -212,8 +212,9 @@ const MissingChecksumRemedy = "go mod tidy"
 //
 // --force is owed exactly when the stored record would otherwise answer the
 // re-run, the same question RecordIsCacheable decides, so remedy and reuse gate
-// cannot disagree. dir is the working tree when the caller knows it.
-func IncompleteGraphRemedy(coord coordinate.ModuleCoordinate, cause FailureCause, detail, dir string, frame BuildFrame) string {
+// cannot disagree. dir is the working tree when the caller knows it; lowered
+// are the TinyGo releases this binary's lowering table covers.
+func IncompleteGraphRemedy(coord coordinate.ModuleCoordinate, cause FailureCause, detail, dir string, frame BuildFrame, lowered []string) string {
 	rerun := FrameReanalysisInstruction(coord, dir, frame, false)
 	if cause == FailureCauseModule && !coord.IsLocal() {
 		rerun = FrameReanalysisInstruction(coord, dir, frame, true)
@@ -234,11 +235,11 @@ func IncompleteGraphRemedy(coord coordinate.ModuleCoordinate, cause FailureCause
 	// served back, so a plain re-run measures.
 	if g, ok := ReadTinyGoLoweringGap(detail); ok {
 		gap := "  " + g.Statement() + "\n  " + g.Remedy()
-		if g.ClosedByThisBinary() {
+		if g.ClosedByThisBinary(lowered) {
 			gap = "  A kanonarion without a lowering table for TinyGo " + g.Found + " wrote this record; this one has one."
 		}
 		if rest := withoutTinyGoLoweringGap(detail); rest != "" {
-			return gap + "\n" + IncompleteGraphRemedy(coord, cause, rest, dir, frame)
+			return gap + "\n" + IncompleteGraphRemedy(coord, cause, rest, dir, frame, lowered)
 		}
 		return gap + " Then re-analyse:\n  " + FrameReanalysisInstruction(coord, dir, frame, false)
 	}

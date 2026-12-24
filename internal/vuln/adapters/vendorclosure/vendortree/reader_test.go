@@ -81,37 +81,37 @@ func write(t *testing.T, dir, rel, content string) {
 // vendored project produces: a replacement with a version, and a plain entry.
 func TestVendoredClosure_ReplacedModuleMapsToItsOriginalPath(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, "go.mod", "module example.com/proj\n\ngo 1.21\n\nrequire github.com/PaesslerAG/gval v1.2.1\n\n"+
-		"replace github.com/PaesslerAG/gval => github.com/cortezaproject/gval v1.2.4\n")
-	write(t, dir, "vendor/github.com/PaesslerAG/gval/gval.go", "package gval\n")
+	write(t, dir, "go.mod", "module example.com/proj\n\ngo 1.21\n\nrequire example.com/upstream/lib v1.2.1\n\n"+
+		"replace example.com/upstream/lib => example.com/fork/lib v1.2.4\n")
+	write(t, dir, "vendor/example.com/upstream/lib/lib.go", "package lib\n")
 	write(t, dir, "vendor/example.com/plain/plain.go", "package plain\n")
 	write(t, dir, "vendor/modules.txt",
-		"# github.com/PaesslerAG/gval v1.2.1 => github.com/cortezaproject/gval v1.2.4\n"+
-			"## explicit; go 1.21\ngithub.com/PaesslerAG/gval\n"+
+		"# example.com/upstream/lib v1.2.1 => example.com/fork/lib v1.2.4\n"+
+			"## explicit; go 1.21\nexample.com/upstream/lib\n"+
 			"# example.com/plain v1.0.0\n## explicit; go 1.21\nexample.com/plain\n"+
-			"# github.com/PaesslerAG/gval => github.com/cortezaproject/gval v1.2.4\n")
+			"# example.com/upstream/lib => example.com/fork/lib v1.2.4\n")
 
 	got, err := vulnvendorclosure.New(venlocalfs.New(nil)).VendoredClosure(t.Context(), filepath.Join(dir, "go.mod"))
 	if err != nil {
 		t.Fatalf("VendoredClosure: %v", err)
 	}
 
-	if got.ReplacedBy["github.com/cortezaproject/gval"] != "github.com/PaesslerAG/gval" {
+	if got.ReplacedBy["example.com/fork/lib"] != "example.com/upstream/lib" {
 		t.Errorf("ReplacedBy = %v, want the replacement path mapped to the original it is vendored under", got.ReplacedBy)
 	}
 	// The replacement name is deliberately absent from the faithful reading of
 	// modules.txt: the tree lists the original, and the aliasing is applied where
 	// a coordinate is resolved, not folded into what the file says.
-	if _, listed := got.Listed["github.com/cortezaproject/gval"]; listed {
+	if _, listed := got.Listed["example.com/fork/lib"]; listed {
 		t.Error("the replacement path was folded into Listed; Listed must report what modules.txt says")
 	}
-	if !got.Present["github.com/PaesslerAG/gval"] {
+	if !got.Present["example.com/upstream/lib"] {
 		t.Error("the replaced module has files under its original path but read as absent")
 	}
 	// The trailing `# path => target version` footer is not a module entry: taking
 	// it as one fabricates a module whose version is the literal "=>".
-	if v, ok := got.Listed["github.com/PaesslerAG/gval"]; !ok || v != "v1.2.1" {
-		t.Errorf("Listed[gval] = %q (present=%v), want v1.2.1 from the entry line, not the footer", v, ok)
+	if v, ok := got.Listed["example.com/upstream/lib"]; !ok || v != "v1.2.1" {
+		t.Errorf("Listed[lib] = %q (present=%v), want v1.2.1 from the entry line, not the footer", v, ok)
 	}
 	if _, ok := got.ReplacedBy["v1.2.4"]; ok {
 		t.Error("the replacement footer was mapped as though its version were a module path")

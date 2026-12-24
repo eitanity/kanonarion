@@ -1,6 +1,7 @@
 package staticcha_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"log/slog"
 	"strings"
@@ -51,7 +52,7 @@ func TestOpt(t *testing.T) { var o Opt[ts]; o.Set(ts{}); Apply(ts{}); Apply(Opt[
 func analyseEdgeless(t *testing.T) map[string]domain.CallNode {
 	t.Helper()
 	coord := coordinatetest.MustNew("example.com/edgeless", "v1.0.0")
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 	rec, err := a.Analyse(context.Background(), writeZipToTemp(t, makeZip(t, coord, edgelessModuleFiles)), coord, domain.AnalysisInputs{})
 	if err != nil {
 		t.Fatalf("Analyse: %v", err)

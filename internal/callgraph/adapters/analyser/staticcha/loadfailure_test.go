@@ -1,6 +1,7 @@
 package staticcha_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"fmt"
 	"log/slog"
@@ -16,8 +17,8 @@ import (
 )
 
 // republishedForkFiles is a module republished under a path it never updated its
-// own go.mod to match. It is not a hypothetical: github.com/cortezaproject/gval
-// declares module github.com/PaesslerAG/gval, and consumers reach it through a
+// own go.mod to match. It is not a hypothetical: a fork at example.com/fork/lib
+// can declare module example.com/upstream/lib, and consumers reach it through a
 // replace directive, so every import of it anywhere names the DECLARED path.
 var republishedForkFiles = map[string]string{
 	"go.mod": "module example.com/upstream\n\ngo 1.17\n",
@@ -45,7 +46,7 @@ func normalise(s string) string {
 // one that named neither what was sought nor what was found.
 func TestAnalyse_RepublishedForkAnalysesUnderTheDeclaredModulePath(t *testing.T) {
 	coord := mustTestCoord(t, "example.com/fork", "v1.2.4")
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 
 	rec, err := a.Analyse(context.Background(),
 		writeZipToTemp(t, makeZip(t, coord, republishedForkFiles)), coord, domain.AnalysisInputs{})
@@ -183,7 +184,7 @@ func Fold(s string) string {
 // network, and the analyser could not if it tried — it loads with GOPROXY=off.
 func TestAnalyse_ModuleShippingNoGoSumForItsOwnGraphStillLoads(t *testing.T) {
 	coord := mustTestCoord(t, "example.com/nosum", "v2.4.0")
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 
 	rec, err := a.Analyse(context.Background(),
 		writeZipToTemp(t, makeZip(t, coord, incompleteGoSumFiles(t))), coord, domain.AnalysisInputs{})
@@ -219,7 +220,7 @@ func F() { sub.G() }
 // one.
 func TestAnalyse_DeclinedSynthesisNamesItsCauseOnTheRecord(t *testing.T) {
 	coord := mustTestCoord(t, "example.com/premod", "v0.0.0-20180430131211-7c2a214ada46")
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 
 	rec, err := a.Analyse(context.Background(),
 		writeZipToTemp(t, makeZip(t, coord, unpinnableImportFiles)), coord, domain.AnalysisInputs{})
@@ -249,7 +250,7 @@ func TestAnalyse_DeclinedSynthesisNamesItsCauseOnTheRecord(t *testing.T) {
 // packages, and that is a joint fact about the module and the frame.
 func TestAnalyse_NoPackagesFoundNamesThePlatformFrame(t *testing.T) {
 	coord := mustTestCoord(t, "example.com/winonly", "v1.2.4")
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 
 	files := map[string]string{
 		"go.mod": "module example.com/winonly\n\ngo 1.17\n",
@@ -298,7 +299,7 @@ func Fine() int { return 1 }
 // nothing a reader could open either.
 func TestAnalyse_FailureDetailNamesNoStagingDirectory(t *testing.T) {
 	coord := mustTestCoord(t, "example.com/broken", "v1.0.0")
-	a := staticcha.New("0.1.0", "", slog.Default())
+	a := staticcha.New(goenv.New(), "0.1.0", "", slog.Default())
 
 	analyse := func() domain.CallGraphRecord {
 		t.Helper()

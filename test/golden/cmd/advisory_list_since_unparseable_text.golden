@@ -1,0 +1,9 @@
+# an unparseable --since is exit 20 naming both accepted forms
+$ kanonarion vuln-advisory-list --since 04/12/2026
+exit 20
+--- error ---
+execute root command: parsing --since "04/12/2026": want RFC3339 (2026-12-04T00:00:00Z) or a date (2026-12-04, read as midnight UTC)
+--- stdout ---
+(empty)
+--- stderr ---
+(empty)

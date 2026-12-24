@@ -1,0 +1,10 @@
+# the date form of --since, inclusive on modified, each row's change
+$ kanonarion vuln-advisory-list --since 2026-12-04
+exit 0
+--- stdout ---
+snapshot vuln.go.dev@2026-12-11T21:51:05Z holds 4 advisories; 3 match (modified at or after 2026-12-04T00:00:00Z)
+GO-2026-0101   live       new       CVE-2026-1101  example.com/net  3 functions
+GO-2026-0102   withdrawn  withdrawn CVE-2026-1102  example.com/db  1 function
+GO-2025-0104   live       changed   no CVE  example.com/net  3 functions
+--- stderr ---
+(empty)

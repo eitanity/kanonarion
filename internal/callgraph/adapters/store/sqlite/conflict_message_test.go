@@ -88,7 +88,7 @@ func TestConflictRefusal_NamesItselfOnce(t *testing.T) {
 }
 
 // TestEdgeQuery_ToolchainPreferenceServesTheTraversal is the traversal half of
-// the ticket: a store-wide caller query spans every module in the store, so one
+// the defect: a store-wide caller query spans every module in the store, so one
 // disputed coordinate refuses a question about a different module entirely.
 //
 // The preference reaches here as EdgeQueryOptions.Toolchain, which the read leg

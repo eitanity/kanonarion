@@ -1,6 +1,7 @@
 package staticcha
 
 import (
+	"code.eitanity.com/kanonarion/internal/callgraph/adapters/analyser/staticcha/tinylower"
 	"context"
 	"errors"
 	"io/fs"
@@ -433,9 +434,9 @@ func TestAnalyseDir_AbsentDependencyNamesTheColdCache(t *testing.T) {
 // module fault is CACHEABLE, and caching a cold cache makes a warm one
 // irrelevant forever.
 //
-// Measured on the reference store: sprig@v2.22.0+incompatible pinned all seven
-// of its requires from the corteza build list and then failed minimal version
-// selection because the transitive go.mod graph was not in GOMODCACHE.
+// The defect: sprig@v2.22.0+incompatible pinned all seven of its requires from
+// a consumer's build list and then failed minimal version selection because the
+// transitive go.mod graph was not in GOMODCACHE.
 func TestOfflineCacheMissIsNotTheModulesFault(t *testing.T) {
 	t.Parallel()
 	const detail = "meta load: err: exit status 1: stderr: go: golang.org/x/crypto@v0.31.0 requires\n" +
@@ -633,7 +634,7 @@ func TestAnalyseDir_MissingChecksumEntryNamesTheGapNotTheSource(t *testing.T) {
 	if !domain.RecordIsIncomplete(rec) {
 		t.Fatalf("the record is not incomplete, so no remedy is printed at all (status %s)", rec.OverallStatus)
 	}
-	remedy := domain.IncompleteGraphRemedy(coord, rec.FailureCause, rec.FailureDetail, dir, domain.BuildFrame{})
+	remedy := domain.IncompleteGraphRemedy(coord, rec.FailureCause, rec.FailureDetail, dir, domain.BuildFrame{}, tinylower.Versions())
 	if strings.Contains(remedy, "Fix the package so it compiles") {
 		t.Errorf("the reader is told to edit source that is fine:\n%s", remedy)
 	}

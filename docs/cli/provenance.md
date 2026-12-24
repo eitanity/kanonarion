@@ -121,11 +121,11 @@ the subject, it is stated as a third signal with the walk it was read from, and
 the command that answers the question actually being asked:
 
 ```
-github.com/PaesslerAG/gval
+example.com/upstream/lib
   Fork Heuristic:    no indicators (name-path, catalogue 1.0.0)
-  Replaced By:       a recorded build compiles github.com/cortezaproject/gval@v1.2.4 in place of github.com/PaesslerAG/gval under a go.mod replace directive (walk 01M0VG1267S1XDJGDFZTVRPM84) - provenance facts about the code that ships are facts about that module
-    run: kanonarion provenance github.com/cortezaproject/gval@v1.2.4
-  Copyright Signal:  not analysed - no licence record for github.com/PaesslerAG/gval at any version; give a version and run: kanonarion fetch github.com/PaesslerAG/gval@<version> && kanonarion license github.com/PaesslerAG/gval@<version>
+  Replaced By:       a recorded build compiles example.com/fork/lib@v1.2.4 in place of example.com/upstream/lib under a go.mod replace directive (walk 01KR0000000000000000000021) - provenance facts about the code that ships are facts about that module
+    run: kanonarion provenance example.com/fork/lib@v1.2.4
+  Copyright Signal:  not analysed - no licence record for example.com/upstream/lib at any version; give a version and run: kanonarion fetch example.com/upstream/lib@<version> && kanonarion license example.com/upstream/lib@<version>
 ```
 
 That remedy is the answer: run against the replacement, the copyright tier reads

@@ -1,6 +1,7 @@
 package govulncheck
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"strings"
 	"testing"
 	"time"
@@ -20,7 +21,7 @@ var wantWithdrawnAt = time.Date(2026, 4, 8, 13, 33, 56, 0, time.UTC)
 
 // TestParseResults_CarriesTheWithdrawalTimestamp covers the isolated-module parse.
 func TestParseResults_CarriesTheWithdrawalTimestamp(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	findings, err := s.parseResults(t.Context(), strings.NewReader(withdrawnStream), "go.etcd.io/bbolt", domain.ScanModeSource)
 	if err != nil {
@@ -46,7 +47,7 @@ func TestParseResults_CarriesTheWithdrawalTimestamp(t *testing.T) {
 // default walk treats as authoritative, so a gap there is the one that reaches an
 // operator.
 func TestParseResultsByModule_CarriesTheWithdrawalTimestamp(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	byModule, err := s.parseResultsByModule(t.Context(), strings.NewReader(withdrawnStream), domain.ScanModeSource)
 	if err != nil {
@@ -73,7 +74,7 @@ func TestParseResultsByModule_CarriesTheWithdrawalTimestamp(t *testing.T) {
 // against over-applying the retraction: a build carrying one live advisory beside
 // a retracted one is affected, and the live one must not be masked.
 func TestProjectScanStatus_OneLiveAdvisoryStillAffects(t *testing.T) {
-	s := New("v1", nil)
+	s := New(goenv.New(), "v1", nil)
 
 	stream := withdrawnStream + `
 {"osv": {"id": "GO-2026-5970", "summary": "live advisory in x/text"}}

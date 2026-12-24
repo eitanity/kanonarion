@@ -139,7 +139,7 @@ func TestIsStdlibPackage(t *testing.T) {
 // TestReanalysisCommand_FillsASlotOrDeclines: a remedy slot takes a command or
 // takes nothing. The sentence form exists for prose, and splicing it into
 // "extract it with: …" composed text that read as an invocation and was not
-// one — measured on a live store against a project-rooted frame.
+// one.
 func TestReanalysisCommand_FillsASlotOrDeclines(t *testing.T) {
 	t.Parallel()
 

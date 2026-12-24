@@ -44,13 +44,11 @@ const spdxTextPrefix = "spdx-"
 // silently understates what the project redistributes.
 var ErrUnknownSPDXText = errors.New("no embedded licence text for SPDX identifier")
 
-var (
-	spdxTextsOnce sync.Once
-	spdxTexts     map[string]string
-)
+// spdxTexts loads the table on first use, so no command pays for it at start-up.
+var spdxTexts = sync.OnceValue(loadSPDXTexts)
 
-func loadSPDXTexts() {
-	spdxTexts = make(map[string]string)
+func loadSPDXTexts() map[string]string {
+	texts := make(map[string]string)
 	entries, err := fs.ReadDir(spdxTextFS, "spdxtexts")
 	if err != nil {
 		// Unreachable: the embed directive guarantees the directory exists.
@@ -70,8 +68,9 @@ func loadSPDXTexts() {
 			panic(fmt.Sprintf("license: reading embedded SPDX text %s: %v", name, rerr))
 		}
 		id := strings.TrimSuffix(strings.TrimPrefix(name, spdxTextPrefix), ".txt")
-		spdxTexts[id] = strings.TrimRight(string(content), "\n")
+		texts[id] = strings.TrimRight(string(content), "\n")
 	}
+	return texts
 }
 
 // SPDXLicenseText returns the verbatim licence text for a single SPDX
@@ -79,8 +78,7 @@ func loadSPDXTexts() {
 // case-sensitive, and a near-miss must fail loudly rather than resolve to a
 // neighbouring licence.
 func SPDXLicenseText(spdx string) (string, error) {
-	spdxTextsOnce.Do(loadSPDXTexts)
-	text, ok := spdxTexts[spdx]
+	text, ok := spdxTexts()[spdx]
 	if !ok {
 		return "", fmt.Errorf("%w: %s (known: %s)", ErrUnknownSPDXText, spdx, strings.Join(KnownSPDXTextIDs(), ", "))
 	}
@@ -89,9 +87,9 @@ func SPDXLicenseText(spdx string) (string, error) {
 
 // KnownSPDXTextIDs returns the sorted identifiers the embedded table covers.
 func KnownSPDXTextIDs() []string {
-	spdxTextsOnce.Do(loadSPDXTexts)
-	ids := make([]string, 0, len(spdxTexts))
-	for id := range spdxTexts {
+	texts := spdxTexts()
+	ids := make([]string, 0, len(texts))
+	for id := range texts {
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)

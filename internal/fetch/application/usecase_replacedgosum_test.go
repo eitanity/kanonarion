@@ -17,8 +17,8 @@ import (
 // fork, and go.sum records the checksum under the FORK — the only coordinate
 // the toolchain ever writes.
 var (
-	forkCoord     = coordinatetest.MustNew("github.com/cortezaproject/gval", "v1.2.4")
-	upstreamCoord = coordinatetest.MustNew("github.com/PaesslerAG/gval", "v1.2.1")
+	forkCoord     = coordinatetest.MustNew("example.com/fork/lib", "v1.2.4")
+	upstreamCoord = coordinatetest.MustNew("example.com/upstream/lib", "v1.2.1")
 )
 
 // keyedSumDB answers only for the coordinates it holds, so a test can pin which

@@ -147,9 +147,8 @@ func TestAcquisitionModeIsHashCovered(t *testing.T) {
 }
 
 // TestAcquisitionModeAbsentKeepsPreFieldHash is the migration guard. The field is
-// omitempty, so a record written before it existed — 6629 of them in the
-// maintainer's store — must hash to exactly what it hashed to before, or the
-// tamper check rejects the whole store on upgrade.
+// omitempty, so a record written before it existed must hash to exactly what it
+// hashed to before, or the tamper check rejects the whole store on upgrade.
 //
 // The constant is the hash a pre-field build computed for sampleRecord(); it is
 // deliberately a literal, not a value recomputed by this build's code.

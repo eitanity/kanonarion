@@ -1,6 +1,7 @@
 package builder_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"strings"
 	"testing"
@@ -24,7 +25,7 @@ import (
 func TestProbe_SettlesTheToolchainOnceAndEveryChildRunsUnderIt(t *testing.T) {
 	h := localtest.NewHost(t, true)
 
-	result, err := builder.New(h.GoBinary).Probe(context.Background(), h.Tree)
+	result, err := builder.New(goenv.New(), h.GoBinary).Probe(context.Background(), h.Tree)
 
 	if err != nil {
 		t.Fatalf("Probe: %v", err)
@@ -56,7 +57,7 @@ func TestProbe_SettlesTheToolchainOnceAndEveryChildRunsUnderIt(t *testing.T) {
 func TestProbe_NamesKanonarionAsThePinnerWhenNoToolchainIsOnDisk(t *testing.T) {
 	h := localtest.NewHost(t, false)
 
-	_, err := builder.New(h.GoBinary).Probe(context.Background(), h.Tree)
+	_, err := builder.New(goenv.New(), h.GoBinary).Probe(context.Background(), h.Tree)
 
 	if err == nil {
 		t.Fatal("Probe succeeded with no toolchain on this host that could serve the tree")
@@ -75,7 +76,7 @@ func TestProbe_LeavesTheInstalledToolchainAloneWhenItSatisfiesTheTree(t *testing
 	h := localtest.NewHost(t, true)
 	h.NeverRefuse(t)
 
-	if _, err := builder.New(h.GoBinary).Probe(context.Background(), h.Tree); err != nil {
+	if _, err := builder.New(goenv.New(), h.GoBinary).Probe(context.Background(), h.Tree); err != nil {
 		t.Fatalf("Probe: %v", err)
 	}
 	h.AssertNeverEscalated(t)

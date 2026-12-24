@@ -1,6 +1,7 @@
 package staticcha
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"go/token"
 	"log/slog"
@@ -140,7 +141,7 @@ func findFunc(prog *ssa.Program, id string) *ssa.Function {
 func TestDevirt_WidensToBuiltDependencyBody(t *testing.T) {
 	prog, fset := buildDepWidenProg(t, true)
 
-	a := New("0.1.0", "", slog.Default())
+	a := New(goenv.New(), "0.1.0", "", slog.Default())
 	coord, err := coordinate.NewModuleCoordinate("example.com/analysed", "v0.0.0")
 	if err != nil {
 		t.Fatalf("coord: %v", err)
@@ -177,7 +178,7 @@ func TestDevirt_WidensToBuiltDependencyBody(t *testing.T) {
 func TestDevirt_NoOpWhenDependencyBodyUnbuilt(t *testing.T) {
 	prog, fset := buildDepWidenProg(t, false)
 
-	a := New("0.1.0", "", slog.Default())
+	a := New(goenv.New(), "0.1.0", "", slog.Default())
 	coord, err := coordinate.NewModuleCoordinate("example.com/analysed", "v0.0.0")
 	if err != nil {
 		t.Fatalf("coord: %v", err)

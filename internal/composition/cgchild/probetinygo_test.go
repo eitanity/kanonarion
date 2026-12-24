@@ -31,7 +31,7 @@ func TestProbeTinyGo_MergesFromTheTreesToolchain(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, _, err := ProbeTinyGo(context.Background(), "pico", goBin, t.TempDir()); err != nil {
+	if _, _, err := NewProber(goenv.New()).ProbeTinyGo(context.Background(), "pico", goBin, t.TempDir()); err != nil {
 		t.Fatalf("ProbeTinyGo: %v", err)
 	}
 	envs := fake.Envs(t)
@@ -48,7 +48,7 @@ func TestProbeTinyGo_MergesFromTheTreesToolchain(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(old, "too-old"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	_, _, err := ProbeTinyGo(context.Background(), "pico", goBin, old)
+	_, _, err := NewProber(goenv.New()).ProbeTinyGo(context.Background(), "pico", goBin, old)
 	var ee *exitcode.Error
 	if !errors.As(err, &ee) || ee.Code != exitcode.Config || !strings.Contains(err.Error(), "go1.99.0") {
 		t.Errorf("ProbeTinyGo on a tree no toolchain here satisfies = %v, want a Config refusal naming go1.99.0", err)
@@ -81,7 +81,7 @@ func TestAdoptBuildEnv_MergesFromTheWalksToolchain(t *testing.T) {
 	env := walkdomain.BuildEnv{GOOS: "linux", GOARCH: "arm", GoVersion: "go1.27.9", TinyGoTarget: "pico"}
 
 	var got goenv.TinyGo
-	if err := AdoptBuildEnv(context.Background(), env, func(_ goenv.Target, f goenv.TinyGo) { got = f }); err != nil {
+	if err := NewProber(goenv.New()).AdoptBuildEnv(context.Background(), env, func(_ goenv.Target, f goenv.TinyGo) { got = f }); err != nil {
 		t.Fatalf("AdoptBuildEnv: %v", err)
 	}
 	if !got.Declared() {
@@ -94,7 +94,7 @@ func TestAdoptBuildEnv_MergesFromTheWalksToolchain(t *testing.T) {
 	}
 
 	env.GoVersion = "go1.99.0"
-	err := AdoptBuildEnv(context.Background(), env, func(goenv.Target, goenv.TinyGo) {})
+	err := NewProber(goenv.New()).AdoptBuildEnv(context.Background(), env, func(goenv.Target, goenv.TinyGo) {})
 	var ee *exitcode.Error
 	if !errors.As(err, &ee) || ee.Code != exitcode.Config || !strings.Contains(err.Error(), "go1.99.0") {
 		t.Errorf("AdoptBuildEnv for an absent toolchain = %v, want a Config refusal naming go1.99.0", err)

@@ -227,9 +227,9 @@ func servesBefore(a, b ExampleRecord) bool {
 // the one worth stating plainly: it names WHICH FETCH MEASUREMENT supplied the
 // bytes, not which bytes. The project root is re-ingested on every run — the
 // fetch ledger is never served a cached local record either — so a new fetch
-// record is appended each time and its own seal covers its own clock. Measured on
-// a scratch store: three runs over one unchanged tree, one artefact identity, and
-// three different source content hashes. Comparing it would make every re-read of
+// record is appended each time and its own seal covers its own clock: runs over
+// one unchanged tree share one artefact identity and differ in source content
+// hash. Comparing it would make every re-read of
 // an unchanged tree a new measurement, which is exactly what this function exists
 // to recognise.
 //

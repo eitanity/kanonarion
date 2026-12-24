@@ -82,8 +82,7 @@ func TestSelectEntryPointRoots_ExcludesSyntheticTestMains(t *testing.T) {
 	}
 
 	// The control: the exclusion is by identity, not by the test axis, because the
-	// axis does not cover it. Measured on kanonarion's own graph: 138 of its 140
-	// main nodes are synthesised test mains and every one carries IsTest false.
+	// axis does not cover it: synthesised test mains carry IsTest false.
 	for _, c := range candidates {
 		if c.ID == "testmain" && c.IsTest {
 			t.Fatal("the fixture marks the synthesised main as a test declaration; it does not in a real graph")

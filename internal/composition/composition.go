@@ -22,7 +22,6 @@ import (
 	"code.eitanity.com/kanonarion/internal/adapters/recordseal"
 	noopsigner "code.eitanity.com/kanonarion/internal/adapters/signer/noop"
 	"code.eitanity.com/kanonarion/internal/adapters/sqlitestore"
-	fetchsumdb "code.eitanity.com/kanonarion/internal/adapters/sumdb/gosum"
 	fetchvcs "code.eitanity.com/kanonarion/internal/adapters/vcs/gitexec"
 	"code.eitanity.com/kanonarion/internal/adapters/yamlkeys"
 	cganalyser "code.eitanity.com/kanonarion/internal/callgraph/adapters/analyser/staticcha"
@@ -152,11 +151,11 @@ var ErrStoreSchemaNewer = storage.ErrStoreSchemaNewer
 // roots (the driver here and the CLI container) share it so stdlib custody
 // behaves identically — including the assurance log: audit is wired here
 // rather than at each call site so neither root can be the quieter one.
-func NewStdlibAcquirer(store stdlibports.Store, blobs fetchports.BlobStore, clk fetchports.Clock, audit stdlibports.AuditSink, logger *slog.Logger) *stdlibbridge.Bridge {
-	godev := stdlibgodev.New()
+func NewStdlibAcquirer(env *goenv.Env, store stdlibports.Store, blobs fetchports.BlobStore, clk fetchports.Clock, audit stdlibports.AuditSink, logger *slog.Logger) *stdlibbridge.Bridge {
+	godev := stdlibgodev.New(env)
 	acquirer := stdlibapp.NewAcquirer(
 		godev, godev,
-		stdlibgit.New(),
+		stdlibgit.New(env),
 		stdliblic.New(licdet.New()),
 		store,
 		blobs, clk, logger,
@@ -166,11 +165,11 @@ func NewStdlibAcquirer(store stdlibports.Store, blobs fetchports.BlobStore, clk 
 
 // NewTinyGoReleaseAcquirer wires the TinyGo release-archive measurement over the
 // given store. Offline it serves held measurements and wires no network client.
-func NewTinyGoReleaseAcquirer(store tinygoports.Store, clk fetchports.Clock, logger *slog.Logger, offline bool) *tinygobridge.Bridge {
+func NewTinyGoReleaseAcquirer(env *goenv.Env, store tinygoports.Store, clk fetchports.Clock, logger *slog.Logger, offline bool) *tinygobridge.Bridge {
 	if offline {
 		return tinygobridge.New(tinygoapp.NewOfflineAcquirer(store, clk, logger))
 	}
-	client := tinygogithub.New()
+	client := tinygogithub.New(env)
 	return tinygobridge.New(tinygoapp.NewAcquirer(client, client, store, clk, logger))
 }
 
@@ -228,6 +227,7 @@ type Queries struct {
 	Extraction *extractapp.QueryExtractionUseCase
 	Vuln       *vulnapp.QueryVulnUseCase
 	ScanRuns   *vulnapp.QueryScanRunsUseCase
+	Advisories *vulnapp.QueryAdvisoriesUseCase
 	SBOM       *sbomapp.QuerySBOMUseCase
 	Directives *dirapp.QueryDirectivesUseCase
 	GoDebug    *gdapp.QueryGoDebugUseCase
@@ -277,6 +277,8 @@ func NewQueriesFrom(st *storage.Storage) (*Queries, func() error, error) {
 		Extraction: extractapp.NewQueryExtractionUseCase(st.Extractions),
 		Vuln:       vulnapp.NewQueryVulnUseCase(st.Vulnerabilities),
 		ScanRuns:   vulnapp.NewQueryScanRunsUseCase(st.Vulnerabilities, st.WalkPresence),
+		// The reader opens stored snapshots only; it is never asked to download.
+		Advisories: vulnapp.NewQueryAdvisoriesUseCase(st.Vulnerabilities, osvdb.New(goenv.New(), nil, st.Vulnerabilities, clock.System{})),
 		SBOM:       sbomapp.NewQuerySBOMUseCase(st.SBOMs),
 		Directives: dirapp.NewQueryDirectivesUseCase(st.Directives),
 		GoDebug:    gdapp.NewQueryGoDebugUseCase(st.GoDebug),
@@ -318,6 +320,9 @@ type Driver struct {
 	// CallGraphBuild builds and stores one module version's call graph in the
 	// call-graph child, as `callgraph <module>@<version>` does.
 	CallGraphBuild *driver.CallGraphBuildUseCase
+	// AdvisoryRefresh brings the stored advisory database up to date with no
+	// walk to scope it, as `vuln-advisory-list --fresh` does.
+	AdvisoryRefresh *vulnapp.RefreshAdvisoriesUseCase
 	// ValidateIngest is the verified-fact boundary: it validates imported records
 	// against the same invariants extracted ones satisfy before persisting them
 	// (Ingest), and re-verifies records fail-closed on read (ReadVerified). Powers
@@ -328,6 +333,8 @@ type Driver struct {
 	// StalenessResolver method builds over.
 	staleness    staleports.Ledger
 	stalenessTTL time.Duration
+	// env is the Go environment this driver's adapters read.
+	env *goenv.Env
 }
 
 // StalenessResolver builds the per-module staleness resolver over the
@@ -336,7 +343,7 @@ func (d *Driver) StalenessResolver(cfg StalenessResolverConfig) (*driver.Stalene
 	if cfg.TTL == 0 {
 		cfg.TTL = d.stalenessTTL
 	}
-	return NewStalenessResolver(d.staleness, cfg)
+	return newStalenessResolver(d.env, d.staleness, cfg)
 }
 
 // NewDriver opens the store under storeRoot through the backend its
@@ -425,43 +432,67 @@ func newDriverFrom(st *storage.Storage, storeRoot string, cfg configdomain.Confi
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	clk := clock.System{}
 	stopwatch := clock.Monotonic{}
-	fetchUC, err := NewDriverFetch(st, storeRoot, cfg, clk, stopwatch, logger)
+	// Each driver reads the Go environment and the toolchain through its own
+	// caches, so two drivers in one process share none.
+	env, distLists := goenv.New(), walkbuildlist.NewDistLists()
+	fetchUC, err := NewDriverFetch(env, st, storeRoot, cfg, clk, stopwatch, logger)
 	if err != nil {
 		return nil, nil, errors.Join(err, closeStorage(st))
 	}
 
-	pipeline, err := newWalkExtract(st, fetchUC, clk, stopwatch, logger, cgSubprocessExec, storeRoot)
+	pipeline, err := newWalkExtract(env, distLists, st, fetchUC, clk, stopwatch, logger, cgSubprocessExec, storeRoot)
 	if err != nil {
 		return nil, nil, errors.Join(err, closeStorage(st))
 	}
-	scanWalk, rescanWalk := newScanPipeline(st, fetchUC, clk, logger, storeRoot, cfg.VulnDB.Mirror())
+	// A project walk gets its own fetch, anchored on that project's go.sum, as
+	// the CLI's go.mod walk does; a coordinate walk keeps the shared one.
+	projectWalk := func(projectDir string) (*walkapp.ExecuteWalkUseCase, error) {
+		projectFetch, ferr := newProjectFetch(env, st, storeRoot, cfg, clk, stopwatch, logger, ProjectGoSum(projectDir))
+		if ferr != nil {
+			return nil, ferr
+		}
+		return newWalk(env, distLists, st, projectFetch, clk, stopwatch, logger), nil
+	}
+	scanWalk, rescanWalk := newScanPipeline(env, st, fetchUC, clk, logger, storeRoot, cfg.VulnDB.Mirror())
+	advisoryRefresh := vulnapp.NewRefreshAdvisoriesUseCase(st.Vulnerabilities,
+		osvdb.New(env, nil, st.Vulnerabilities, clk).WithLogger(logger).WithBase(cfg.VulnDB.Mirror()), st.Audit, logger)
 
 	d := &Driver{
-		FetchServe: fetchapp.NewServeModuleUseCase(fetchUC, st.Blobs).WithAudit(st.Audit),
-		LocalWalkExtract: driver.NewLocalWalkExtractUseCase(pipeline.walk, pipeline.extract, pipeline.stages).
-			WithWorkspaceProbe(walkbuildlist.New("", logger)),
-		CoordinateAnalysis: driver.NewCoordinateAnalysisUseCase(pipeline.walk, pipeline.extract, scanWalk, pipeline.stages, privateModulePath),
+		FetchServe:         fetchapp.NewServeModuleUseCase(fetchUC, st.Blobs).WithAudit(st.Audit),
+		LocalWalkExtract:   driver.NewLocalWalkExtractUseCase(projectWalk, pipeline.extract, pipeline.stages),
+		CoordinateAnalysis: driver.NewCoordinateAnalysisUseCase(pipeline.walk, pipeline.extract, scanWalk, pipeline.stages, env.PrivateModulePath),
 		Rescan:             driver.NewRescanUseCase(rescanWalk),
 		CallGraphBuild:     driver.NewCallGraphBuildUseCase(pipeline.stageRunner, st.CallGraphOutcomes, cgapp.PipelineVersion),
+		AdvisoryRefresh:    advisoryRefresh,
 		ValidateIngest:     fetchapp.NewValidateAndIngestUseCase(st.Facts).WithAudit(st.Audit),
 		staleness:          st.Staleness,
 		stalenessTTL:       cfg.Staleness.TTL,
+		env:                env,
 	}
 	return d, func() error { return closeStorage(st) }, nil
 }
 
 // NewDriverFetch is the driver's fetch pipeline over st: the module proxy
 // $GOPROXY names, the checksum database cached under the configured directory,
-// git cross-verification, the storage's signer and audit sink. The call-graph
-// child an importing application serves fetches through it too.
-func NewDriverFetch(st *storage.Storage, storeRoot string, cfg configdomain.Config, clk clock.System, stopwatch clock.Monotonic, logger *slog.Logger) (*fetchapp.FetchModuleUseCase, error) {
+// git cross-verification, the storage's signer and audit sink. It holds no
+// project go.sum, so a private module is refused rather than named to the
+// proxy. The call-graph child an importing application serves fetches through
+// it too.
+func NewDriverFetch(env *goenv.Env, st *storage.Storage, storeRoot string, cfg configdomain.Config, clk clock.System, stopwatch clock.Monotonic, logger *slog.Logger) (*fetchapp.FetchModuleUseCase, error) {
+	return newProjectFetch(env, st, storeRoot, cfg, clk, stopwatch, logger, "")
+}
+
+// newProjectFetch is NewDriverFetch anchored on goSum, a project's go.sum:
+// private modules are read from the module cache against it, and it backs
+// public modules where the checksum database is off or does not answer.
+func newProjectFetch(env *goenv.Env, st *storage.Storage, storeRoot string, cfg configdomain.Config, clk clock.System, stopwatch clock.Monotonic, logger *slog.Logger, goSum string) (*fetchapp.FetchModuleUseCase, error) {
 	// The driver serves the offline half of the product too — extract and the
 	// air-gap bundle's ingest side — so an environment that declares no module
 	// fetching does not stop it being built. It gets an adapter that refuses
 	// every fetch, before any network I/O, instead of one silently re-pointed at
 	// the default proxy.
 	var proxy fetchports.ModuleProxy
-	dp, err := fetchproxy.New("", false)
+	dp, err := fetchproxy.New(env, "", false)
 	switch {
 	case fetchproxy.IsRefusal(err):
 		proxy = fetchproxy.Refusing(err)
@@ -470,17 +501,18 @@ func NewDriverFetch(st *storage.Storage, storeRoot string, cfg configdomain.Conf
 	default:
 		proxy = dp
 	}
+	proxy = PrivateRoute(env, proxy, "", goSum, logger)
 
 	signer := st.Signer
 	if signer == nil {
 		signer = noopsigner.New()
 	}
-	sumdb, err := fetchsumdb.New(cfg.Storage.SumDBCacheDir(storeRoot))
+	sumdb, err := NewSumDB(env, cfg.Storage.SumDBCacheDir(storeRoot), logger)
 	if err != nil {
-		return nil, fmt.Errorf("creating checksum-database client: %w", err)
+		return nil, err
 	}
 	fetchUC := fetchapp.NewFetchModuleUseCase(
-		proxy, fetchvcs.New(), st.Blobs, st.Facts, sumdb,
+		proxy, fetchvcs.New(env), st.Blobs, st.Facts, sumdb,
 		clk, stopwatch, "", logger,
 	).WithSigner(signer, st.Attestations).
 		// The write side emits a refused demotion (or a permitted downgrade) into
@@ -488,19 +520,10 @@ func NewDriverFetch(st *storage.Storage, storeRoot string, cfg configdomain.Conf
 		// CLI so the two paths append identically: a library consumer's assurance
 		// log is not a quieter one.
 		WithAudit(st.Audit)
-	// The driver holds no project go.sum, so a private module is refused rather
-	// than named to the proxy.
-	if goenv.HasNoProxyPatterns() {
-		fetchUC = fetchUC.WithPrivateModules(goenv.NoProxy, nil)
+	if fetchUC, err = ProjectGoSumAnchor(fetchUC, goSum, logger); err != nil {
+		return nil, err
 	}
-	return fetchUC, nil
-}
-
-// privateModulePath reports a module path GONOPROXY (else GOPRIVATE) names:
-// no proxy is ever asked about it.
-func privateModulePath(path string) bool {
-	_, ok := goenv.NoProxy(path)
-	return ok
+	return PrivateModules(env, fetchUC, goSum, logger)
 }
 
 // stagePipelineVersion is the per-stage extraction pipeline version the driver
@@ -522,6 +545,8 @@ type walkExtract struct {
 // value and fetch infrastructure. Full git/sumdb verification is on (the
 // fetcher does not skip VCS); the full built-in stage set is the default.
 func newWalkExtract(
+	env *goenv.Env,
+	distLists *walkbuildlist.DistLists,
 	st *storage.Storage,
 	fetchUC *fetchapp.FetchModuleUseCase,
 	clk clock.System,
@@ -535,41 +560,24 @@ func newWalkExtract(
 	ifaceStore := st.Interfaces
 	cgStore := st.CallGraphOutcomes
 
-	// ---- project-walk pipeline ----
-	// The driver always fetches over the network, so transient proxy failures are
-	// retried with bounded backoff before a module degrades to a fetch-failure node.
-	fetcher := walkretry.New(walkfetcher.New(fetchUC, false), logger)
-	localFetcher := walklocalfs.New(blobs, factStore, clk)
-	// The driver's stdlib anchor follows the same rule the CLI's does: an
-	// environment that declares no network gets the local-toolchain acquirer,
-	// which reaches nothing, instead of the go.dev/dl one. Wired here as well as
-	// in the container so a library consumer inside an air gap is not the one
-	// that dials.
-	var stdlibAcquirer *stdlibbridge.Bridge
-	if goenv.NetworkForbidden() {
-		stdlibAcquirer = NewOfflineStdlibAcquirer(st.Stdlib, "", clk, audit, logger)
-	} else {
-		stdlibAcquirer = NewStdlibAcquirer(st.Stdlib, blobs, clk, audit, logger)
-	}
-	resolver := walkapp.NewGraphResolver(walkgomod.New(), fetcher, blobs, clk, "", logger).
-		WithBuildListResolver(walkbuildlist.New("", logger)).
-		WithStdlibAcquirer(stdlibAcquirer, false)
-	walker := walkapp.NewWalker(resolver, fetcher, localFetcher, clk, stopwatch, 0, logger)
-	executeWalkUC := walkapp.NewExecuteWalkUseCase(walker, walkStore, "", "", logger).WithAudit(audit)
+	executeWalkUC := newWalk(env, distLists, st, fetchUC, clk, stopwatch, logger)
 
 	// ---- extraction pipeline (full built-in stage set) ----
 	licExtractUC := licapp.NewExtractLicenseUseCase(licapp.Config{
 		Facts: factStore, Blobs: blobs, Licenses: licStore,
 		Detector: licdet.New(), Clock: clk, Stopwatch: stopwatch, Logger: logger,
+		IsPrivate: env.PrivateModulePath,
 	}).WithAudit(audit)
 	ifaceExtractUC := ifaceapp.NewExtractInterfaceUseCase(ifaceapp.Config{
 		Facts: factStore, Blobs: blobs, Store: ifaceStore,
 		Extractor: ifaceext.New(stagePipelineVersion, clk), Clock: clk, Stopwatch: stopwatch, Logger: logger,
+		IsPrivate: env.PrivateModulePath,
 	}).WithAudit(audit)
 	exExtractUC := exapp.NewExtractExampleUseCase(exapp.Config{
 		Facts: factStore, Blobs: blobs, Examples: exStore,
 		Parser: exgoast.New(),
 		Clock:  clk, Stopwatch: stopwatch, Logger: logger,
+		IsPrivate: env.PrivateModulePath,
 	}).WithAudit(audit)
 	stages := extstages.New()
 	// One reporter for both uses: the bound is sized from it once, and the
@@ -612,10 +620,44 @@ func newWalkExtract(
 	return walkExtract{walk: executeWalkUC, extract: extractUC.WithAudit(audit), stages: stages.Stages(), stageRunner: stageRunner}, nil
 }
 
+// newWalk wires the project-walk pipeline over fetchUC.
+func newWalk(
+	env *goenv.Env,
+	distLists *walkbuildlist.DistLists,
+	st *storage.Storage,
+	fetchUC *fetchapp.FetchModuleUseCase,
+	clk clock.System,
+	stopwatch clock.Monotonic,
+	logger *slog.Logger,
+) *walkapp.ExecuteWalkUseCase {
+	blobs, factStore, audit := st.Blobs, st.Facts, st.Audit
+	// The driver always fetches over the network, so transient proxy failures are
+	// retried with bounded backoff before a module degrades to a fetch-failure node.
+	fetcher := walkretry.New(walkfetcher.New(fetchUC, false), logger)
+	localFetcher := walklocalfs.New(blobs, factStore, clk)
+	// The driver's stdlib anchor follows the same rule the CLI's does: an
+	// environment that declares no network gets the local-toolchain acquirer,
+	// which reaches nothing, instead of the go.dev/dl one. Wired here as well as
+	// in the container so a library consumer inside an air gap is not the one
+	// that dials.
+	var stdlibAcquirer *stdlibbridge.Bridge
+	if env.NetworkForbidden() {
+		stdlibAcquirer = NewOfflineStdlibAcquirer(st.Stdlib, "", clk, audit, logger)
+	} else {
+		stdlibAcquirer = NewStdlibAcquirer(env, st.Stdlib, blobs, clk, audit, logger)
+	}
+	resolver := walkapp.NewGraphResolver(walkgomod.New(), fetcher, blobs, clk, "", logger).
+		WithBuildListResolver(walkbuildlist.New("", distLists, logger)).
+		WithStdlibAcquirer(stdlibAcquirer, false)
+	walker := walkapp.NewWalker(resolver, fetcher, localFetcher, clk, stopwatch, 0, logger)
+	return walkapp.NewExecuteWalkUseCase(walker, st.Walks, "", "", logger).WithAudit(audit)
+}
+
 // newScanPipeline wires the walk scan and the re-scan over one module
 // scanner, as the CLI container does, at this host's frame. The call-graph
 // child is told the store root, as the extraction's is.
 func newScanPipeline(
+	env *goenv.Env,
 	st *storage.Storage,
 	fetchUC *fetchapp.FetchModuleUseCase,
 	clk clock.System,
@@ -633,8 +675,8 @@ func newScanPipeline(
 		WithExtraArgs(extextractor.CallGraphSubprocessArgs(storeRoot, ""))
 	moduleScanner := vulnapp.NewScanModuleUseCase(
 		st.Facts, st.Blobs, vulnStore, st.Walks,
-		govulncheck.New("v1", vulnStore).WithLogger(logger),
-		osvdb.New(nil, vulnStore, clk).WithLogger(logger).WithBase(vulndbURL),
+		govulncheck.New(env, "v1", vulnStore).WithLogger(logger),
+		osvdb.New(env, nil, vulnStore, clk).WithLogger(logger).WithBase(vulndbURL),
 		reachability.New(),
 		clk, vulnapp.PipelineVersion, logger,
 	).WithCallGraphLoader(reachability.NewCallGraphStoreLoader(cgStore, cgapp.PipelineVersion)).

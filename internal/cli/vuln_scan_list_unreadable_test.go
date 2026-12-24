@@ -104,8 +104,8 @@ func TestRunScanList_JSONCarriesTheUnreadableRow(t *testing.T) {
 	}
 }
 
-// TestRunScanList_NeutralWordingWhenDriftCannotBeShown pins the judgement the
-// ticket leaves open: where the read site cannot establish that a row is merely
+// TestRunScanList_NeutralWordingWhenDriftCannotBeShown pins the judgement for
+// the open case: where the read site cannot establish that a row is merely
 // old, it says the row could not be verified and claims nothing about how it
 // got that way.
 func TestRunScanList_NeutralWordingWhenDriftCannotBeShown(t *testing.T) {

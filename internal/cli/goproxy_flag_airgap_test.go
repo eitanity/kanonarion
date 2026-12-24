@@ -464,7 +464,7 @@ func TestGoproxyFlagOff_EveryEgressMemberRefuses(t *testing.T) {
 			if got := os.Getenv("GOPROXY"); got != live {
 				t.Errorf("GOPROXY after the invocation = %q, want %q restored", got, live)
 			}
-			if _, err := proxyadapter.New("", false); err != nil {
+			if _, err := proxyadapter.New(goenv.New(), "", false); err != nil {
 				t.Errorf("the declaration outlived its invocation: %v", err)
 			}
 		})
@@ -502,25 +502,25 @@ func egressMemberFailures(t *testing.T) []string {
 			out = append(out, fmt.Sprintf("%s: %v, want %v", member, err, want))
 		}
 	}
-	if client, nerr := gosum.New(t.TempDir()); nerr != nil {
+	if client, nerr := gosum.New(goenv.New(), t.TempDir()); nerr != nil {
 		out = append(out, fmt.Sprintf("checksum database: %v, want a disabled client", nerr))
 	} else if res := client.Lookup(ctx, coord); res.Available || res.LookupFailed() {
 		out = append(out, fmt.Sprintf("checksum database: available=%v failed=%v, want disabled", res.Available, res.LookupFailed()))
 	}
-	_, err := osvdb.New(nil, nil, nil).LatestVersion(ctx)
+	_, err := osvdb.New(goenv.New(), nil, nil, nil).LatestVersion(ctx)
 	refused("advisory database", err, goenv.ErrNetworkForbidden)
-	_, err = godev.New().FetchReleases(ctx)
+	_, err = godev.New(goenv.New()).FetchReleases(ctx)
 	refused("go.dev/dl", err, goenv.ErrNetworkForbidden)
 	if !offlineStdlibAnchor(false) {
 		out = append(out, "stdlib: the go.dev/dl acquirer is still selected")
 	}
-	_, err = gitexec.New().ResolveTag(ctx, "https://example.com/mod", "refs/tags/v1.0.0")
+	_, err = gitexec.New(goenv.New()).ResolveTag(ctx, "https://example.com/mod", "refs/tags/v1.0.0")
 	refused("VCS verification", err, goenv.ErrNetworkForbidden)
-	_, err = gitlsremote.New().ResolveCommit(ctx, stdlibdomain.VCSRepoURL, "go1.26.4")
+	_, err = gitlsremote.New(goenv.New()).ResolveCommit(ctx, stdlibdomain.VCSRepoURL, "go1.26.4")
 	refused("stdlib git anchor", err, goenv.ErrNetworkForbidden)
-	_, err = stalegolist.New(t.TempDir(), "").LatestBatch(ctx, []string{"example.com/mod"})
+	_, err = stalegolist.New(goenv.New(), t.TempDir(), "").LatestBatch(ctx, []string{"example.com/mod"})
 	refused("staleness batch", err, stalegolist.ErrNoUpdateCheck)
-	_, err = proxyadapter.New("", false)
+	_, err = proxyadapter.New(goenv.New(), "", false)
 	refused("module proxy", err, proxyadapter.ErrProxyOff)
 	return out
 }

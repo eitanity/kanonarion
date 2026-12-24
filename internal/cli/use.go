@@ -16,7 +16,6 @@ import (
 
 	"code.eitanity.com/kanonarion/internal/adapters/interrupt"
 
-	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"code.eitanity.com/kanonarion/internal/composition/storage"
 	fetchapp "code.eitanity.com/kanonarion/internal/fetch/application"
 	fetchdomain "code.eitanity.com/kanonarion/internal/fetch/domain"
@@ -166,9 +165,9 @@ func runUse(ctx context.Context, f useFlags, targetArg string, stdout, stderr io
 
 	modCache := f.modCache
 	if modCache == "" {
-		modCache = goenv.Value("GOMODCACHE")
+		modCache = runCaches.env.Value("GOMODCACHE")
 		if modCache == "" {
-			gopath := goenv.Value("GOPATH")
+			gopath := runCaches.env.Value("GOPATH")
 			if gopath == "" {
 				home, err := os.UserHomeDir()
 				if err != nil {

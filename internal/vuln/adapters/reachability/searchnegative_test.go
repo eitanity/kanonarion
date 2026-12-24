@@ -144,7 +144,7 @@ func TestSearchNegative_NoGraphStaysInferred(t *testing.T) {
 // TestSearchNegative_EverySkipStatesItself walks the reasons a search can decline
 // to run. Each one leaves the recorded rung standing and each one must say so —
 // a rung published with nothing beside it is indistinguishable from a coordinate
-// nothing ever asked about, which is the failure this ticket exists to close.
+// nothing ever asked about, which is the failure this closes.
 func TestSearchNegative_EverySkipStatesItself(t *testing.T) {
 	rooted := domain.TargetRootedAt(coordinatetest.MustNew(searchedModule, "v1.0.0"))
 	noOwnedNodes := ports.CallGraphProjection{Completeness: "BUILT_WITH_BODIES", ArtifactKind: "Library"}
@@ -192,16 +192,12 @@ func TestSearchNegative_EverySkipStatesItself(t *testing.T) {
 	}
 }
 
-// TestSearchNegative_PointerReceiverSymbolsAreFound is the matching defect,
-// measured on the store before it was fixed: an advisory names a method
+// TestSearchNegative_PointerReceiverSymbolsAreFound is the matching defect: an
+// advisory names a method
 // "Renderer.renderAutoLink" and the graph records the receiver as the Go type it
 // is declared on, "*Renderer". Compared literally they never meet, so the target
 // set came up short and the search looked for less than the advisory named —
 // silently, and in the false-negative direction.
-//
-// Measured over the only two coordinates in a working store holding both a
-// negative and a graph: three of three symbols missed on one, four of eight on
-// the other.
 func TestSearchNegative_PointerReceiverSymbolsAreFound(t *testing.T) {
 	graph := ports.CallGraphProjection{
 		Completeness: "BUILT_WITH_BODIES",
@@ -347,7 +343,7 @@ func TestSearchNegative_DecodesEachGraphOnce(t *testing.T) {
 	}
 }
 
-// applicationGraph is the case the whole ticket turns on: a module that builds a
+// applicationGraph is the case the whole rule turns on: a module that builds a
 // command, so the whole-graph rule roots at every function it owns.
 //
 // It holds a command's main, an exported API function, an unexported vulnerable
@@ -378,8 +374,7 @@ func applicationGraph(completeness string, withDispatchTarget bool) ports.CallGr
 // Before this, the search over an application's graph was rooted at every owned
 // node, so the vulnerable symbol was itself a root, every search found it in
 // zero hops, and the strongest rung of the ladder could not be produced for any
-// record anywhere. Measured on a working store at the time: 37 negatives, every
-// one inferred, zero confirmed.
+// record anywhere.
 func TestSearchNegative_ApplicationRootedNegativeCanBeConfirmed(t *testing.T) {
 	loader := &countingLoader{projection: applicationGraph("BUILT_WITH_BODIES", false)}
 	rec := searchedRecord(domain.TargetRootedAt(coordinatetest.MustNew(searchedModule, "v1.0.0")), []string{"vulnerable"})
@@ -402,7 +397,7 @@ func TestSearchNegative_ApplicationRootedNegativeCanBeConfirmed(t *testing.T) {
 }
 
 // TestSearchNegative_WholeGraphReachIsStatedAndDoesNotDecide is the other half of
-// the ticket's decision: the two rootings are different claims, and the one that
+// the decision: the two rootings are different claims, and the one that
 // cannot establish an absence does not get to veto one. The route it found is
 // still reported — a route this tool found and did not publish is the one
 // outcome a reachability surface must not produce.

@@ -168,10 +168,7 @@ import (
 // so under the bump those records stop being served and a re-scan produces a v17
 // record that states the package-level match, while the v16 row remains readable
 // in the ledger as what the earlier generation concluded. Without the bump the
-// false reachable claim would survive the fix from cache. Measured on a working
-// store: github.com/golang-jwt/jwt@v3.2.2+incompatible and
-// github.com/golang-jwt/jwt/v4@v4.5.1 both carried GO-2025-3553 as reachable/High
-// in the same run, and only the second had a route to the advisory's named symbol.
+// false reachable claim would survive the fix from cache.
 //
 // The record's canonical bytes are unchanged for every finding this does not
 // re-classify: AdvisoryNamesNoSymbols is a new field carrying omitzero, so it is
@@ -197,9 +194,7 @@ import (
 // either computes the reachability the same run can now load, or records why it
 // could not; the v17 rows remain readable in the ledger as what the earlier
 // generation concluded. Without the bump the silent degradation would survive the
-// fix from cache. Measured on a working store: a 128-module walk scanned with
-// --reachability reported Affected (14) with reachability unavailable and
-// unstated for the findings a security review had called auth-critical.
+// fix from cache.
 //
 // No shape change and no migration is owed with it. ReachabilityNote is an
 // existing hashed field already populated on the callgraph-spawn-failure path,
@@ -261,19 +256,17 @@ import (
 // reachability AND the coordinate match's affected range, where before the
 // whole-finding merge stored one shape or the other depending on which route
 // reached it; and a description over 512 bytes is now carried whole on both
-// routes rather than clipped on one. Measured on a working store, 350 of 879
-// stored findings carry no affected range and 1 carries the truncation marker,
-// so those records re-derive to different sealed bytes.
+// routes rather than clipped on one. Stored findings that carry no affected
+// range or the truncation marker re-derive to different sealed bytes.
 //
-// What it is NOT is a recovery of lost data. Of those 350 rows, 269 carry
-// fixed_in because the advisory names a fix, and the other 81 name none because
-// no fix exists; none lacks a remediation fact the tool could have stated. The
-// defect this closes is one advisory having two shapes, not a missing answer.
+// What it is NOT is a recovery of lost data. Those rows carry fixed_in where
+// the advisory names a fix and none where no fix exists; none lacks a
+// remediation fact the tool could have stated. The defect this closes is one
+// advisory having two shapes, not a missing answer.
 //
 // The cost is the same shape as the v20 bump and this is the cheapest moment to
-// spend it: the store is already dark. Measured before the change, the store
-// held 2548 records at v19 and 1 at v20, so bumping now darkens ONE record that
-// was not already awaiting the v20 re-scan. No migration is owed — reads are
+// spend it: the store is already dark, so bumping now darkens almost nothing
+// that was not already awaiting the v20 re-scan. No migration is owed — reads are
 // keyed on the pipeline version, so the older rows are already unreachable for a
 // v21 question, and both changes live inside the serialised record rather than
 // in a column.
@@ -290,11 +283,11 @@ import (
 // the next major's release candidate rather than the stable point release the
 // analysis itself named.
 //
-// Measured on one project walk, same walk and same snapshot, across the change:
-// the stdlib record's seal moved from sha256:548def0a to sha256:1c23a321, and the
-// advisory with no symbol-level message moved from v1.27.0-rc.3 to v1.26.6. The
-// findings, routes and symbol lists beside it were identical, so the bytes differ
-// for exactly the records the defect touched.
+// Across the change, on one walk and snapshot, the stdlib record's seal moves
+// and the advisory with no symbol-level message moves from the next major's
+// release candidate to the stable point release. The findings, routes and
+// symbol lists beside it were identical, so the bytes differ for exactly the
+// records the defect touched.
 //
 // It has to be the pipeline version and cannot be a migration, because the
 // affected rows are not identifiable from the store. Whether a v22 record took
@@ -324,13 +317,7 @@ import (
 // names does not contain them; where the snapshot does contain them, the record
 // is byte-identical to v23's.
 //
-// Measured on this host, 2026-08-14. The store held one snapshot,
-// vuln.go.dev@2026-07-27T20:14:16Z, and live vuln.go.dev listed eight advisories
-// against stdlib that it does not: GO-2026-5026, 5942, 5972, 6088, 6089, 6090,
-// 6091 and 6218. All eight affect the host toolchain go1.26.5. govulncheck run
-// over this repository against that snapshot reported 0 findings from 168
-// messages; run against the live database, 29 finding messages naming 10
-// advisories. So a scan at that snapshot produced a stdlib record whose eight
+// So a scan at a snapshot that had fallen behind produced a stdlib record holding
 // findings the analysis could not have seen, each stamped not-reachable.
 //
 // It has to be the pipeline version and cannot be a migration. Which findings in
@@ -342,14 +329,12 @@ import (
 // a verdict from one database; the rows remain readable in the ledger as what the
 // earlier generation concluded.
 //
-// The cost is the same shape as the v20, v21, v22 and v23 bumps, and this is the
-// cheapest moment it has ever been: measured before the change, the store held
-// 2548 records at v19, 1 at v20, 158 at v21, 650 at v22 and ZERO at v23. Nothing
-// has been re-scanned since the v23 bump, so this darkens nothing that was not
-// already awaiting a re-scan. No migration is owed — reads are keyed on the
-// pipeline version, and the change lives inside the serialised record (which
-// findings it carries, and the reachability verdict on each) rather than in a
-// column.
+// The cost is the same shape as the v20, v21, v22 and v23 bumps, and this is
+// the cheapest moment it has ever been: nothing has been re-scanned since the
+// v23 bump, so this darkens nothing that was not already awaiting a re-scan. No
+// migration is owed — reads are keyed on the pipeline version, and the change
+// lives inside the serialised record (which findings it carries, and the
+// reachability verdict on each) rather than in a column.
 //
 // v25 stops a finding whose advisory names no symbols for the matched module
 // path from sealing two facts it cannot support.
@@ -376,10 +361,8 @@ import (
 // being served and a re-scan states an answer it can support, while the v24 rows
 // remain readable in the ledger as what the earlier generation concluded.
 //
-// The cost is stated rather than inherited. Measured before the change, the store
-// held 3,214 records at the servable v24 and 365 at v22. v24 was taken at a
-// moment when NOTHING sat at the servable version; this darkens 3,214 records
-// that were not already awaiting a re-scan, and the store cannot answer a v25
+// The cost is stated rather than inherited. v24 was taken at a moment when
+// NOTHING sat at the servable version; this darkens every servable record, and the store cannot answer a v25
 // question about any module until it is re-scanned. No purge is owed either:
 // reads are keyed on the pipeline version, so the v24 rows are already
 // unreachable for a v25 question, and all three fields live inside the serialised

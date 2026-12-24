@@ -162,7 +162,7 @@ func runLayoutPermutation(t *testing.T, s layoutShape, route, outcome string) {
 	}
 	uc := &FetchModuleUseCase{vcs: vcs, verifier: domain2.NewVerifier(ziparchive.Hasher{})}
 	gitRef, status, detail, refusal, _, _, loc := uc.resolveGitRef(context.Background(),
-		slog.Default(), coord, info, domain2.DefaultVCSHostAllowlist())
+		slog.Default(), coord, info, domain2.DefaultVCSHostAllowlist(), false)
 	if status != domain2.Verified || refusal != "" {
 		t.Fatalf("resolveGitRef = %q (%q, refusal %q), want a ref to cross-verify", status, detail, refusal)
 	}
@@ -216,7 +216,7 @@ func TestResolveGitRef_RefusesUnsafeOriginSubdir(t *testing.T) {
 			info := ports.ModuleInfo{Origin: &ports.ModuleOrigin{VCS: "git", URL: "https://github.com/acme/repo",
 				Ref: "refs/tags/api/v1.2.0", Hash: layoutCommit, Subdir: subdir}}
 			_, _, _, refusal, binding, _, loc := uc.resolveGitRef(context.Background(), slog.Default(),
-				coord, info, domain2.DefaultVCSHostAllowlist())
+				coord, info, domain2.DefaultVCSHostAllowlist(), false)
 			if !strings.Contains(refusal, "refused") || !strings.Contains(refusal, "subdirectory") {
 				t.Errorf("refusal = %q, want the Origin refused for its subdirectory", refusal)
 			}

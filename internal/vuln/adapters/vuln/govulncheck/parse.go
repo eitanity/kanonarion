@@ -42,8 +42,7 @@ type OSV struct {
 	// References are the advisory's own links, each an OSV {type, url} pair.
 	// govulncheck emits the whole advisory entry in its OSV message, so these
 	// were on the wire for the same reason the retraction timestamp was, and were
-	// discarded at decode in the same way. Measured on a govulncheck -format json
-	// run: 233 of 233 OSV messages carried a non-empty references array.
+	// discarded at decode in the same way.
 	//
 	// Reading them here is what keeps the two producing routes saying the same
 	// thing about one advisory. A finding reported by the source analysis wins
@@ -219,11 +218,10 @@ func newInternPool() func(string) string {
 // carries a whole message. Every finding parser here opens with byte-level gates
 // that must see the message as one unit — `"finding":` together with
 // `"function"` — and an OSV message is only decodable whole. Read line by line,
-// those gates can never match: on a real project stream, 10 finding messages
-// produced 10 lines containing `"finding":` and 73 lines containing
-// `"function"`, and zero lines containing both. Every finding was silently
-// discarded and a vulnerable build parsed as clean. A json.Decoder over the
-// concatenated message stream restores the unit the parsers were written for.
+// those gates can never match: no single line contains both. Every finding was
+// silently discarded and a vulnerable build parsed as clean. A json.Decoder
+// over the concatenated message stream restores the unit the parsers were
+// written for.
 //
 // A decode error is returned rather than swallowed: a truncated stream is a
 // parse that saw less than govulncheck emitted, which is exactly the condition
@@ -275,9 +273,8 @@ func (s *Scanner) processMessage(raw []byte, msg *Message, osvs map[string]*OSV,
 			// advisory differently from the coordinate-match route, in a field
 			// that is sealed and content-hashed — the same route asymmetry as the
 			// affected range. The saving it bought is not worth a second shape:
-			// measured over a working store, the longest description any advisory
-			// carries is 2334 bytes, and a stream holds one entry per advisory
-			// relevant to the build.
+			// descriptions are a few kilobytes at most, and a stream holds one entry
+			// per advisory relevant to the build.
 			// Ensure strings are copied and interned
 			id := intern(msg.OSV.ID)
 			osvs[id] = &OSV{
@@ -358,12 +355,12 @@ func isPackageInitFrame(f traceFrame) bool {
 // Such a trace is not a route and must never be recorded as one. When an advisory
 // entry names no symbols for a module path, govulncheck treats the whole package
 // as vulnerable, and the only thing it can then report is that the package's own
-// init ran — which follows from the package being linked into the build, not from
-// anything calling the vulnerable code. Measured on a live advisory, that trace is
-// three hops of "init" from the project to github.com/golang-jwt/jwt, and ingesting
-// it as a route reported the coordinate reachable at high confidence beside a
-// sibling coordinate whose route genuinely ended at the advisory's named symbol.
-// A reader could not tell the two apart.
+// init ran — which follows from the package being linked into the build, not
+// from anything calling the vulnerable code. That trace is a chain of "init"
+// frames from the project into the package, and ingesting it as a route
+// reported the coordinate reachable at high confidence beside a sibling
+// coordinate whose route genuinely ended at the advisory's named symbol. A
+// reader could not tell the two apart.
 //
 // A trace with even one real call frame is a route: initialisation code does call
 // ordinary functions, and a path from an init frame into the vulnerable symbol is

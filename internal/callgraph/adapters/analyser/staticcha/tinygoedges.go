@@ -78,9 +78,6 @@ func (g *tinyGoGraph) edge(from, to *ssa.Function, pos token.Pos, kind domain.Ed
 	g.added[kind]++
 }
 
-// The remedy for a stored lowering gap asks whether this binary's table closes it.
-func init() { domain.SetTinyGoLoweringReleases(tinylower.Versions()) }
-
 // addTinyGoEdges adds, under a TinyGo frame only, what TinyGo supplies beyond
 // the source's calls: the runtime calls its compiler emits, the bodies
 // //go:linkname supplies, and the interrupt handlers installed by value. It

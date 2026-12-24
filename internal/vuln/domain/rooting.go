@@ -61,7 +61,7 @@ const rootingTargetPrefix = "target-rooted:"
 //
 // The target is part of the frame, not a note beside it, because two
 // target-rooted analyses of one dependency are two different questions whenever
-// they are rooted at different targets: "is this advisory reachable in zenbpm"
+// they are rooted at different targets: "is this advisory reachable in my app"
 // and "is it reachable in x/text's own build" have different answers, and the
 // second is not an update of the first.
 //

@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"code.eitanity.com/kanonarion/internal/composition/cgchild"
 	"context"
 	"fmt"
 	"path/filepath"
@@ -189,7 +188,7 @@ func resolveBuildTarget(ctx context.Context, f buildTargetFlags, goBinary, dir s
 	if f.tinygo != "" {
 		return resolveTinyGoTarget(ctx, f.tinygo, goBinary, dir)
 	}
-	supported, offered, err := gotoolchain.New(goBinary, nil).Supports(ctx, t)
+	supported, offered, err := gotoolchain.New(goBinary, runCaches.distLists, nil).Supports(ctx, t)
 	if err != nil {
 		return fmt.Errorf("validating the build target %s: %w", t, err)
 	}
@@ -203,7 +202,7 @@ func resolveBuildTarget(ctx context.Context, f buildTargetFlags, goBinary, dir s
 // resolveTinyGoTarget settles a --tinygo declaration through the tinygo
 // command, as the call-graph child does, for the toolchain the tree at dir resolves.
 func resolveTinyGoTarget(ctx context.Context, name, goBinary, dir string) error {
-	pair, frame, err := cgchild.ProbeTinyGo(ctx, name, goBinary, dir)
+	pair, frame, err := runCaches.prober.ProbeTinyGo(ctx, name, goBinary, dir)
 	if err != nil {
 		return asExitError(err)
 	}

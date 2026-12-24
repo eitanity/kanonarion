@@ -46,22 +46,32 @@ func walkFlagSpelling(env walkdomain.BuildEnv) string {
 	return " --target " + env.GOOS + "/" + env.GOARCH
 }
 
+// Prober settles TinyGo frames: it reads the Go environment env and remembers
+// what the tinygo command answered. Each composition builds one.
+type Prober struct {
+	env    *goenv.Env
+	probes *tinygo.Probes
+}
+
+// NewProber returns a Prober over env that has asked tinygo nothing yet.
+func NewProber(env *goenv.Env) *Prober { return &Prober{env: env, probes: tinygo.NewProbes()} }
+
 // ProbeTinyGo settles a TinyGo target through the tinygo command rather than
 // `go tool dist list`, which knows no board names, merged from the toolchain the
 // tree at dir resolves; an empty dir is a tree with no go.mod. Every refusal is
 // an invocation error: the command, the target name or the host's Go is what
 // has to change.
-func ProbeTinyGo(ctx context.Context, name, goBinary, dir string) (goenv.Target, goenv.TinyGo, error) {
-	tc, err := tinygo.Toolchain(ctx, goBinary, dir)
+func (p *Prober) ProbeTinyGo(ctx context.Context, name, goBinary, dir string) (goenv.Target, goenv.TinyGo, error) {
+	tc, err := tinygo.Toolchain(ctx, p.env, goBinary, dir)
 	if err != nil {
 		return goenv.Target{}, goenv.TinyGo{}, &exitcode.Error{Code: exitcode.Config, Msg: err.Error()}
 	}
-	return probeFrame(ctx, name, tc)
+	return p.probeFrame(ctx, name, tc)
 }
 
 // probeFrame is ProbeTinyGo for a toolchain already chosen.
-func probeFrame(ctx context.Context, name string, tc goenv.OnDiskToolchain) (goenv.Target, goenv.TinyGo, error) {
-	frame, err := tinygo.Probe(ctx, "", name, tc)
+func (p *Prober) probeFrame(ctx context.Context, name string, tc goenv.OnDiskToolchain) (goenv.Target, goenv.TinyGo, error) {
+	frame, err := p.probes.Probe(ctx, "", name, tc)
 	if err != nil {
 		return goenv.Target{}, goenv.TinyGo{}, &exitcode.Error{Code: exitcode.Config, Msg: err.Error()}
 	}
@@ -76,9 +86,9 @@ func probeFrame(ctx context.Context, name string, tc goenv.OnDiskToolchain) (goe
 // tinygo command again: its GOROOT is this host's, and the walk does not
 // record it. It merges from the toolchain the walk resolved under, so the
 // dependency graphs match the project's; a walk naming none uses the installed Go.
-func AdoptBuildEnv(ctx context.Context, env walkdomain.BuildEnv, declare func(goenv.Target, goenv.TinyGo)) error {
+func (p *Prober) AdoptBuildEnv(ctx context.Context, env walkdomain.BuildEnv, declare func(goenv.Target, goenv.TinyGo)) error {
 	if env.TinyGoTarget != "" {
-		pair, frame, err := probeWalkFrame(ctx, env)
+		pair, frame, err := p.probeWalkFrame(ctx, env)
 		if err != nil {
 			return err
 		}
@@ -94,15 +104,15 @@ func AdoptBuildEnv(ctx context.Context, env walkdomain.BuildEnv, declare func(go
 }
 
 // probeWalkFrame resolves a walk's TinyGo frame for the toolchain it names.
-func probeWalkFrame(ctx context.Context, env walkdomain.BuildEnv) (goenv.Target, goenv.TinyGo, error) {
+func (p *Prober) probeWalkFrame(ctx context.Context, env walkdomain.BuildEnv) (goenv.Target, goenv.TinyGo, error) {
 	if env.GoVersion == "" {
-		return ProbeTinyGo(ctx, env.TinyGoTarget, "", "")
+		return p.ProbeTinyGo(ctx, env.TinyGoTarget, "", "")
 	}
-	tc, err := tinygo.NamedToolchain(ctx, "", env.GoVersion)
+	tc, err := tinygo.NamedToolchain(ctx, p.env, "", env.GoVersion)
 	if err != nil {
 		return goenv.Target{}, goenv.TinyGo{}, &exitcode.Error{Code: exitcode.Config, Msg: err.Error()}
 	}
-	return probeFrame(ctx, env.TinyGoTarget, tc)
+	return p.probeFrame(ctx, env.TinyGoTarget, tc)
 }
 
 // adoptWalkFrame makes the walk --from-walk names the extraction frame.
@@ -111,7 +121,7 @@ func probeWalkFrame(ctx context.Context, env walkdomain.BuildEnv) (goenv.Target,
 // list is a property of that walk's frame, and analysing it under another would
 // record a graph of a build nobody resolved. With no declaration the walk's
 // frame is adopted, and a non-host one is announced.
-func adoptWalkFrame(ctx context.Context, walks WalkReader, frame Frame, coord coordinate.ModuleCoordinate, walkID string, declared bool, stderr io.Writer) error {
+func adoptWalkFrame(ctx context.Context, prober *Prober, walks WalkReader, frame Frame, coord coordinate.ModuleCoordinate, walkID string, declared bool, stderr io.Writer) error {
 	// The standard library resolves no build list, so a walk names no frame for it.
 	if walkID == "" || coord.IsStdlib() {
 		return nil
@@ -135,7 +145,7 @@ func adoptWalkFrame(ctx context.Context, walks WalkReader, frame Frame, coord co
 				"so declare its frame or drop the flag:\n  kanonarion callgraph %s --from-walk %s%s",
 			walkID, walkFrameText(env), current, coord, walkID, walkFlagSpelling(env))}
 	}
-	if err := AdoptBuildEnv(ctx, env, frame.Declare); err != nil {
+	if err := prober.AdoptBuildEnv(ctx, env, frame.Declare); err != nil {
 		return err
 	}
 	_, _ = fmt.Fprintf(stderr, "notice: walk %s was resolved for %s, so the analysis runs under that frame\n",

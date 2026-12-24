@@ -232,7 +232,7 @@ func TestScan_DriftUnderAReplacementStillStops(t *testing.T) {
 	}
 }
 
-// TestScan_FilesComparedIsTheSizeOfTheMeasurement is the second ticket's
+// TestScan_FilesComparedIsTheSizeOfTheMeasurement is the second
 // failing scenario: a record that reports "clean" without saying how much it
 // looked at is a claim with no size, and cannot be argued with. The count is
 // checked against an independent walk of the vendored directory, not against the

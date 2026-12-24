@@ -1,6 +1,7 @@
 package staticcha
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"errors"
 	"io"
@@ -48,7 +49,7 @@ func TestAnalyseDir_ABuildPanicCannotHangALaterBuild(t *testing.T) {
 	}
 	done := make(chan result, 1)
 	go func() {
-		rec, aerr := New("0.0.0-test", "", slog.New(slog.NewTextHandler(io.Discard, nil))).AnalyseDir(context.Background(), dir, coord)
+		rec, aerr := New(goenv.New(), "0.0.0-test", "", slog.New(slog.NewTextHandler(io.Discard, nil))).AnalyseDir(context.Background(), dir, coord)
 		done <- result{rec, aerr}
 	}()
 	var got result

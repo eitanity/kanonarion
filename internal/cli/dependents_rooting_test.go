@@ -128,11 +128,10 @@ func TestDependents_NoRootRefusesAndDoesNotSearch(t *testing.T) {
 	}
 }
 
-// The trap the ticket was measured on. A linter is in the tool closure and not
-// in the code build — on the live store, 235 of the tool walk's 246 modules are
-// absent from the 22-node code walk. Rooting at ./go.mod without a scope flag
-// would answer "nothing depends on it", which is the regression that makes this
-// change a trade rather than an improvement.
+// The trap: a linter is in the tool closure and not in the code build, which
+// lacks most of the tool walk's modules. Rooting at ./go.mod without a scope
+// flag would answer "nothing depends on it", which is the regression that makes
+// this change a trade rather than an improvement.
 //
 // Under --tool it answers. Under the default it refuses, names the scope that
 // holds the module, and never reports an absence.

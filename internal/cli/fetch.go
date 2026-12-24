@@ -75,7 +75,7 @@ func newFetchCmd(stdout, stderr io.Writer) *cobra.Command {
 			// A GOSUMDB the go command would refuse is refused before any store
 			// opens; --list-versions never asks the checksum database.
 			if !f.listVersions {
-				if err := gosum.CheckConfig(); err != nil {
+				if err := gosum.CheckConfig(runCaches.env); err != nil {
 					return err
 				}
 			}
@@ -222,7 +222,7 @@ func fetchOne(ctx context.Context, arg string, f fetchFlags, stdout, stderr io.W
 		return err
 	}
 
-	proxyAdapter, err := proxyadapter.New(f.goproxy, f.insecure)
+	proxyAdapter, err := proxyadapter.New(runCaches.env, f.goproxy, f.insecure)
 	if err != nil {
 		return proxyAdapterError(err)
 	}
@@ -273,7 +273,7 @@ func fetchOne(ctx context.Context, arg string, f fetchFlags, stdout, stderr io.W
 	}
 
 	if f.strict && result.Record.VerificationStatus != string(domain.Verified) {
-		return fmt.Errorf("verification failed: %s", result.Record.VerificationStatus)
+		return &exitError{code: ExitFailed, msg: "verification failed: " + result.Record.VerificationStatus}
 	}
 	return nil
 }
@@ -322,12 +322,12 @@ func executeFetchOne(ctx context.Context, st *storage.Storage, proxyAdapter *pro
 	f fetchFlags, logger *slog.Logger) (application.FetchResult, error) {
 	// Retry transient checksum-database failures before they can downgrade the
 	// module's verification status, matching the walk path's wiring.
-	client, err := gosum.New(activeConfig.Storage.SumDBCacheDir(storeRoot))
+	client, err := gosum.New(runCaches.env, activeConfig.Storage.SumDBCacheDir(storeRoot))
 	if err != nil {
 		return application.FetchResult{}, fmt.Errorf("creating checksum-database client: %w", err)
 	}
 	uc, err := projectGoSumAnchor(application.NewFetchModuleUseCase(
-		withPrivateRoute(proxyAdapter, "", f.scopeGoSum, logger), gitexec.New(), st.Blobs, st.Facts,
+		withPrivateRoute(proxyAdapter, "", f.scopeGoSum, logger), gitexec.New(runCaches.env), st.Blobs, st.Facts,
 		sumdbretry.New(client, logger), clock.System{}, clock.Monotonic{}, "", logger,
 	).WithSigner(storageSigner(st), st.Attestations).
 		WithAudit(st.Audit).
@@ -352,8 +352,8 @@ func executeFetchOne(ctx context.Context, st *storage.Storage, proxyAdapter *pro
 
 // fetchStalenessPort asks the proxy, or the go command for a private module.
 func fetchStalenessPort(proxyAdapter *proxyadapter.Proxy, coord coordinate.ModuleCoordinate, f fetchFlags, stderr io.Writer) staleports.LatestResolver {
-	if privateModulePath(coord.Path()) {
-		return stalegolist.NewPrivate(filepath.Dir(f.scopeGoSum), f.goproxy)
+	if runCaches.env.PrivateModulePath(coord.Path()) {
+		return stalegolist.NewPrivate(runCaches.env, filepath.Dir(f.scopeGoSum), f.goproxy)
 	}
 	return commandStalenessPort(proxyAdapter, stderr, f.noProgress)
 }

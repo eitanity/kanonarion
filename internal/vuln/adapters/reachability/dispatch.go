@@ -25,11 +25,10 @@ import (
 // of it.
 //
 // A hop it cannot read is left unannotated AND SAYS SO, with the reason in the
-// graph's own terms. Measured on a working store, that is the majority path
-// rather than the edge case: the standard library is not analysed by the
-// call-graph stage at all, and a walk's own root is analysed only when someone
-// has ingested its working tree, so most hops of a real route sit on a call site
-// in a module with no served graph.
+// graph's own terms. That is the majority path rather than the edge case: the
+// standard library is not analysed by the call-graph stage at all, and a walk's
+// own root is analysed only when someone has ingested its working tree, so most
+// hops of a real route sit on a call site in a module with no served graph.
 type DispatchAnnotator struct {
 	reader ports.CallSiteReader
 	logger *slog.Logger
@@ -42,10 +41,9 @@ type DispatchAnnotator struct {
 // together with the caller node IDs that answer was asked for.
 //
 // Serving a graph is the expensive part — a blob decode, an edge reconstruction
-// and a seal check — and a walk's records share their routes: measured on a
-// 624-record walk scan, 4 records carried routes at all and they named 7 modules
-// with a served graph between them. Memoising turns that into 7 reads for the
-// run instead of one per record.
+// and a seal check — and a walk's records share their routes: few records carry
+// routes at all, and they name few modules with a served graph between them.
+// Memoising turns that into one read per module instead of one per record.
 //
 // asked is kept so a later record naming a caller this answer never covered
 // re-reads the module rather than reporting the site absent. Reporting absence

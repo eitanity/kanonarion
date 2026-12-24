@@ -33,11 +33,12 @@ type StdlibCustodyReader interface {
 // meant.
 type ToolchainLocator struct {
 	configured string
+	env        *goenv.Env
 }
 
 // NewToolchainLocator returns a locator that prefers goBinary when set.
-func NewToolchainLocator(goBinary string) *ToolchainLocator {
-	return &ToolchainLocator{configured: goBinary}
+func NewToolchainLocator(env *goenv.Env, goBinary string) *ToolchainLocator {
+	return &ToolchainLocator{configured: goBinary, env: env}
 }
 
 // LocateToolchain returns the toolchain reporting goVersion, searching the
@@ -96,7 +97,7 @@ func (l *ToolchainLocator) candidateBinaries() []string {
 	// Every toolchain unpacked offline. The minimum is the lowest version this
 	// comparison accepts, so the listing is "all of them" and the version test
 	// below is what selects.
-	for _, tc := range goenv.OnDiskToolchainsAtLeast("1.0") {
+	for _, tc := range l.env.OnDiskToolchainsAtLeast("1.0") {
 		out = append(out, filepath.Join(tc.Root, "bin", "go"))
 	}
 	return out

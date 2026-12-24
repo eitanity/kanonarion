@@ -5,11 +5,10 @@
 // major in a large multi-module repository — the proxy holds the request for
 // about a minute and then answers 200 with an empty body, or the adapter times
 // out first. The proxy keeps working after the request ends, and a later ask
-// gets the definitive answer: measured over 20 such paths, re-asked every ~25 s,
-// 18 answered 404 within 240 s of the first ask. So the schedule is a window,
-// not an attempt count: re-ask every SettleInterval until SettleWindow after the
-// first attempt. The same window governs the single-path decorator and the
-// settle pass a concurrent round runs (Settle).
+// gets the definitive answer, usually within minutes. So the schedule is a
+// window, not an attempt count: re-ask every SettleInterval until SettleWindow
+// after the first attempt. The same window governs the single-path decorator
+// and the settle pass a concurrent round runs (Settle).
 //
 // Classification lives in the fetch domain (domain.IsTransientFetchError), the
 // same positive-match classifier the module download and checksum-database

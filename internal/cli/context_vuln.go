@@ -334,8 +334,7 @@ func supersededOr(
 // anchoredVulnerabilities answers for the build the caller named. It looks at
 // that walk's runs only: left to iterate the whole walk window it answered a
 // walk-pinned report from whichever walk in that window covered the module
-// first — measured on a real store, 20 of one project's 128 modules were
-// reported in three other projects' frames, one of them inverting a
+// first, reporting modules in other projects' frames and inverting a
 // reachability verdict.
 func (b *vulnBatchCtx) anchoredVulnerabilities(ctx context.Context, coord coordinate.ModuleCoordinate, recs []vuldomain.VulnerabilityRecord, vulnUC QueryVulnUseCase) contextVulnerabilities {
 	for _, run := range b.runs[b.anchor.walkID] {

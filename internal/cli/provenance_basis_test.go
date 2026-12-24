@@ -58,11 +58,11 @@ func provenanceJSON(t *testing.T, path, version string, uc QueryLicenseUseCase, 
 // licence-analysed here. The walk holds the replace directive, which names the
 // upstream regardless.
 func TestRunProvenance_ReplaceDirectiveDrivesTheHolderMatch(t *testing.T) {
-	fork := coordinatetest.MustNew("github.com/cortezaproject/gval", "v1.2.4")
-	upstream := coordinatetest.MustNew("github.com/PaesslerAG/gval", "v1.2.1")
+	fork := coordinatetest.MustNew("example.com/fork/lib", "v1.2.4")
+	upstream := coordinatetest.MustNew("example.com/upstream/lib", "v1.2.1")
 
 	f := testfakes.NewFakeQueryLicense()
-	f.AddRecord(fork, licapp.PipelineVersion, holderRecord(t, fork, "Paessler AG"))
+	f.AddRecord(fork, licapp.PipelineVersion, holderRecord(t, fork, "Upstream Ltd"))
 	f.SetList([]licenseports.LicenseSummary{{ModulePath: fork.Path(), ModuleVersion: fork.Version()}})
 
 	fqw := testfakes.NewFakeQueryWalks()
@@ -87,9 +87,9 @@ func TestRunProvenance_ReplaceDirectiveDrivesTheHolderMatch(t *testing.T) {
 // Without a walk store there is no replace directive to read, and the answer
 // says so rather than presenting an unsearched negative as a measured one.
 func TestRunProvenance_NoWalkStoreStatesWhatWasNotRead(t *testing.T) {
-	fork := coordinatetest.MustNew("github.com/cortezaproject/gval", "v1.2.4")
+	fork := coordinatetest.MustNew("example.com/fork/lib", "v1.2.4")
 	f := testfakes.NewFakeQueryLicense()
-	f.AddRecord(fork, licapp.PipelineVersion, holderRecord(t, fork, "Paessler AG"))
+	f.AddRecord(fork, licapp.PipelineVersion, holderRecord(t, fork, "Upstream Ltd"))
 	f.SetList([]licenseports.LicenseSummary{{ModulePath: fork.Path(), ModuleVersion: fork.Version()}})
 
 	out := provenanceJSON(t, fork.Path(), "", f, nil)
@@ -265,9 +265,9 @@ func TestNewerVersion_Ordering(t *testing.T) {
 // directives, and the answer says which of the two it is rather than reading as
 // a searched negative.
 func TestRunProvenance_WalkListFailureIsStatedNotSwallowed(t *testing.T) {
-	fork := coordinatetest.MustNew("github.com/cortezaproject/gval", "v1.2.4")
+	fork := coordinatetest.MustNew("example.com/fork/lib", "v1.2.4")
 	f := testfakes.NewFakeQueryLicense()
-	f.AddRecord(fork, licapp.PipelineVersion, holderRecord(t, fork, "Paessler AG"))
+	f.AddRecord(fork, licapp.PipelineVersion, holderRecord(t, fork, "Upstream Ltd"))
 	f.SetList([]licenseports.LicenseSummary{{ModulePath: fork.Path(), ModuleVersion: fork.Version()}})
 
 	fqw := testfakes.NewFakeQueryWalks()
@@ -283,8 +283,8 @@ func TestRunProvenance_WalkListFailureIsStatedNotSwallowed(t *testing.T) {
 // the remaining walks may still hold the directive, and one unreadable record is
 // not a reason to answer nothing.
 func TestWalkReplaceFacts_UnreadableWalkIsSkipped(t *testing.T) {
-	fork := coordinatetest.MustNew("github.com/cortezaproject/gval", "v1.2.4")
-	upstream := coordinatetest.MustNew("github.com/PaesslerAG/gval", "v1.2.1")
+	fork := coordinatetest.MustNew("example.com/fork/lib", "v1.2.4")
+	upstream := coordinatetest.MustNew("example.com/upstream/lib", "v1.2.1")
 
 	fqw := testfakes.NewFakeQueryWalks()
 	fqw.SetSummaries([]walkports.WalkSummary{{ID: "missing"}, {ID: "W1"}})

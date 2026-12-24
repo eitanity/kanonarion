@@ -57,7 +57,7 @@ func TestDetermineFindingsAxis(t *testing.T) {
 	}
 }
 
-// TestSeal_WithdrawnAdvisoryDoesNotSealAsAffected is the ticket's acceptance
+// TestSeal_WithdrawnAdvisoryDoesNotSealAsAffected is the acceptance
 // criterion at the seal: a record whose only matched advisory is retracted must
 // not carry an Affected verdict on any of its three status fields, and must not
 // carry Clean either — the retraction has to be named.
@@ -87,8 +87,8 @@ func TestSeal_WithdrawnAdvisoryDoesNotSealAsAffected(t *testing.T) {
 		t.Errorf("coverage axis = %q, want %q: a retraction can only be known for a module whose advisory set was read",
 			sealed.CoverageStatus, domain.CoverageAnalysed)
 	}
-	// The retained finding is the historical fact the ticket requires. Dropping it
-	// would leave the record saying Withdrawn with nothing to say what was.
+	// The retained finding is the historical fact the acceptance requires. Dropping
+	// it would leave the record saying Withdrawn with nothing to say what was.
 	if len(sealed.Findings) != 1 || sealed.Findings[0].ID != "GO-2026-4923" {
 		t.Errorf("findings = %v, want the retracted advisory retained as a historical fact", sealed.Findings)
 	}

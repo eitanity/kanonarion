@@ -9,7 +9,7 @@ import (
 	fetchdomain "code.eitanity.com/kanonarion/internal/fetch/domain"
 )
 
-// Driver/serving surface (§1). The write entries are whole operations — serve
+// Driver/serving surface. The write entries are whole operations — serve
 // one coordinate, walk and extract a working tree, analyse a published
 // version as inspect does, re-scan a stored walk — and never the stage use
 // cases they compose, which stay behind the composition root so their
@@ -22,14 +22,14 @@ import (
 // returned VerificationStatus and applies its own fail-closed policy.
 //
 // Stability: driver use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type ServeModuleUseCase = fetchapp.ServeModuleUseCase
 
 // ServeRequest is the input to ServeModuleUseCase.Serve: the coordinate to
 // resolve and the optional SkipVCSVerify flag, forwarded to the fetch pipeline.
 //
 // Stability: request struct (passed by consumers); unstable pre-v1. Fields may
-// be added within a major version (§4).
+// be added within a major version.
 type ServeRequest = fetchapp.ServeRequest
 
 // ServeResult is the output of ServeModuleUseCase.Serve: the servable BlobIdentity
@@ -37,7 +37,7 @@ type ServeRequest = fetchapp.ServeRequest
 // FactRecord, and whether the result came from cache.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may be
-// added within a major version (§4).
+// added within a major version.
 type ServeResult = fetchapp.ServeResult
 
 // VerificationStatus is the outcome of cross-verifying a module zip against the
@@ -47,7 +47,7 @@ type ServeResult = fetchapp.ServeResult
 //
 // Stability: result type (received by consumers); unstable pre-v1. New status
 // values may be added within a major version; consumers must treat an
-// unrecognised status conservatively (§4).
+// unrecognised status conservatively.
 type VerificationStatus = fetchdomain.VerificationStatus
 
 // Verification status constants. Verified is the strongest assurance (zip hash
@@ -57,7 +57,7 @@ type VerificationStatus = fetchdomain.VerificationStatus
 //
 // Stability: result-type enumeration (compared by consumers); unstable pre-v1.
 // New status values may be added within a major version; consumers must treat an
-// unrecognised status conservatively (§4).
+// unrecognised status conservatively.
 const (
 	// Verified means the zip hash matches both the checksum database and the
 	// content extracted from the git commit.
@@ -90,13 +90,15 @@ const (
 )
 
 // LocalWalkExtractUseCase runs a project-rooted walk over a local working tree
-// and its extraction stages, returning the records (§1). It powers the
+// and its extraction stages, returning the records. It powers the
 // local-walking gRPC client — source never leaves the machine — and is a narrow
-// driver composing the walk and extract use cases, not the bulk pipeline. It is
-// a TYPE ALIAS to the internal use case.
+// driver composing the walk and extract use cases, not the bulk pipeline. The
+// walk is `kanonarion walk --gomod`'s: the project's go.sum verifies its private
+// modules, read from the module cache, and backs public ones where the checksum
+// database is off or does not answer. It is a TYPE ALIAS to the internal use case.
 //
 // Stability: driver use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type LocalWalkExtractUseCase = driver.LocalWalkExtractUseCase
 
 // LocalWalkExtractRequest is the input to LocalWalkExtractUseCase.Run: the
@@ -104,14 +106,14 @@ type LocalWalkExtractUseCase = driver.LocalWalkExtractUseCase
 // the optional extraction stage subset (empty runs the full built-in set).
 //
 // Stability: request struct (passed by consumers); unstable pre-v1. Fields may
-// be added within a major version (§4).
+// be added within a major version.
 type LocalWalkExtractRequest = driver.LocalWalkExtractRequest
 
 // LocalWalkExtractResult is the output of LocalWalkExtractUseCase.Run: the
 // project WalkRecord and the ExtractionRun produced over it.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may be
-// added within a major version (§4).
+// added within a major version.
 type LocalWalkExtractResult = driver.LocalWalkExtractResult
 
 // CoordinateAnalysisUseCase runs, for one published module version, what
@@ -121,7 +123,7 @@ type LocalWalkExtractResult = driver.LocalWalkExtractResult
 // holds it.
 //
 // Stability: driver use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type CoordinateAnalysisUseCase = driver.CoordinateAnalysisUseCase
 
 // CoordinateAnalysisRequest is the input to CoordinateAnalysisUseCase.Run: the
@@ -130,7 +132,7 @@ type CoordinateAnalysisUseCase = driver.CoordinateAnalysisUseCase
 // refresh and operator.
 //
 // Stability: request struct (passed by consumers); unstable pre-v1. Fields may
-// be added within a major version (§4).
+// be added within a major version.
 type CoordinateAnalysisRequest = driver.CoordinateAnalysisRequest
 
 // CoordinateAnalysisResult is the output of CoordinateAnalysisUseCase.Run: the
@@ -138,7 +140,7 @@ type CoordinateAnalysisRequest = driver.CoordinateAnalysisRequest
 // were served from the store.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may be
-// added within a major version (§4).
+// added within a major version.
 type CoordinateAnalysisResult = driver.CoordinateAnalysisResult
 
 // RescanUseCase re-scans a stored walk against a fresh or pinned advisory
@@ -146,7 +148,7 @@ type CoordinateAnalysisResult = driver.CoordinateAnalysisResult
 // <walk-id>` does; the command runs through it. Driver.Rescan holds it.
 //
 // Stability: driver use case (called by consumers); unstable pre-v1. May gain
-// methods within a major version (§4).
+// methods within a major version.
 type RescanUseCase = driver.RescanUseCase
 
 // RescanRequest is the input to RescanUseCase.Run: the walk id, an optional
@@ -154,7 +156,7 @@ type RescanUseCase = driver.RescanUseCase
 // per-module progress callback.
 //
 // Stability: request struct (passed by consumers); unstable pre-v1. Fields may
-// be added within a major version (§4).
+// be added within a major version.
 type RescanRequest = driver.RescanRequest
 
 // CallGraphBuildUseCase builds and stores the call graph of one fetched module
@@ -184,13 +186,13 @@ type CallGraphBuildRequest = driver.CallGraphBuildRequest
 // be added within a major version.
 type CallGraphBuildResult = driver.CallGraphBuildResult
 
-// Driver is the write/serving surface (§1): a pointer to every driver
+// Driver is the write/serving surface: a pointer to every driver
 // use case, constructed together against one store handle. Its
 // StalenessResolver method builds the staleness resolver over the store's
 // ledger. Further drivers join as fields within a major version.
 //
 // Stability: result of the public driver composition entrypoint; unstable
-// pre-v1. Fields may be added within a major version (§4).
+// pre-v1. Fields may be added within a major version.
 type Driver = composition.Driver
 
 // OpenDriver builds the write/serving surface against the kanonarion store
@@ -202,12 +204,11 @@ type Driver = composition.Driver
 // Callers MUST invoke cleanup when finished.
 //
 // This is the only supported way for an external consumer to obtain the
-// verified fetch/serve driver; it constructs it without exposing internal/cli
-// (§2.2). The proxy resolves $GOPROXY (or proxy.golang.org).
+// verified fetch/serve driver; it constructs it without exposing internal/cli.
+// The proxy resolves $GOPROXY (or proxy.golang.org).
 //
 // Stability: public driver composition entrypoint; unstable pre-v1. It may gain
-// optional configuration via a variadic option within a major version
-// (§4).
+// optional configuration via a variadic option within a major version.
 func OpenDriver(storeRoot string, opts ...Option) (*Driver, func() error, error) {
 	driver, cleanup, err := composition.NewDriver(storeRoot, opts...)
 	if err != nil {

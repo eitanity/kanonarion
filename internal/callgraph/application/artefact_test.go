@@ -9,7 +9,7 @@ import (
 	fetchdomain "code.eitanity.com/kanonarion/internal/fetch/domain"
 )
 
-// TestExecute_RecordsTheArtefactItWasDerivedFrom is the ticket's headline
+// TestExecute_RecordsTheArtefactItWasDerivedFrom is the headline
 // observable for the fetch-backed call-graph stage: the record names the
 // measurement it was produced from, and that name matches the fetch record the
 // stage actually read.

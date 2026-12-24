@@ -2,6 +2,7 @@ package staticcha
 
 import (
 	"bytes"
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"go/token"
 	"io"
@@ -33,7 +34,7 @@ func TestLoadAndBuildSSA_LoadStoppedByTheCancellationIsNotATestScopeExclusion(t 
 		t.Fatalf("coordinate: %v", err)
 	}
 	var logs bytes.Buffer
-	a := New("0.1.0", "", slog.New(slog.NewTextHandler(&logs, nil)))
+	a := New(goenv.New(), "0.1.0", "", slog.New(slog.NewTextHandler(&logs, nil)))
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
@@ -62,7 +63,7 @@ func TestAnalyseDir_LoadStoppedByTheCancellationIsCancelledNotLoadFailed(t *test
 	if err != nil {
 		t.Fatalf("coordinate: %v", err)
 	}
-	a := New("0.1.0", "", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	a := New(goenv.New(), "0.1.0", "", slog.New(slog.NewTextHandler(io.Discard, nil)))
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
@@ -126,7 +127,7 @@ func TestAnalyseDir_KilledLoadLeavesNoTempDir(t *testing.T) {
 		cancel()
 	}()
 
-	a := New("0.1.0", "", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	a := New(goenv.New(), "0.1.0", "", slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if _, aerr := a.analyseDir(ctx, dir, coord, domain.SynthesisedGoMod{}, nil, modeModuleZip, ""); aerr != nil {
 		t.Fatalf("analyseDir: %v", aerr)
 	}

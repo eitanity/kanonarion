@@ -46,10 +46,9 @@ const (
 // Two generations of one identical analysis are otherwise indistinguishable: a
 // deliberate --force re-measurement and a reuse gate that did not fire leave the
 // same row, and the only thing left to read intent out of is the directory the
-// run happened to stand in, which is not evidence. Measured on the maintainer's
-// store, one coordinate held thirteen generations of one analysis — same
-// worktree digest, same node and edge counts — that nothing in the ledger could
-// separate.
+// run happened to stand in, which is not evidence: many generations of one
+// analysis — same worktree digest, same node and edge counts — that nothing in
+// the ledger could separate.
 //
 // It is inside the seal, so it is as tamper-evident as the measurement it
 // qualifies. It is stripped from every comparison and every digest — see

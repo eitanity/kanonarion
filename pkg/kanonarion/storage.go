@@ -28,13 +28,13 @@ type Storage = storage.Storage
 // it.
 //
 // Stability: request struct (passed to backends); unstable pre-v1. Fields may
-// be added within a major version (§4).
+// be added within a major version.
 type StorageRequest = storage.Request
 
 // StorageIntent says whether a backend may bring a store into existence.
 //
 // Stability: request enumeration (passed to backends); unstable pre-v1. Values
-// may be added within a major version (§4).
+// may be added within a major version.
 type StorageIntent = storage.Intent
 
 // StorageIntentRead never creates anything: an absent store is refused.
@@ -42,7 +42,7 @@ type StorageIntent = storage.Intent
 // StorageIntentInspect opens for reporting only and refuses a store that was
 // never initialised with a *StoreNotFoundError.
 //
-// Stability: request-enumeration constants; unstable pre-v1 (§4).
+// Stability: request-enumeration constants; unstable pre-v1.
 const (
 	StorageIntentRead    = storage.IntentRead
 	StorageIntentCreate  = storage.IntentCreate
@@ -53,7 +53,7 @@ const (
 // that was never initialised; Location names where it looked.
 //
 // Stability: error type (returned by backends); unstable pre-v1. Fields may be
-// added within a major version (§4).
+// added within a major version.
 type StoreNotFoundError = storage.NotFoundError
 
 // Backend is a storage implementation a binary registers: the storage.backend
@@ -63,13 +63,13 @@ type StoreNotFoundError = storage.NotFoundError
 //
 // Stability: registration value (filled by consumers); unstable pre-v1. It is
 // a struct that may gain fields within a major version, so set fields by name.
-// Registration happens in main, never from init (§4).
+// Registration happens in main, never from init.
 type Backend = storage.Backend
 
 // ErrBackendNotRegistered matches the refusal to open a store whose
 // config.yaml names a backend this process did not register.
 //
-// Stability: error sentinel (matched by consumers); unstable pre-v1 (§4).
+// Stability: error sentinel (matched by consumers); unstable pre-v1.
 var ErrBackendNotRegistered = storage.ErrBackendNotRegistered
 
 // RegisterBackend adds b to the backends Open and OpenDriver can select, beside
@@ -78,7 +78,7 @@ var ErrBackendNotRegistered = storage.ErrBackendNotRegistered
 // another backend or the configuration schema already uses.
 //
 // Stability: public registration entrypoint; unstable pre-v1. Call it from
-// main, before the first Open, never from init (§4).
+// main, before the first Open, never from init.
 func RegisterBackend(b Backend) error {
 	if err := storage.Register(b); err != nil {
 		return fmt.Errorf("kanonarion: %w", err)
@@ -90,7 +90,7 @@ func RegisterBackend(b Backend) error {
 // named sqlite, is available whether or not it is listed here.
 //
 // Stability: public registration query; unstable pre-v1. Registration happens
-// in main (§4).
+// in main.
 func BackendNames() []string { return storage.Names() }
 
 // SchemaState is what a backend's schema bookkeeping reports: applied and
@@ -98,20 +98,20 @@ func BackendNames() []string { return storage.Names() }
 // know.
 //
 // Stability: result type (received by consumers); unstable pre-v1. Fields may
-// be added within a major version (§4).
+// be added within a major version.
 type SchemaState = storage.SchemaState
 
 // SchemaReporter is the optional capability a backend offers when it keeps a
 // schema version; Storage.Schema holds it.
 //
 // Stability: substitution port (implemented by consumers); unstable pre-v1.
-// Grows only by a new optional interface, never by adding a method (§4).
+// Grows only by a new optional interface, never by adding a method.
 type SchemaReporter = storage.SchemaReporter
 
 // ErrStoreSchemaNewer matches the refusal to write a store whose schema was
 // written by a newer kanonarion. A backend's Storage.Writable wraps it.
 //
-// Stability: error sentinel (matched by consumers); unstable pre-v1 (§4).
+// Stability: error sentinel (matched by consumers); unstable pre-v1.
 var ErrStoreSchemaNewer = storage.ErrStoreSchemaNewer
 
 // OpenFrom builds the read-consumption surface over a Storage value instead of
@@ -119,7 +119,7 @@ var ErrStoreSchemaNewer = storage.ErrStoreSchemaNewer
 // calls st.Close, and a refusal calls it before returning. It takes no
 // options: the set-aside reporter travels in the backend's StorageRequest.
 //
-// Stability: public composition entrypoint; unstable pre-v1 (§4).
+// Stability: public composition entrypoint; unstable pre-v1.
 func OpenFrom(st *Storage) (*Queries, func() error, error) {
 	queries, cleanup, err := composition.NewQueriesFrom(st)
 	if err != nil {
@@ -134,7 +134,7 @@ func OpenFrom(st *Storage) (*Queries, func() error, error) {
 // directory where the checksum-database cache and the call-graph child's
 // configuration live, not where records are stored.
 //
-// Stability: public driver composition entrypoint; unstable pre-v1 (§4).
+// Stability: public driver composition entrypoint; unstable pre-v1.
 func OpenDriverFrom(st *Storage, storeRoot string) (*Driver, func() error, error) {
 	driver, cleanup, err := composition.NewDriverFrom(st, storeRoot)
 	if err != nil {

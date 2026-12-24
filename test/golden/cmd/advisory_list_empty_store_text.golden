@@ -1,0 +1,8 @@
+# a store with no snapshot says so and names --fresh
+$ kanonarion vuln-advisory-list
+exit 0
+--- stdout ---
+the store holds no advisory database snapshot at all
+  to produce one: kanonarion vuln-advisory-list --fresh
+--- stderr ---
+(empty)

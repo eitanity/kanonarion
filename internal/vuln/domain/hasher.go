@@ -59,12 +59,12 @@ func (h VulnerabilityRecordHasher) SetContentHash(r VulnerabilityRecord) (Vulner
 	// seal and VerifyContentHash run. Canonicalising inside the recipe would
 	// re-order a STORED record on the way to verifying it, and every record
 	// already in a store whose collections are not in the new order would then
-	// fail to reproduce its own seal: measured on the working store, 52 of the
-	// 2,006 vulnerability records. Those records are not wrong about what they
-	// measured — they are arranged differently — so making them unverifiable,
-	// and owing a PipelineVersion bump that darkens all 2,006 until re-scan, buys
-	// nothing. Sealing in canonical order makes every record written from here on
-	// reproducible while leaving stored bytes verifiable exactly as they are.
+	// fail to reproduce its own seal. Those records are not wrong about what
+	// they measured — they are arranged differently — so making them
+	// unverifiable, and owing a PipelineVersion bump that darkens every record
+	// until re-scan, buys nothing. Sealing in canonical order makes every record
+	// written from here on reproducible while leaving stored bytes verifiable
+	// exactly as they are.
 	r = canonicalOrder(r)
 	if r.CoverageStatus == "" {
 		r.CoverageStatus = DetermineRecordCoverage(r)

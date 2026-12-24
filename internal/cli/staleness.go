@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"code.eitanity.com/kanonarion/internal/adapters/interrupt"
 	proxyadapter "code.eitanity.com/kanonarion/internal/adapters/proxy/direct"
 	"code.eitanity.com/kanonarion/internal/composition"
@@ -30,14 +29,7 @@ import (
 // be tested for the one thing that distinguishes them: whether the ledger is
 // read at all.
 func newStalenessResolver(latest staleports.LatestResolver, ledger staleports.Ledger, ttl time.Duration, fresh bool) *staleapp.Resolver {
-	return composition.StalenessResolverOver(latest, ledger, cliClock, ttl, fresh)
-}
-
-// privateModulePath reports a module path GONOPROXY (else GOPRIVATE) names:
-// no proxy is ever asked about it.
-func privateModulePath(path string) bool {
-	_, ok := goenv.NoProxy(path)
-	return ok
+	return composition.StalenessResolverOver(runCaches.env, latest, ledger, cliClock, ttl, fresh)
 }
 
 // newGomodStalenessResolver is the resolver a go.mod-scoped command gets: the
@@ -55,8 +47,8 @@ func newGomodStalenessResolver(latest staleports.LatestResolver, ledger stalepor
 	ttl time.Duration, fresh bool, gomodPath, goproxy string, coords []staleports.PinnedModule, local localScope) *staleapp.Resolver {
 	return newStalenessResolver(latest, ledger, ttl, fresh).
 		WithLocal(local.has).
-		WithPrivate(privateModulePath, stalegolist.NewPrivate(filepath.Dir(gomodPath), goproxy)).
-		WithBatch(stalegolist.New(filepath.Dir(gomodPath), goproxy), coords,
+		WithPrivate(runCaches.env.PrivateModulePath, stalegolist.NewPrivate(runCaches.env, filepath.Dir(gomodPath), goproxy)).
+		WithBatch(stalegolist.New(runCaches.env, filepath.Dir(gomodPath), goproxy), coords,
 			activeConfig.Staleness.ProbeConcurrency)
 }
 
@@ -219,7 +211,7 @@ func newOfflineStalenessLookup(ledger staleports.Ledger, ttl time.Duration) *off
 func (o *offlineStalenessLookup) Resolve(ctx context.Context, path, pinnedVersion string) (staleapp.Answer, error) {
 	// A private path is never written to the ledger, so a row held for one was
 	// not measured by this build's rule and is not served.
-	if privateModulePath(path) {
+	if runCaches.env.PrivateModulePath(path) {
 		return staleapp.Answer{}, fmt.Errorf("%w: offline, and a private module's latest is never served from the ledger", staleports.ErrPrivateModule)
 	}
 	if o.ledger == nil {

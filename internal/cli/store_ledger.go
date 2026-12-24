@@ -258,11 +258,8 @@ func parseLedgerWindow(f storeLedgerFlags) (time.Time, time.Time, error) {
 	if !since.IsZero() && !until.IsZero() && until.Before(since) {
 		return time.Time{}, time.Time{}, &exitError{code: ExitConfig, msg: fmt.Sprintf("--until %s is before --since %s", f.until, f.since)}
 	}
-	if f.limit < 0 {
-		return time.Time{}, time.Time{}, &exitError{code: ExitConfig, msg: fmt.Sprintf("--limit must not be negative, got %d", f.limit)}
-	}
-	if f.offset < 0 {
-		return time.Time{}, time.Time{}, &exitError{code: ExitConfig, msg: fmt.Sprintf("--offset must not be negative, got %d", f.offset)}
+	if err := refuseNegativePaging(f.limit, f.offset); err != nil {
+		return time.Time{}, time.Time{}, err
 	}
 	return since, until, nil
 }

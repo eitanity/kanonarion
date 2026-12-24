@@ -106,7 +106,7 @@ func TestReanalysisRemedy_IsARunnablePairForEveryCoordinateKind(t *testing.T) {
 	for _, coord := range []coordinate.ModuleCoordinate{
 		coordinatetest.MustNew("github.com/spf13/cobra", "v1.8.1"),
 		coordinatetest.MustNew("github.com/Masterminds/sprig", "v2.22.0+incompatible"),
-		coordinatetest.MustNew("github.com/cortezaproject/corteza/server", coordinate.LocalVersion),
+		coordinatetest.MustNew("example.com/app/server", coordinate.LocalVersion),
 	} {
 		for _, build := range []func(coordinate.ModuleCoordinate, string) string{
 			cgdomain.ReanalysisInstruction, cgdomain.ForcedReanalysisInstruction,

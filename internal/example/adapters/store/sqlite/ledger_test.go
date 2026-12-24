@@ -123,7 +123,7 @@ func TestLedger_ReExtractionAppendsAndBothSurvive(t *testing.T) {
 	}
 }
 
-// TestLedger_FewestParseFailuresOutranksRecency is the rule the ticket states.
+// TestLedger_FewestParseFailuresOutranksRecency is the rule.
 // A later extraction that regresses to more parse failures must not displace a
 // cleaner earlier one merely by being newer.
 func TestLedger_FewestParseFailuresOutranksRecency(t *testing.T) {
@@ -155,7 +155,7 @@ func TestLedger_FewestParseFailuresOutranksRecency(t *testing.T) {
 	}
 }
 
-// TestLedger_CleanZeroIsNotABrokenZero is the distinction the ticket says must
+// TestLedger_CleanZeroIsNotABrokenZero is the distinction that must
 // not be conflated: "found 0 examples, every file parsed" is a fact about the
 // module, and "found 0 examples, 3 files failed to parse" is a failed
 // measurement of it. Under an overwriting store the second silently replaced the
@@ -187,7 +187,7 @@ func TestLedger_CleanZeroIsNotABrokenZero(t *testing.T) {
 }
 
 // TestLedger_FailedExtractionNeverOutranksACompletedOne is the trap in the
-// ticket's own ladder. A failed extraction never reaches a file, so it records NO
+// ladder. A failed extraction never reaches a file, so it records NO
 // parse failures at all; ordering on the failure count alone would therefore rank
 // a total failure above a partial success and invert exactly the distinction the
 // count exists to draw.
@@ -653,9 +653,8 @@ func TestMigration3_CarriesRowsInAndRekeysTheSatellite(t *testing.T) {
 	want := map[string]string{}  // coordinate -> content hash
 	wantKids := map[string]int{} // content hash -> index rows
 
-	// One row of each shape the maintainer's store actually holds: measured
-	// read-only before this change, 177 of 1,847 rows carry a real zip identity
-	// in their blob and 1,670 predate the field and carry none.
+	// One row of each shape a store holds: a real zip identity in the blob, and a
+	// row that predates the field and carries none.
 	withID := ledgerRecord(t, identified, domain2.ExampleStatusFound,
 		[]string{"ExampleAlpha", "ExampleBeta"}, 0,
 		time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), fetchtest.ZipArtefact("carried-in=").String())

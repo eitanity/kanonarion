@@ -15,10 +15,9 @@ import (
 //
 // vuln-scan-show re-resolved each coordinate at this build's pipeline and the
 // run's snapshot and rendered whatever the composition ladder ranked first,
-// never consulting the content hash the run pinned. Measured on the development
-// store: 136 of 4,765 run module rows were served a record their run never
-// named, 92 of them measured in another project's target-rooted frame, and 11
-// turned a recorded ScanFailed or Unscannable into Clean — a failure the run
+// never consulting the content hash the run pinned. Rows were served a record
+// their run never named, some from another project's target-rooted frame, some
+// turning a recorded ScanFailed or Unscannable into Clean — a failure the run
 // recorded, displayed as nothing wrong, from a measurement of a different
 // build, with nothing in the output saying so.
 

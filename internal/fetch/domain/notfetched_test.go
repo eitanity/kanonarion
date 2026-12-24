@@ -15,7 +15,7 @@ func TestNotFetchedRemedy_LocalCoordinateNamesTheRootIngestingWalk(t *testing.T)
 	if err != nil {
 		t.Fatalf("NewLocalCoordinate: %v", err)
 	}
-	got := domain.NotFetchedRemedy(coord)
+	got := domain.NotFetchedRemedy(coord, nil)
 	if strings.Contains(got, "kanonarion fetch") {
 		t.Errorf("remedy for %s names 'kanonarion fetch', which cannot reach it: %q", coord, got)
 	}
@@ -29,7 +29,7 @@ func TestNotFetchedRemedy_PublishedCoordinateNamesFetchWithTheCoordinate(t *test
 	if err != nil {
 		t.Fatalf("NewModuleCoordinate: %v", err)
 	}
-	got := domain.NotFetchedRemedy(coord)
+	got := domain.NotFetchedRemedy(coord, nil)
 	if want := "run 'kanonarion fetch example.com/mod@v1.2.3' first"; got != want {
 		t.Errorf("remedy = %q, want %q", got, want)
 	}

@@ -144,7 +144,7 @@ func TestDiffRecords_Categories(t *testing.T) {
 
 // The measured shape of the cast bump, at the scale the count is read at: a
 // whole surface respelt, nothing broken. With the normalisation removed every
-// one of these lands in Changed instead, which is the report the ticket exists
+// one of these lands in Changed instead, which is the report this exists
 // to prevent.
 func TestDiffRecords_WholeSurfaceRespeltIsZeroBreaking(t *testing.T) {
 	var oldOpts, newOpts []func(*domain.PackageInterface)

@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 
 	"code.eitanity.com/kanonarion/internal/adapters/childproc"
-	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"code.eitanity.com/kanonarion/internal/coordinate"
 	"code.eitanity.com/kanonarion/internal/gotoolchain"
 	"code.eitanity.com/kanonarion/internal/vuln/domain"
@@ -104,7 +103,7 @@ func (s *Scanner) ScanProject(ctx context.Context, req ports.ProjectScanRequest)
 		return domain.ProjectScanResult{}, err
 	}
 
-	toolchains := goenv.NewToolchainsFor(s.tinygo)
+	toolchains := s.env.NewToolchainsFor(s.tinygo)
 	defer func() {
 		if cerr := toolchains.Close(); cerr != nil {
 			s.logger.Warn("vuln-scan: failed to remove the staged toolchain directory", "error", cerr)
@@ -159,7 +158,7 @@ func (s *Scanner) ScanProject(ctx context.Context, req ports.ProjectScanRequest)
 	if waitErr != nil {
 		stderrStr := stderr.String()
 		s.logger.Debug("vuln-scan: project-rooted govulncheck exited with error", "error", waitErr, "stderr", stderrStr)
-		f := classifyScanFailure(waitErr, stderrStr, tool)
+		f := classifyScanFailure(s.env, waitErr, stderrStr, tool)
 		return domain.ProjectScanResult{
 			Status:            f.status,
 			UnscanReason:      f.unscanReason,

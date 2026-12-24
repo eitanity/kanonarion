@@ -112,6 +112,22 @@ type CallGraphIdenticalGenerationReader = callgraphports.IdenticalGenerationRead
 // pre-v1.
 type CallGraphWorktreeGenerationReader = callgraphports.WorktreeGenerationReader
 
+// CallGraphWriteReporter reports how far a call-graph record write has got,
+// to the CallGraphWriteProgress the call-graph child hands it, so a large
+// graph's write is not stopped as stalled. Optional on Storage.CallGraphs;
+// without it the write reports nothing and the child's parent sees no progress
+// until the write ends.
+//
+// Stability: optional substitution port (implemented by consumers); unstable
+// pre-v1.
+type CallGraphWriteReporter = callgraphports.CallGraphWriteReporter
+
+// CallGraphWriteProgress receives one report of a call-graph record write:
+// the coordinate and a phrase saying where the write is.
+//
+// Stability: supporting type of the CallGraphWriteReporter port; unstable pre-v1.
+type CallGraphWriteProgress = callgraphports.WriteProgress
+
 // InterfaceRecordLister returns every stored generation of a coordinate.
 // Optional on Storage.Interfaces; without it InterfaceHistory refuses.
 //

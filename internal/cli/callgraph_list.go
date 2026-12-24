@@ -33,6 +33,9 @@ query, so listing it beside the others would pad the count of what is known.
   kanonarion callgraph-list github.com/spf13/cobra
   kanonarion callgraph-list --all-generations --limit 0`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := refuseNegativePaging(limit, offset); err != nil {
+				return err
+			}
 			if len(args) > 1 {
 				return fmt.Errorf("accepts at most 1 arg, received %d", len(args))
 			}

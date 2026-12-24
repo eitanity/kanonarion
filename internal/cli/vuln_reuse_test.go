@@ -57,7 +57,7 @@ func recordWithReachability(t *testing.T, path string) vulndomain.VulnerabilityR
 // Run against the code before the change, this fails: the line named the run,
 // the date and the snapshot, and said nothing about source.
 func TestReusedScanLine_StatesWhatTheReachabilityLegWasComputedAgainst(t *testing.T) {
-	got := reusedScanLine(reusedRunForBasis(), 4)
+	got := reusedScanLine(vulnapp.ReusedRun{Run: reusedRunForBasis()}, 4)
 
 	for _, want := range []string{
 		"vscan-01KZ0AVM2897N6J6YE4GABYG27-1754107449",
@@ -86,7 +86,7 @@ func TestReusedScanLine_StatesWhatTheReachabilityLegWasComputedAgainst(t *testin
 // A run that answered no reachability question has nothing for the statement to
 // qualify, and must not be handed a caveat about a verdict it never gave.
 func TestReusedScanLine_SaysNothingAboutReachabilityWhenTheRunGaveNoVerdict(t *testing.T) {
-	got := reusedScanLine(reusedRunForBasis(), 0)
+	got := reusedScanLine(vulnapp.ReusedRun{Run: reusedRunForBasis()}, 0)
 
 	if strings.Contains(got, "reachab") {
 		t.Errorf("a run with no reachability verdict was given a reachability caveat:\n%s", got)
@@ -130,7 +130,7 @@ func TestAuditDerivation_StatesTheSourceBasisOfAReusedScan(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("writeAuditDerivation: %v", err)
 	}
-	if !strings.Contains(reused.String(), reusedScanLine(run, 2)) {
+	if !strings.Contains(reused.String(), reusedScanLine(vulnapp.ReusedRun{Run: run}, 2)) {
 		t.Errorf("audit's derivation does not carry the shared reuse sentence:\n%s", reused.String())
 	}
 
@@ -157,11 +157,11 @@ func TestServeStoredScanRun_AnnouncesTheSharedReuseSentence(t *testing.T) {
 	ctr := &Container{ScanWalk: scan, QueryVuln: qv, QueryWalks: walks}
 
 	var stdout, stderr bytes.Buffer
-	if _, err := serveStoredScanRun(t.Context(), run, ctr, false, true, false, vulnapp.ServeSurfaceVulnScan, &stdout, &stderr); err != nil {
+	if _, err := serveStoredScanRun(t.Context(), vulnapp.ReusedRun{Run: run}, ctr, false, true, false, vulnapp.ServeSurfaceVulnScan, &stdout, &stderr); err != nil {
 		t.Fatalf("serveStoredScanRun: %v", err)
 	}
 
-	want := reusedScanLine(run, 1)
+	want := reusedScanLine(vulnapp.ReusedRun{Run: run}, 1)
 	if !strings.Contains(stderr.String(), want) {
 		t.Errorf("the announcement is not the shared sentence.\nwant to contain: %s\ngot:\n%s", want, stderr.String())
 	}
@@ -209,5 +209,66 @@ func TestVulnScanJSON_CarriesTheReachabilityBasis(t *testing.T) {
 	}
 	if basis := optAs[map[string]any](t, doc["reachability_basis"]); basis["source_read_by_this_run"] != true {
 		t.Errorf("a run that measured for itself reports source_read_by_this_run = %v, want true", basis["source_read_by_this_run"])
+	}
+}
+
+// A run served across a newer snapshot names both snapshots and the size of the
+// comparison, in the sentence and in the document; one served against the
+// newest itself states neither.
+func TestServeStoredScanRun_NamesBothSnapshotsWhenServedAcrossANewerOne(t *testing.T) {
+	run := reusedRunForBasis()
+	across := vulnapp.ReusedRun{Run: run, Newest: vulntest.MustNew("vuln.go.dev", "2026-12-11T21:51:05Z"), ModulesCompared: 37}
+
+	line := reusedScanLine(across, 0)
+	for _, want := range []string{
+		"against snapshot vuln.go.dev@2026-07-27T20:14:16Z",
+		"the newer snapshot vuln.go.dev@2026-12-11T21:51:05Z lists the same advisories for all 37 modules in this walk",
+		"--force to re-measure",
+	} {
+		if !strings.Contains(line, want) {
+			t.Errorf("the reuse line does not state %q:\n%s", want, line)
+		}
+	}
+	if one := reusedScanLine(vulnapp.ReusedRun{Run: run, Newest: across.Newest, ModulesCompared: 1}, 0); !strings.Contains(one, "all 1 module in this walk") {
+		t.Errorf("singular: %s", one)
+	}
+	if plain := reusedScanLine(vulnapp.ReusedRun{Run: run}, 0); strings.Contains(plain, "newer snapshot") {
+		t.Errorf("a run served against the newest names a newer snapshot:\n%s", plain)
+	}
+
+	scan := &testfakes.FakeScanWalk{}
+	qv := testfakes.NewFakeQueryVuln()
+	ctr := &Container{ScanWalk: scan, QueryVuln: qv, QueryWalks: testfakes.NewFakeQueryWalks()}
+	for _, c := range []struct {
+		reused vulnapp.ReusedRun
+		want   map[string]any
+	}{
+		{across, map[string]any{"source": "vuln.go.dev", "version": "2026-12-11T21:51:05Z", "modules_compared": float64(37)}},
+		{vulnapp.ReusedRun{Run: run}, nil},
+	} {
+		var stdout, stderr bytes.Buffer
+		if _, err := serveStoredScanRun(t.Context(), c.reused, ctr, true, false, false, vulnapp.ServeSurfaceVulnScan, &stdout, &stderr); err != nil {
+			t.Fatalf("serveStoredScanRun: %v", err)
+		}
+		var doc map[string]any
+		if err := json.Unmarshal(stdout.Bytes(), &doc); err != nil {
+			t.Fatalf("decoding: %v\n%s", err, stdout.String())
+		}
+		reuse := optAs[map[string]any](t, doc["reuse"])
+		if reuse["remedy"] != "--force" {
+			t.Errorf("reuse.remedy = %v", reuse["remedy"])
+		}
+		if c.want == nil {
+			if reuse["current_against"] != nil {
+				t.Errorf("current_against = %v, want null", reuse["current_against"])
+			}
+			continue
+		}
+		got := optAs[map[string]any](t, reuse["current_against"])
+		for k, v := range c.want {
+			if got[k] != v {
+				t.Errorf("current_against.%s = %v, want %v", k, got[k], v)
+			}
+		}
 	}
 }

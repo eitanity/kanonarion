@@ -195,7 +195,7 @@ func TestScanWalk_CoordinateKeyed_UnimportedPackageDoesNotDecideAModuleVerdict(t
 	t.Run("control: the isolated path records the coverage gap", func(t *testing.T) {
 		ctx := t.Context()
 		// targetRooted false: the target-rooted scan reports a fault, so the walk
-		// falls back to the isolated path this ticket describes.
+		// falls back to the isolated path.
 		scanner := &fakeScanner{}
 		f := newTargetScanFixture(t, scanner)
 		scanner.results = map[string]domain.VulnerabilityRecord{

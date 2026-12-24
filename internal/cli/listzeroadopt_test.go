@@ -443,8 +443,8 @@ func TestDirectivesList_ZeroNamesItsScope(t *testing.T) {
 
 // The adjacent-fuzz sweep, run over the same corpus the truncation work paged:
 // every listing that caps its rows states why its page came back empty, on both
-// renderings. It is driven by the surfaces rather than by the five that were
-// measured, so a listing added later cannot ship silent.
+// renderings. It is driven by the surfaces rather than by a fixed list, so a
+// listing added later cannot ship silent.
 func TestListings_EveryOverPagedListingNamesItsScope(t *testing.T) {
 	surfaces := listingSurfaces(t)
 	if len(surfaces) < 8 {
@@ -642,8 +642,8 @@ func emptyListingSurfaces(t *testing.T) []listingSurface {
 // of nothing sends the reader to lower an offset that never excluded anything,
 // and hides the one remedy that would have helped.
 //
-// Measured on the live store first: `directives list --limit 5 --offset 9000`
-// for a project with no scans answered "the store holds 0 directive scans …,
+// The defect: `directives list --limit 5 --offset 9000` for a project with no
+// scans answered "the store holds 0 directive scans …,
 // and --offset 9000 starts past the last one". The same guard was missing on
 // all eight, including the three listings that shipped the notice.
 func TestListings_OffsetOverAnEmptyStoreIsNotPagedPast(t *testing.T) {

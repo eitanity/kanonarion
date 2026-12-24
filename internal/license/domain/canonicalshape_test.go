@@ -38,9 +38,9 @@ import (
 //     migration purging the generation it leaves behind.
 //
 // Retrofitting omitempty to a field that is already being hashed is NEITHER, and
-// is not a repair. Measured against the maintainer's store, giving these two
-// fields omitempty today makes the 638 broken rows verify and breaks 2,187 of the
-// 2,206 records at 1.1.0 — it moves the damage rather than undoing it.
+// is not a repair. Giving these two fields omitempty today makes the broken
+// rows verify and breaks the records at 1.1.0 — it moves the damage rather than
+// undoing it.
 var (
 	wantRecordKeys = []string{
 		"content_hash",

@@ -1,6 +1,7 @@
 package application_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"errors"
 	"io"
@@ -47,7 +48,7 @@ func acquireAgainstManifest(t *testing.T, manifest http.HandlerFunc) domain.Fact
 
 	tarball := buildTarball(t, map[string]string{"go/LICENSE": "BSD-3-Clause text"})
 	acq := application.NewAcquirer(
-		godev.NewWithManifestURL(srv.URL),
+		godev.NewWithManifestURL(goenv.New(), srv.URL),
 		&fakeTarball{data: tarball},
 		&fakeCommits{commit: "c0ffee"},
 		fakeLicense{spdx: "BSD-3-Clause"},

@@ -23,15 +23,14 @@ import (
 // The fixture here is the multi-project store, which is a different defect from
 // the isolated-vs-consumer one in vuln_frame_test.go.
 //
-// Measured on a real store holding scans of two projects: one project's build
-// reached github.com/golang-jwt/jwt/v4's ParseUnverified through a SAML session
-// codec (reachable, High confidence, five hops); another project's build did not
-// reach it at all. Asked for the first project's triage, both vuln-show and
-// reachability answered from the second — the newest scan store-wide — at exit
-// 0, inverting the verdict. Pinning the first project's walk did not help: the
-// walk's membership index carries no frame, so the pinned candidate set held
-// every project's records and the frame-blind ladder picked one of the others,
-// naming a walk the operator had not asked for.
+// The defect, with a store holding scans of two projects: one project's build
+// reached a vulnerable symbol; another project's build did not reach it at all.
+// Asked for the first project's triage, both vuln-show and reachability
+// answered from the second — the newest scan store-wide — at exit 0, inverting
+// the verdict. Pinning the first project's walk did not help: the walk's
+// membership index carries no frame, so the pinned candidate set held every
+// project's records and the frame-blind ladder picked one of the others, naming
+// a walk the operator had not asked for.
 const (
 	twoProjectVulnID = "GO-2025-3553"
 	walkA            = "01KYZA49FCAKVFM3ZPA9GKSSPP"
@@ -511,9 +510,8 @@ func TestSelectRecordInFrame_FallsBackToIsolatedButNeverToAnotherConsumer(t *tes
 
 // context in walk mode reports one walk, and its per-module section used to
 // iterate the whole walk window: whichever walk in it covered the module first
-// answered, so a walk-pinned report carried other projects' frames. Measured on
-// a real store, 20 of one project's 128 modules answered in three other
-// projects' frames, one of them inverting a reachability verdict.
+// answered, so a walk-pinned report carried other projects' frames and could
+// invert a reachability verdict.
 func TestContextBatch_AnchoredReportAnswersOnlyInTheAnchoredWalksFrame(t *testing.T) {
 	coord := twoProjectCoord(t)
 	snap := vulntest.MustNew("test", "v1")

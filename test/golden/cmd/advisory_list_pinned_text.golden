@@ -1,0 +1,8 @@
+# a pinned older snapshot is read, not the newest
+$ kanonarion vuln-advisory-list --snapshot-source vuln.go.dev --snapshot-version 2026-12-01T00:00:00Z
+exit 0
+--- stdout ---
+snapshot vuln.go.dev@2026-12-01T00:00:00Z holds 1 advisory; 1 match
+GO-2023-0103   live       no CVE  example.com/mod/v5  names no function
+--- stderr ---
+(empty)

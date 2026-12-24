@@ -20,11 +20,10 @@ import (
 // The fixture every test in this file runs against, and the shape of the defect
 // they pin.
 //
-// Measured on a real store: an isolated scan of
-// github.com/golang-jwt/jwt/v4@v4.5.1 built the module alone, so it recorded
-// call-graph completeness BUILT_WITH_BODIES and "not reachable" at 17:49. A
-// govulncheck analysis rooted at the consuming project recorded the route to the
-// vulnerable symbol at 17:54 and, having searched a call graph this tool did not
+// The defect: an isolated scan built the module alone, so it recorded
+// call-graph completeness BUILT_WITH_BODIES and "not reachable". A later
+// govulncheck analysis rooted at the consuming project recorded the route to
+// the vulnerable symbol and, having searched a call graph this tool did not
 // build, recorded no completeness at all. The frame-blind ladder decides on the
 // completeness rung before it ever reaches recency, so the older isolated
 // stand-down won — and every record-serving surface except 'reachability'

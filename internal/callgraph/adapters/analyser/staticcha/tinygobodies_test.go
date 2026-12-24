@@ -1,6 +1,7 @@
 package staticcha_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"log/slog"
 	"os"
@@ -26,7 +27,7 @@ func TestAnalyseDir_TinyGoPackagesAreBuiltWithBodies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := staticcha.New("0.0.0-test", "", slog.Default()).WithTinyGo(frame)
+	a := staticcha.New(goenv.New(), "0.0.0-test", "", slog.Default()).WithTinyGo(frame)
 
 	rec, err := a.AnalyseDir(context.Background(), tinycgotest.Program(t, "ok"), coord)
 
@@ -87,7 +88,7 @@ func TestAnalyseDir_ACgoTranslationGapIsKanonarions(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			a := staticcha.New("0.0.0-test", "", slog.Default()).WithTinyGo(frame)
+			a := staticcha.New(goenv.New(), "0.0.0-test", "", slog.Default()).WithTinyGo(frame)
 
 			rec, err := a.AnalyseDir(context.Background(), tinycgotest.Program(t, tc.program), coord)
 
@@ -126,7 +127,7 @@ func TestAnalyseDir_AnUnbuiltLibcIsTheEnvironments(t *testing.T) {
 			t.Fatal(err)
 		}
 		dir := tinycgotest.Program(t, program)
-		rec, err := staticcha.New("0.0.0-test", "", slog.Default()).WithTinyGo(frame).AnalyseDir(context.Background(), dir, coord)
+		rec, err := staticcha.New(goenv.New(), "0.0.0-test", "", slog.Default()).WithTinyGo(frame).AnalyseDir(context.Background(), dir, coord)
 		if err != nil {
 			t.Fatalf("AnalyseDir: %v", err)
 		}
@@ -167,7 +168,7 @@ func TestAnalyseDir_ARefusedTinyGoPackageStatesNoPanic(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := staticcha.New("0.0.0-test", "", slog.Default()).WithTinyGo(tinycgotest.Frame(t))
+	a := staticcha.New(goenv.New(), "0.0.0-test", "", slog.Default()).WithTinyGo(tinycgotest.Frame(t))
 
 	rec, err := a.AnalyseDir(context.Background(), tinycgotest.Program(t, "rejected"), coord)
 

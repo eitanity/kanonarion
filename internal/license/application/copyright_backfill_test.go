@@ -47,10 +47,10 @@ func collected(entries []domain2.LicenseFileEntry) []domain2.CopyrightStatement 
 
 // The regression: a module whose .go files all live under subdirectories
 // reported "copyright: none found" because the backfill only walked root-level
-// files. documize/community is the real-world case — 227 nested .go files, each
-// carrying a copyright header, none at the module root.
+// files. The real-world case had every .go file nested, each carrying a
+// copyright header, none at the module root.
 func TestBackfillCopyrightScansNestedSourceFiles(t *testing.T) {
-	const header = "// Copyright 2016 Documize Inc. <legal@documize.com>. All rights reserved.\n"
+	const header = "// Copyright 2016 Example Corp. <legal@example.com>. All rights reserved.\n"
 	archive := buildArchive(t, map[string]string{
 		"example.com/mod@v1.0.0/LICENSE":              "AGPL text",
 		"example.com/mod@v1.0.0/edition/community.go": header + "package main\n",
@@ -67,7 +67,7 @@ func TestBackfillCopyrightScansNestedSourceFiles(t *testing.T) {
 	if len(stmts) != 1 {
 		t.Fatalf("got %d statements, want 1 (deduplicated): %+v", len(stmts), stmts)
 	}
-	if !strings.Contains(stmts[0].Verbatim, "Documize Inc.") {
+	if !strings.Contains(stmts[0].Verbatim, "Example Corp.") {
 		t.Errorf("Verbatim = %q, want it to name the holder", stmts[0].Verbatim)
 	}
 	if stmts[0].Source != "<source-headers>" {

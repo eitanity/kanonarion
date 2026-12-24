@@ -234,7 +234,7 @@ func licenseKeyPaths(v any, at string, into map[string]string) {
 	}
 }
 
-// TestLicenseJSONPublishesNoGoFieldNameAtAnyDepth is the ticket's measurement,
+// TestLicenseJSONPublishesNoGoFieldNameAtAnyDepth is the acceptance,
 // taken over the whole document rather than its top level.
 //
 // Half a rename is not a smaller version of this fix: snake_case at the top with

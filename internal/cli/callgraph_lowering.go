@@ -106,15 +106,26 @@ func classifyEmptyEdges(ctx context.Context, symbolID string, uc QueryCallGraphU
 	return nil, classifyEmptyEdgeResult(ctx, symbolID, uc, sc)
 }
 
-// writeEmptyEdgeAnswer writes an empty answer: its verdict, UNRESOLVED naming
-// any lowering gap, then each gap's remedy.
+// emptyEdgeAnswer is the verdict of an empty answer: UNRESOLVED naming any
+// lowering gap, or what the record's soundness gates decide.
+func emptyEdgeAnswer(ctx context.Context, kind, symbolID string, scanDispatch bool, uc QueryCallGraphUseCase,
+	sc buildScope, opts ports.EdgeQueryOptions, pr partialRoot, gaps []loweringGap) (callAnswer, error) {
+	v, err := negativeCallAnswer(ctx, symbolID, scanDispatch, uc, sc, opts, pr.failedPkg, pr.detail)
+	if err != nil {
+		return callAnswer{}, err
+	}
+	return negativeAnswerLine(kind, symbolID, v.WithSinks(loweringSinks(gaps)...), opts), nil
+}
+
+// writeEmptyEdgeAnswer writes an empty answer: its verdict, then each lowering
+// gap's remedy.
 func writeEmptyEdgeAnswer(ctx context.Context, stdout io.Writer, kind, symbolID string, scanDispatch bool, uc QueryCallGraphUseCase,
 	sc buildScope, opts ports.EdgeQueryOptions, pr partialRoot, gaps []loweringGap) error {
-	v, err := negativeCallAnswer(ctx, symbolID, scanDispatch, uc, sc, opts, pr.failedPkg, pr.detail)
+	ans, err := emptyEdgeAnswer(ctx, kind, symbolID, scanDispatch, uc, sc, opts, pr, gaps)
 	if err != nil {
 		return err
 	}
-	if err := writeCallAnswer(stdout, kind, symbolID, v.WithSinks(loweringSinks(gaps)...), opts); err != nil {
+	if err := ans.write(stdout); err != nil {
 		return err
 	}
 	return writeLoweringRemedies(ctx, stdout, gaps)

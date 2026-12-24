@@ -135,20 +135,28 @@ func arm64Store(t *testing.T) (root, tree string) {
 		}
 		putSealedGraph(t, graphs, r)
 		// The dependency's own graph in the same frame, exporting a function
-		// named for it.
+		// named for it: at the coordinate the commands below name, and at
+		// <path>@local, where context --gomod reads the tree's directory replace.
 		api := jsonDocDep.Path() + "." + g.fn + "API"
-		putSealedGraph(t, graphs, cgdomain.CallGraphRecord{
-			SchemaVersion: cgdomain.CallGraphSchemaVersion, Ecosystem: fetchdomain.EcosystemGo, Coordinate: jsonDocDep,
-			Algorithm: cgdomain.AlgorithmCHA, Completeness: cgdomain.CompletenessBuiltWithBodies,
-			OverallStatus: cgdomain.CallGraphStatusExtracted, AnalysisSource: cgdomain.AnalysisSourceModuleZip, ArtefactIdentity: "zip:h1:dep",
-			Nodes: []cgdomain.CallNode{
-				{ID: dep, Module: jsonDocDep.Path(), Package: jsonDocDep.Path(), Symbol: "Name", IsExportedAPI: true},
-				{ID: api, Module: jsonDocDep.Path(), Package: jsonDocDep.Path(), Symbol: g.fn + "API", IsExportedAPI: true},
-			},
-			Edges:     []cgdomain.CallEdge{{FromID: api, ToID: dep, Confidence: cgdomain.ConfidenceDirect, CallSite: cgdomain.SourcePosition{File: "dep.go", Line: 4}}},
-			NodeCount: 2, EdgeCount: 1, ExtractedAt: at.Add(time.Duration(i) * time.Hour),
-			PipelineVersion: cgapp.PipelineVersion, Frame: g.frame,
-		})
+		for _, dc := range []coordinate.ModuleCoordinate{jsonDocDep, seedLocalDep} {
+			r := cgdomain.CallGraphRecord{
+				SchemaVersion: cgdomain.CallGraphSchemaVersion, Ecosystem: fetchdomain.EcosystemGo, Coordinate: dc,
+				Algorithm: cgdomain.AlgorithmCHA, Completeness: cgdomain.CompletenessBuiltWithBodies,
+				OverallStatus: cgdomain.CallGraphStatusExtracted, AnalysisSource: cgdomain.AnalysisSourceModuleZip, ArtefactIdentity: "zip:h1:dep",
+				Nodes: []cgdomain.CallNode{
+					{ID: dep, Module: jsonDocDep.Path(), Package: jsonDocDep.Path(), Symbol: "Name", IsExportedAPI: true},
+					{ID: api, Module: jsonDocDep.Path(), Package: jsonDocDep.Path(), Symbol: g.fn + "API", IsExportedAPI: true},
+				},
+				Edges:     []cgdomain.CallEdge{{FromID: api, ToID: dep, Confidence: cgdomain.ConfidenceDirect, CallSite: cgdomain.SourcePosition{File: "dep.go", Line: 4}}},
+				NodeCount: 2, EdgeCount: 1, ExtractedAt: at.Add(time.Duration(i) * time.Hour),
+				PipelineVersion: cgapp.PipelineVersion, Frame: g.frame,
+			}
+			if dc.IsLocal() {
+				r.AnalysisSource, r.ArtefactIdentity = cgdomain.AnalysisSourceWorktree, ""
+				r.WorktreeDigest, r.WorktreeScanDigest, r.AnalysisRoot = "analysed-sha256:d", "scanned-sha256:d", filepath.Join(tree, "dep")
+			}
+			putSealedGraph(t, graphs, r)
+		}
 	}
 	const hostWalk, armWalk, armRun = "01JS0NARM640000000000000WH", "01JS0NARM640000000000000WA", "01JS0NARM640000000000000RA"
 	seedProjectWalk(t, ctx, db, app, host, tree, seedWalkSpec{walkID: hostWalk, toolchain: host.toolchain, at: at})

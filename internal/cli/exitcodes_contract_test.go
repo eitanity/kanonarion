@@ -5,6 +5,10 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -145,7 +149,7 @@ func TestExitCodeContract_MissingRecordIsNotFound(t *testing.T) {
 }
 
 // Every command that reads a walk by ID must answer a missing one identically.
-// This is the specific drift that was measured: verification-coverage carried a
+// This is the specific drift: verification-coverage carried a
 // comment explaining why the not-found code exists, and its neighbour dependents
 // returned ExitConfig for the same condition three files away.
 func TestExitCodeContract_WalkByIDAgreesAcrossCommands(t *testing.T) {
@@ -470,8 +474,8 @@ func TestExitCodeContract_SupersededRecordIsNotFoundEverywhere(t *testing.T) {
 	})
 }
 
-// Only the code moved. The message an operator reads is the one the ticket
-// measured, byte for byte — it names both pipeline versions, states that the
+// Only the code moved. The message an operator reads is the one measured,
+// byte for byte — it names both pipeline versions, states that the
 // empty answer is for want of a measurement rather than a claim about the code,
 // and picks the remedy from the coordinate.
 func TestExitCodeContract_SupersededMessageIsUnchanged(t *testing.T) {
@@ -544,5 +548,154 @@ func TestExitCodeContract_MalformedCallGraphInvocationStaysConfig(t *testing.T) 
 		if code := ExitCodeForError(err); code != ExitConfig {
 			t.Errorf("%s answers exit %d, want %d: the invocation itself was wrong", name, code, ExitConfig)
 		}
+	}
+}
+
+// ---- class: the project's checksums are in doubt -> ExitIntegrity(10) ------
+
+// editGoSum rewrites, or with an empty hash drops, the go.sum line of the
+// fixture's public module whose version field is version.
+func (fx *privateFixture) editGoSum(t *testing.T, version, hash string) {
+	t.Helper()
+	goSum := filepath.Join(fx.project, "go.sum")
+	body, err := os.ReadFile(goSum) // #nosec G304 -- a path under this test's temp dir
+	if err != nil {
+		t.Fatal(err)
+	}
+	var kept []string
+	edited := false
+	for line := range strings.SplitSeq(string(body), "\n") {
+		if strings.HasPrefix(line, "example.org/pub "+version+" ") {
+			edited = true
+			if hash == "" {
+				continue
+			}
+			line = "example.org/pub " + version + " " + hash
+		}
+		kept = append(kept, line)
+	}
+	if !edited {
+		t.Fatalf("go.sum has no example.org/pub %s line:\n%s", version, body)
+	}
+	writePrivateFixtureFile(t, goSum, strings.Join(kept, "\n"))
+}
+
+// projectResolvingCommands are the commands whose go child reads the project's
+// go.sum before kanonarion's own check does, on both module sources.
+var projectResolvingCommands = [][]string{
+	{"walk", "--gomod", "./go.mod", "--no-progress"},
+	{"walk", "--gomod", "./go.mod", "--no-progress", "--from-modcache"},
+	{"audit", "--no-progress"},
+	{"audit", "--no-progress", "--from-modcache"},
+	{"sbom", "--package", ".", "--no-progress"},
+	{"sbom", "--package", ".", "--no-progress", "--from-modcache"},
+}
+
+// The go command itself refuses here, so this also pins the wording the
+// recognition reads: a toolchain that rewords it fails this test.
+func TestExitCodeContract_GoSumMismatchMetByTheGoCommandIsIntegrity(t *testing.T) {
+	const wrong = "h1:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="
+	for _, line := range []struct{ version, artefact string }{
+		{"v1.0.0", "zip"},
+		{"v1.0.0/go.mod", "go.mod"},
+	} {
+		t.Run(line.artefact, func(t *testing.T) {
+			resetModcacheGlobals(t)
+			fx := buildPrivateFixture(t)
+			t.Setenv("GOSUMDB", "off")
+			fx.editGoSum(t, line.version, wrong)
+			commands := projectResolvingCommands
+			if line.artefact == "go.mod" {
+				// Only the build list's own go child meets this one, and the walk
+				// is recorded partial: --allow-partial must not lift the refusal.
+				commands = append(slices.Clone(commands),
+					[]string{"walk", "--gomod", "./go.mod", "--project", "--allow-partial", "--no-progress"})
+			}
+			want := "example.org/pub@v1.0.0: go.sum expects " + line.artefact + " " + wrong + " but the go command computed h1:"
+			for _, args := range commands {
+				run := fx.run(t, fx.project, args...)
+				if run.exit != ExitIntegrity || !strings.Contains(run.stderr, want) {
+					t.Errorf("%v: exit %d, want %d naming %q\nstderr:\n%s", args, run.exit, ExitIntegrity, want, run.stderr)
+				}
+			}
+		})
+	}
+}
+
+// A missing entry follows kanonarion's own go.sum check: a verification
+// failure where go.sum is the sole anchor, and otherwise a precondition stated
+// in the go command's words, which carry the remedy.
+func TestExitCodeContract_MissingGoSumEntryFollowsTheAnchor(t *testing.T) {
+	resetModcacheGlobals(t)
+	fx := buildPrivateFixture(t)
+	t.Setenv("GOSUMDB", "off")
+	fx.editGoSum(t, "v1.0.0", "")
+	for _, args := range projectResolvingCommands {
+		want, says := ExitConfig, "missing go.sum entry for module providing package example.org/pub"
+		if slices.Contains(args, "--from-modcache") {
+			want, says = ExitIntegrity, "go.sum has no entry for the module providing package example.org/pub"
+		}
+		run := fx.run(t, fx.project, args...)
+		if run.exit != want || !strings.Contains(run.stderr, says) {
+			t.Errorf("%v: exit %d, want %d saying %q\nstderr:\n%s", args, run.exit, want, says, run.stderr)
+		}
+	}
+	// No checksum database is asked about a private module, so go.sum is its
+	// sole anchor on every route.
+	t.Setenv("GOPRIVATE", "example.org")
+	for _, args := range projectResolvingCommands {
+		if run := fx.run(t, fx.project, args...); run.exit != ExitIntegrity || !strings.Contains(run.stderr, "go.sum has no entry for") {
+			t.Errorf("private, %v: exit %d, want %d\nstderr:\n%s", args, run.exit, ExitIntegrity, run.stderr)
+		}
+	}
+}
+
+// A go child that failed for any other reason is still the invocation's or the
+// project's problem, and an intact project is not refused.
+func TestExitCodeContract_OtherGoChildFailuresStayConfig(t *testing.T) {
+	resetModcacheGlobals(t)
+	fx := buildPrivateFixture(t)
+	t.Setenv("GOSUMDB", "off")
+	for _, args := range projectResolvingCommands[:2] {
+		if run := fx.run(t, fx.project, args...); run.exit != ExitOK {
+			t.Errorf("intact project, %v: exit %d, want %d\nstderr:\n%s", args, run.exit, ExitOK, run.stderr)
+		}
+	}
+	writePrivateFixtureFile(t, filepath.Join(fx.project, "main.go"),
+		"package main\n\nimport _ \"example.org/pub/nope\"\n\nfunc main() {}\n")
+	for _, args := range projectResolvingCommands {
+		run := fx.run(t, fx.project, args...)
+		if run.exit != ExitConfig || !strings.Contains(run.stderr, "example.org/pub/nope") {
+			t.Errorf("%v: exit %d, want %d naming the package\nstderr:\n%s", args, run.exit, ExitConfig, run.stderr)
+		}
+	}
+}
+
+// Every line the go command wrote survives: on the chain always, and in the
+// message where the one-line statement does not cover it.
+func TestExitCodeContract_GoSumRefusalKeepsTheToolchainsWords(t *testing.T) {
+	const reworded = "a refusal in other words\n\nSECURITY ERROR\n"
+	err := goSumRefusalFrom(reworded)
+	if got := ExitCodeForError(err); got != ExitIntegrity {
+		t.Fatalf("exit %d, want %d", got, ExitIntegrity)
+	}
+	if !strings.Contains(err.Error(), "a refusal in other words") {
+		t.Errorf("the message hides the toolchain's text: %v", err)
+	}
+	refusal, ok := errors.AsType[*goSumRefusal](
+		goSumRefusalFrom("verifying example.com/m@v1.0.0: checksum mismatch\n\tdownloaded: h1:a\n\tgo.sum:     h1:b\n\nSECURITY ERROR"))
+	if !ok || !strings.Contains(refusal.toolchain.Error(), "SECURITY ERROR") {
+		t.Errorf("the toolchain's text is not on the chain: %v", refusal)
+	}
+}
+
+// ---- class: the verification asked for did not hold -> ExitFailed(2) -------
+
+func TestExitCodeContract_StrictFetchUnverifiedIsFailed(t *testing.T) {
+	fx := buildPrivateFixture(t)
+	t.Setenv("GOSUMDB", "off")
+	run := fx.run(t, fx.project, "fetch", "example.org/pub@v1.0.0", "--strict", "--skip-vcs-verify")
+	if run.exit != ExitFailed || !strings.Contains(run.stderr, "verification failed: UnverifiedNoSumDB") {
+		t.Errorf("exit %d, want %d naming the status\nstderr:\n%s", run.exit, ExitFailed, run.stderr)
 	}
 }

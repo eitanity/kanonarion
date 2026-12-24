@@ -356,8 +356,7 @@ func TestRooting_String(t *testing.T) {
 	}
 }
 
-// TestComposeAt_TwoRootsAreTwoFrames is the regression for a defect measured on
-// a working store rather than reasoned about.
+// TestComposeAt_TwoRootsAreTwoFrames is the regression for an observed defect.
 //
 // While the frame recorded only "target-rooted" and not WHICH target, a
 // coordinate-rooted walk of golang.org/x/text@v0.37.0 landed in the same frame
@@ -367,7 +366,7 @@ func TestRooting_String(t *testing.T) {
 // the dimension.
 func TestComposeAt_TwoRootsAreTwoFrames(t *testing.T) {
 	t.Parallel()
-	consumer := coordinatetest.MustNew("github.com/pbinitiative/zenbpm", "local")
+	consumer := coordinatetest.MustNew("example.com/app", "local")
 	itself := coordinatetest.MustNew("golang.org/x/text", "v0.37.0")
 
 	inConsumer := composeRecord(t, composeSpec{
@@ -409,7 +408,7 @@ func TestComposeAt_TwoRootsAreTwoFrames(t *testing.T) {
 // saying "target-rooted, root unstated" rather than being read as some root.
 func TestRooting_TargetIsPartOfTheFrame(t *testing.T) {
 	t.Parallel()
-	target := coordinatetest.MustNew("github.com/pbinitiative/zenbpm", "local")
+	target := coordinatetest.MustNew("example.com/app", "local")
 	frame := domain.TargetRootedAt(target)
 
 	if !frame.IsRecorded() || !frame.IsTargetRooted() {

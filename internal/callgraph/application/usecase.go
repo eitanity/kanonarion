@@ -68,9 +68,7 @@ import (
 // main module, so it was the only build in which they applied, and every one of
 // them dangled. The record then said the module's own root package failed to
 // type-check, filed the cause as the MODULE, and carried zero exported-API nodes
-// — over which 'usage' asserted absence. Measured on this store: 43 coordinates,
-// and github.com/aws/aws-sdk-go-v2/config@v1.32.25 went from a Partial of 86
-// nodes with no public API to Extracted with 1342.
+// — over which 'usage' asserted absence.
 //
 // The same bump carries the other half of that misattribution: a load that could
 // not obtain a module the analysed module's own go.mod requires now states the
@@ -100,9 +98,8 @@ import (
 // 180 of cobra@v1.10.2's 226 distinct files were absolute paths with the leading
 // separator stripped, so they read as relative and were not.
 //
-// Measured on this store: 275 of the 597 coordinates at 0.6.0 carry a
-// non-external build-cache position, four had already recorded divergence and
-// six refuse outright. Without the bump a re-derivation lands beside the old
+// Many coordinates at 0.6.0 carry a non-external build-cache position. Without
+// the bump a re-derivation lands beside the old
 // generation at the same completeness and composition — correctly — reports two
 // graphs of one artefact as non-determinism in the analyser: cobra@v1.10.2,
 // which has no cgo at all, refuses on nothing but its two synthetic .test mains.
@@ -173,6 +170,7 @@ type ExtractCallGraphUseCase struct {
 	toolchain     ports.ToolchainNamer
 	toolchainOnce sync.Once
 	toolchainName gotoolchain.Version
+	isPrivate     func(path string) bool
 }
 
 // Config holds all construction parameters for ExtractCallGraphUseCase.
@@ -191,6 +189,9 @@ type Config struct {
 	// Toolchain names the Go this run analyses under. Optional: a nil namer
 	// leaves a disagreeing ledger to be re-measured, as it was before.
 	Toolchain ports.ToolchainNamer
+	// IsPrivate names the module paths GOPRIVATE/GONOPROXY makes private, for
+	// the remedy a missing fetch record names. Nil: none is.
+	IsPrivate func(path string) bool
 }
 
 // NewExtractCallGraphUseCase constructs an ExtractCallGraphUseCase from a Config.
@@ -209,6 +210,7 @@ func NewExtractCallGraphUseCase(cfg Config) *ExtractCallGraphUseCase {
 		exclusions:      domain2.NormaliseExclusions(cfg.Exclusions),
 		logger:          cfg.Logger,
 		toolchain:       cfg.Toolchain,
+		isPrivate:       cfg.IsPrivate,
 	}
 }
 
@@ -376,7 +378,7 @@ func (uc *ExtractCallGraphUseCase) resolveZipPath(ctx context.Context, req Extra
 		return "", nil, fmt.Errorf("deriving zip address for %s: %w", req.Coordinate, err)
 	}
 	if !hasZip {
-		return "", nil, fmt.Errorf("%w: %s carries no module zip: %s", ports.ErrModuleNotFetched, req.Coordinate, domain.NotFetchedRemedy(req.Coordinate))
+		return "", nil, fmt.Errorf("%w: %s carries no module zip: %s", ports.ErrModuleNotFetched, req.Coordinate, domain.NotFetchedRemedy(req.Coordinate, uc.isPrivate))
 	}
 	zipPath, cleanup, err := blobZipPath(ctx, uc.blobs, zipIdentity)
 	if err != nil {
@@ -685,7 +687,7 @@ func (uc *ExtractCallGraphUseCase) requireFetchRecord(
 		return domain.FactRecord{}, fmt.Errorf("checking fetch record: %w", err)
 	}
 	if !ok {
-		return domain.FactRecord{}, fmt.Errorf("%w: %s: %s", ports.ErrModuleNotFetched, coord, domain.NotFetchedRemedy(coord))
+		return domain.FactRecord{}, fmt.Errorf("%w: %s: %s", ports.ErrModuleNotFetched, coord, domain.NotFetchedRemedy(coord, uc.isPrivate))
 	}
 	return r.FactRecord, nil
 }

@@ -1,6 +1,7 @@
 package staticcha_test
 
 import (
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"errors"
 	"io"
@@ -90,7 +91,7 @@ func fakeGoAnalyser(t *testing.T) (*staticcha.Analyser, string) {
 	if err := os.WriteFile(fakeGo, []byte(script), 0o700); err != nil { // #nosec G306 -- a binary this test execs must be executable
 		t.Fatalf("writing fake go: %v", err)
 	}
-	return staticcha.New("0.0.0-test", fakeGo, slog.New(slog.NewTextHandler(io.Discard, nil))), recorded
+	return staticcha.New(goenv.New(), "0.0.0-test", fakeGo, slog.New(slog.NewTextHandler(io.Discard, nil))), recorded
 }
 
 func readChildEnv(t *testing.T, recorded string) map[string]string {
@@ -142,8 +143,7 @@ func TestAnalyse_ChildResolvesFromTheMaterialisedCache(t *testing.T) {
 
 // TestAnalyse_MaterialisedCacheIsRemoved guards that a per-analysis cache does
 // not outlive the analysis. One left behind per module accumulates under the
-// system temp root for as long as the host lives — measured at 6.7GB over 86
-// analyses when the removal was a plain os.RemoveAll.
+// system temp root for as long as the host lives.
 //
 // The read-only entry is what makes this more than a stat: the go command writes
 // what it extracts read-only, and RemoveAll cannot unlink a child of a read-only

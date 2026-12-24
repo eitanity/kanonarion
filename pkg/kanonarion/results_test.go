@@ -25,8 +25,8 @@ import (
 	"code.eitanity.com/kanonarion/pkg/kanonarion"
 )
 
-// The compile-time assignments below are the drift guard required by
-// §2.1: each façade result type must be a *type alias* to the internal
+// The compile-time assignments below are the drift guard this rule
+// requires: each façade result type must be a *type alias* to the internal
 // serialized record, not a distinct copy. A bidirectional assignment compiles
 // only when the two names denote the identical type; if the façade ever forked a
 // type (e.g. a struct copy that could silently drift from its JSON projection),
@@ -116,7 +116,7 @@ func resultTypes() []resultAlias {
 	}
 }
 
-// TestResultTypes_NoHasherReachable extends the §3 guard to every
+// TestResultTypes_NoHasherReachable extends the no-hasher guard to every
 // result alias: a graduated result type must be read-shaped, never a *Hasher.
 // Type aliases re-export the underlying type's name, so a leaked hasher surfaces
 // in the reflected type name.
@@ -146,7 +146,7 @@ func TestResultTypes_TableNamesUnique(t *testing.T) {
 }
 
 // allowedResultMethods is the golden method set every result alias exposes at
-// the v0 freeze (§2.1: result types graduate "read-shaped — exported
+// the v0 freeze (result types graduate "read-shaped — exported
 // fields, no behavior, no hashers"). The methods present are read-shape plumbing,
 // not domain behaviour: JSON/text marshalers (MarshalJSON/UnmarshalJSON/
 // MarshalText/UnmarshalText), pure accessors (Coordinate, String,
@@ -194,7 +194,7 @@ var allowedResultMethods = map[string][]string{
 
 // behaviourMethodMarkers are substrings whose presence in a method name betrays
 // domain behaviour leaking onto a read-shaped result type — above all a hasher,
-// the §3 exemplar that must stay internal. A method matching one of
+// the exemplar that must stay internal. A method matching one of
 // these fails the guard even if it is added to allowedResultMethods, so the
 // baseline cannot be widened to admit a hasher by mistake.
 var behaviourMethodMarkers = []string{
@@ -203,7 +203,7 @@ var behaviourMethodMarkers = []string{
 }
 
 // allowedResultFields is the golden exported-field set of every result alias at
-// the v0 freeze. §4 makes field ADDITION the only compatible growth
+// the v0 freeze. Field ADDITION is the only compatible growth
 // path for a result type (a minor); removing, renaming, or retyping a field is
 // breaking. This guard tolerates new fields (they are not in the map, and are
 // ignored) but fails when a baselined field disappears — the breaking change the
@@ -268,10 +268,10 @@ func resultMethodViolations(typeName string, methods []string) []string {
 	return out
 }
 
-// TestResultTypes_NoBehaviourOrHasherLeak enforces the §2.1/§3
+// TestResultTypes_NoBehaviourOrHasherLeak enforces the
 // read-shaped invariant on every graduated result alias: no *Hasher and no
 // behaviour beyond the read-shape plumbing frozen in allowedResultMethods. It
-// fails if a result type gains any method (the regression the ticket targets)
+// fails if a result type gains any method (the regression this targets)
 // and, harder, if any method name reads like a hasher. It also fails on a stale
 // baseline entry so allowedResultMethods cannot drift from reality.
 func TestResultTypes_NoBehaviourOrHasherLeak(t *testing.T) {
@@ -335,7 +335,7 @@ func containsSubstr(msgs []string, sub string) bool {
 	return false
 }
 
-// TestResultTypes_FieldAddOnlyGrowth asserts §4's result-type growth
+// TestResultTypes_FieldAddOnlyGrowth asserts the result-type growth
 // policy: field ADDITION is the only compatible change. New fields are tolerated
 // (consumers must not assume field exhaustiveness), but a baselined field that
 // disappears is a breaking removal/rename and fails here. Positional construction
@@ -394,7 +394,7 @@ var valueObjectAccessors = map[string][]string{
 }
 
 // TestResultTypes_ReadShaped asserts every result alias is a struct exposing at
-// least one exported field. "Read-shaped" (§2.1) means consumers read
+// least one exported field. "Read-shaped" means consumers read
 // the data off exported fields; a result type with no exported field would be
 // opaque and unusable across the boundary.
 func TestResultTypes_ReadShaped(t *testing.T) {

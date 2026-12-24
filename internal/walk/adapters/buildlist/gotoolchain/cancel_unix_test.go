@@ -40,7 +40,7 @@ func probeGo(t *testing.T, envBody string) (bin, started string) {
 func TestResolve_EnvironmentProbeStoppedByTheCancellation(t *testing.T) {
 	bin, started := probeGo(t, "sleep 30")
 	var logs bytes.Buffer
-	r := gotoolchain.New(bin, slog.New(slog.NewTextHandler(&logs, nil)))
+	r := gotoolchain.New(bin, gotoolchain.NewDistLists(), slog.New(slog.NewTextHandler(&logs, nil)))
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	go func() {
@@ -61,7 +61,7 @@ func TestResolve_EnvironmentProbeStoppedByTheCancellation(t *testing.T) {
 
 	failing, _ := probeGo(t, "exit 1")
 	logs.Reset()
-	bl, err = gotoolchain.New(failing, slog.New(slog.NewTextHandler(&logs, nil))).Resolve(t.Context(), t.TempDir())
+	bl, err = gotoolchain.New(failing, gotoolchain.NewDistLists(), slog.New(slog.NewTextHandler(&logs, nil))).Resolve(t.Context(), t.TempDir())
 	if err != nil {
 		t.Fatalf("a failed probe must degrade, not fail the resolve: %v", err)
 	}

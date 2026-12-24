@@ -39,7 +39,7 @@ func TestContentIdentity_EndToEnd(t *testing.T) {
 	}
 }
 
-// TestNoHasherReachable is the §3 acceptance guard: no exported
+// TestNoHasherReachable is the acceptance guard: no exported
 // identifier on the façade names a *Hasher type. Type aliases re-export the
 // underlying type's name, so a leaked *Hasher would surface here.
 func TestNoHasherReachable(t *testing.T) {

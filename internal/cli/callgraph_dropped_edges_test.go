@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"code.eitanity.com/kanonarion/internal/callgraph/adapters/analyser/staticcha/tinylower"
 	"context"
 	"strings"
 	"testing"
@@ -243,7 +244,7 @@ func TestRunCallers_DroppedEdgeRemedyNamesTheColdCacheWhenThatIsTheCause(t *test
 // because the record a cold cache produced is not served back.
 func TestDroppedEdgeRemedy_LocalColdCacheReanalysesWithoutForce(t *testing.T) {
 	coord := coordinatetest.MustNew("example.com/app", coordinate.LocalVersion)
-	got := cgdomain.IncompleteGraphRemedy(coord, cgdomain.FailureCauseEnvironment, "", "/work/tree", cgdomain.BuildFrame{})
+	got := cgdomain.IncompleteGraphRemedy(coord, cgdomain.FailureCauseEnvironment, "", "/work/tree", cgdomain.BuildFrame{}, tinylower.Versions())
 	if !strings.Contains(got, cgdomain.ColdModuleCacheRemedy) {
 		t.Errorf("the remedy does not warm the cache in one step:\n%s", got)
 	}

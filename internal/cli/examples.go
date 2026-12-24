@@ -511,6 +511,9 @@ query, so listing it beside the others would pad the count of what is known.
   kanonarion examples-list --all-generations --limit 0
   kanonarion examples-list github.com/charmbracelet/lipgloss@v1.1.0`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := refuseNegativePaging(limit, offset); err != nil {
+				return err
+			}
 			if len(args) > 1 {
 				return fmt.Errorf("accepts at most 1 argument, received %d", len(args))
 			}

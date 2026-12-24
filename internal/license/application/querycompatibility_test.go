@@ -517,7 +517,7 @@ func TestCheckCompatibilityForWalk_StdlibResolutionDoesNotCoverThirdParty(t *tes
 	t.Parallel()
 	root := makeCoord("example.com/root", coordinate.LocalVersion)
 	stdlib := makeCoord(walkdomain.StdlibModulePath, "v1.26.5")
-	undetermined := makeCoord("github.com/dgryski/dgoogauth", "v0.0.0-20190221195224-5a805980a5f3")
+	undetermined := makeCoord("example.com/lib", "v0.0.0-20190221195224-5a805980a5f3")
 
 	walkStore := &compatFakeWalkStore{
 		walk: walkdomain.WalkRecord{

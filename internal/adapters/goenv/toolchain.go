@@ -55,15 +55,16 @@ type Toolchains struct {
 	refusal  string
 	settled  bool
 	tinygo   TinyGo
+	env      *Env
 }
 
 // NewToolchains starts an operation running under the installed toolchain.
-func NewToolchains() *Toolchains { return &Toolchains{} }
+func (e *Env) NewToolchains() *Toolchains { return &Toolchains{env: e} }
 
 // NewToolchainsFor starts an operation under the frame f. Under a declared
 // TinyGo frame it never escalates: its children run the merged root's go, and
 // any other toolchain reads another GOROOT. The toolchain was chosen at the probe.
-func NewToolchainsFor(f TinyGo) *Toolchains { return &Toolchains{tinygo: f} }
+func (e *Env) NewToolchainsFor(f TinyGo) *Toolchains { return &Toolchains{tinygo: f, env: e} }
 
 // GoBinary is the go command this operation's children run: the TinyGo frame's
 // merged root's own, or "go" from PATH.
@@ -120,7 +121,7 @@ func (t *Toolchains) Escalate(detail string) (retry bool, refusal string) {
 		return false, ""
 	}
 	t.settled = true
-	found := OnDiskToolchainsAtLeast(required)
+	found := t.env.OnDiskToolchainsAtLeast(required)
 	if len(found) == 0 {
 		t.refusal = unavailableDetail(required, running, detail)
 		return false, t.refusal
@@ -239,14 +240,14 @@ func unavailableDetail(required, running, reported string) string {
 //
 // The whole search is filesystem-only: no subprocess, no network, and no
 // resolution that could fail differently on a second run.
-func OnDiskToolchainsAtLeast(min string) []OnDiskToolchain {
+func (e *Env) OnDiskToolchainsAtLeast(min string) []OnDiskToolchain {
 	want, ok := goVersionFields(min)
 	if !ok {
 		return nil
 	}
 	var out []OnDiskToolchain
 	seen := map[string]bool{}
-	for _, root := range candidateToolchainRoots() {
+	for _, root := range e.candidateToolchainRoots() {
 		tc, valid := readToolchain(root)
 		if !valid || seen[tc.Name] {
 			continue
@@ -262,8 +263,8 @@ func OnDiskToolchainsAtLeast(min string) []OnDiskToolchain {
 
 // OnDiskToolchainNamed is the toolchain named exactly name ("go1.27.3") unpacked
 // on this host, searched as OnDiskToolchainsAtLeast searches.
-func OnDiskToolchainNamed(name string) (OnDiskToolchain, bool) {
-	for _, tc := range OnDiskToolchainsAtLeast(strings.TrimPrefix(name, "go")) {
+func (e *Env) OnDiskToolchainNamed(name string) (OnDiskToolchain, bool) {
+	for _, tc := range e.OnDiskToolchainsAtLeast(strings.TrimPrefix(name, "go")) {
 		if tc.Name == name {
 			return tc, true
 		}
@@ -274,7 +275,7 @@ func OnDiskToolchainNamed(name string) (OnDiskToolchain, bool) {
 // candidateToolchainRoots lists the directories that might be a GOROOT, in the
 // search order OnDiskToolchainsAtLeast documents. Nothing here is validated:
 // readToolchain decides what a candidate actually is.
-func candidateToolchainRoots() []string {
+func (e *Env) candidateToolchainRoots() []string {
 	var roots []string
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
 		roots = append(roots, globDirs(filepath.Join(home, "sdk"), "go1.")...)
@@ -283,7 +284,7 @@ func candidateToolchainRoots() []string {
 	// can hold a toolchain for another one — a cross-compiled `go install` pulls
 	// it in. Only this host's own can be executed here.
 	suffix := "." + runtime.GOOS + "-" + runtime.GOARCH
-	for _, dir := range globDirs(filepath.Join(modCacheDir(), "golang.org"), "toolchain@") {
+	for _, dir := range globDirs(filepath.Join(e.modCacheDir(), "golang.org"), "toolchain@") {
 		if strings.HasSuffix(dir, suffix) {
 			roots = append(roots, dir)
 		}
@@ -310,11 +311,11 @@ func globDirs(parent, prefix string) []string {
 // modCacheDir resolves GOMODCACHE the way the go command does: the variable when
 // it is set, otherwise GOPATH/pkg/mod, otherwise the default GOPATH under the
 // user's home.
-func modCacheDir() string {
-	if v := Value("GOMODCACHE"); v != "" {
+func (e *Env) modCacheDir() string {
+	if v := e.Value("GOMODCACHE"); v != "" {
 		return v
 	}
-	gopath := Value("GOPATH")
+	gopath := e.Value("GOPATH")
 	if gopath == "" {
 		home, err := os.UserHomeDir()
 		if err != nil || home == "" {

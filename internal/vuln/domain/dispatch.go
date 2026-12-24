@@ -11,8 +11,8 @@ import (
 // whether the caller named the callee or the runtime chose it. The two are not
 // the same claim. A direct call is a fact about the caller's source; an
 // interface dispatch is a fact about the value the caller was handed, and the
-// module that supplied that value need not appear on the route at all —
-// measured on a working store, a project's own Send(w http.ResponseWriter, ...)
+// module that supplied that value need not appear on the route at all — a
+// project's own Send(w http.ResponseWriter, ...) can
 // sits one hop above a router's writer whose wrapper is installed by a third
 // module the stack never names.
 //

@@ -65,7 +65,7 @@ func TestSplitCgoTranslationErrors(t *testing.T) {
 // and sends no one to fix the source.
 func TestIncompleteGraphRemedy_CgoTranslationGap(t *testing.T) {
 	local := localApp(t)
-	got := domain.IncompleteGraphRemedy(local, domain.FailureCauseUnrecorded, cgoGapDetail(false), "/work/tree", wasmFrame)
+	got := domain.IncompleteGraphRemedy(local, domain.FailureCauseUnrecorded, cgoGapDetail(false), "/work/tree", wasmFrame, nil)
 	for _, want := range []string{"kanonarion's cgo translation, not in the source", "No change to the source is owed",
 		"Re-analyse:\n  kanonarion local /work/tree --tinygo wasm"} {
 		if !strings.Contains(got, want) {
@@ -78,7 +78,7 @@ func TestIncompleteGraphRemedy_CgoTranslationGap(t *testing.T) {
 		}
 	}
 	// A record from before the clause quotes the refusal and filed the module's cause.
-	legacy := domain.IncompleteGraphRemedy(local, domain.FailureCauseModule, "/w/main.go: "+ptrRefusal+"; /w/main.go:33:10: undefined: _Cgo_pp_t", "/work/tree", wasmFrame)
+	legacy := domain.IncompleteGraphRemedy(local, domain.FailureCauseModule, "/w/main.go: "+ptrRefusal+"; /w/main.go:33:10: undefined: _Cgo_pp_t", "/work/tree", wasmFrame, nil)
 	if !strings.Contains(legacy, "kanonarion's cgo translation") || strings.Contains(legacy, "Fix the package") {
 		t.Errorf("legacy remedy:\n%s", legacy)
 	}
@@ -88,7 +88,7 @@ func TestIncompleteGraphRemedy_CgoTranslationGap(t *testing.T) {
 // compile error keeps its remedy.
 func TestIncompleteGraphRemedy_CgoGapBesideACompileError(t *testing.T) {
 	detail := cgoGapDetail(true) + "; " + compileError
-	got := domain.IncompleteGraphRemedy(localApp(t), domain.FailureCauseModule, detail, "/work/tree", wasmFrame)
+	got := domain.IncompleteGraphRemedy(localApp(t), domain.FailureCauseModule, detail, "/work/tree", wasmFrame, nil)
 	if !strings.Contains(got, "kanonarion's cgo translation") ||
 		!strings.Contains(got, "Fix the package so it compiles, then re-analyse:\n  kanonarion local /work/tree --tinygo wasm") {
 		t.Errorf("remedy:\n%s", got)
@@ -102,11 +102,11 @@ func TestIncompleteGraphRemedy_CgoGapBesideACompileError(t *testing.T) {
 // The remedies with no gap in them are unchanged.
 func TestIncompleteGraphRemedy_NoCgoGapControls(t *testing.T) {
 	local := localApp(t)
-	cold := domain.IncompleteGraphRemedy(local, domain.FailureCauseEnvironment, "could not import x", "/work/tree", domain.BuildFrame{})
+	cold := domain.IncompleteGraphRemedy(local, domain.FailureCauseEnvironment, "could not import x", "/work/tree", domain.BuildFrame{}, nil)
 	if !strings.Contains(cold, "\n  "+domain.ColdModuleCacheRemedy+"\n  kanonarion local /work/tree") || strings.Contains(cold, "cgo") {
 		t.Errorf("cold-cache remedy:\n%s", cold)
 	}
-	compile := domain.IncompleteGraphRemedy(local, domain.FailureCauseModule, compileError, "/work/tree", domain.BuildFrame{})
+	compile := domain.IncompleteGraphRemedy(local, domain.FailureCauseModule, compileError, "/work/tree", domain.BuildFrame{}, nil)
 	if compile != "  Fix the package so it compiles, then re-analyse:\n  kanonarion local /work/tree" {
 		t.Errorf("compile-error remedy:\n%s", compile)
 	}

@@ -19,7 +19,7 @@ func TestNotFetchedRemedy_NeverNamesFetchForTheStandardLibrary(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stdlib coordinate: %v", err)
 	}
-	got := domain.NotFetchedRemedy(coord)
+	got := domain.NotFetchedRemedy(coord, nil)
 	if strings.Contains(got, "kanonarion fetch") {
 		t.Errorf("the remedy names a command that refuses this coordinate: %s", got)
 	}
@@ -41,7 +41,7 @@ func TestNotFetchedRemedy_StillNamesFetchForAPublishedModule(t *testing.T) {
 	if err != nil {
 		t.Fatalf("coordinate: %v", err)
 	}
-	if got := domain.NotFetchedRemedy(coord); !strings.Contains(got, "kanonarion fetch example.com/mod@v1.0.0") {
+	if got := domain.NotFetchedRemedy(coord, nil); !strings.Contains(got, "kanonarion fetch example.com/mod@v1.0.0") {
 		t.Errorf("the remedy for a published module no longer names the fetch: %s", got)
 	}
 }

@@ -276,8 +276,8 @@ func (p ProbePlan) SameMajor() (int, bool) { return p.sameMajor, p.sameMajor != 
 // question. +incompatible is what a module looks like BEFORE it adopts the /vN
 // path, so "this major is now published properly at /vN" is the migration the
 // pin most needs to hear about, and it lives at a path the same-major latest
-// question can never see: gavv/httpexpect v2.0.0+incompatible has /v2 published
-// and no /v3 at all, and the walk alone reports it as having nowhere to go.
+// question can never see: a module at v2.0.0+incompatible with /v2 published
+// and no /v3 at all is one the walk alone reports as having nowhere to go.
 //
 // When both exist — a republished /vN and a genuine next major — the walk still
 // runs and BOTH are reported, in separate fields, the republication first.

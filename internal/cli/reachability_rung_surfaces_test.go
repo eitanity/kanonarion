@@ -91,7 +91,7 @@ func decodeFindings(t *testing.T, raw []byte) map[string]map[string]any {
 	return out
 }
 
-// TestRecordJSONCarriesTheRung is the ticket's observable on the record-shaped
+// TestRecordJSONCarriesTheRung is the acceptance on the record-shaped
 // surfaces: vuln-show, vuln-show --history and vuln-by-id all encode a stored
 // record, and every finding on it must state the rung behind its reachability
 // answer.

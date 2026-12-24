@@ -183,7 +183,7 @@ func TestNegativeSoundness_ASearchFromNoEntryPointConfirmsNothing(t *testing.T) 
 }
 
 // TestNegativeSoundness_TheWholeGraphClaimIsStatedAndDoesNotDecide pins the
-// ticket's decision. The two rootings are different claims: the entry-point
+// decision. The two rootings are different claims: the entry-point
 // search is what an absence is certified against, and the whole-graph reach —
 // where the vulnerable symbol is itself a root — states itself in the reason
 // rather than vetoing the rung or going unreported.

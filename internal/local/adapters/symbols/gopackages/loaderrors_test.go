@@ -2,6 +2,7 @@ package gopackages
 
 import (
 	"bytes"
+	"code.eitanity.com/kanonarion/internal/adapters/goenv"
 	"context"
 	"os"
 	"path/filepath"
@@ -303,7 +304,7 @@ func TestReportLoadErrors_RealLoadOneErrorIsOneLine(t *testing.T) {
 // Control: the load stays non-fatal. A tree that does not type-check still
 // returns its dependencies and no error.
 func TestAnalyseSymbols_TypeErrorIsNonFatalAndStillReportsDependencies(t *testing.T) {
-	mods, err := New().AnalyseSymbols(context.Background(), writeOneErrorFixture(t))
+	mods, err := New(goenv.New()).AnalyseSymbols(context.Background(), writeOneErrorFixture(t))
 	if err != nil {
 		t.Fatalf("AnalyseSymbols returned an error for a tree with a type error: %v", err)
 	}

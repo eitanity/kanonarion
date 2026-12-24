@@ -94,13 +94,13 @@ kanonarion inspect github.com/spf13/cobra@v1.8.1
 github.com/spf13/cobra@v1.8.1
   Verification:    VerifiedBySumDBOnly (git: https://github.com/spf13/cobra)
   Provenance:      no fork indicators (name-path heuristic, catalogue 1.0.0)
-  Dependencies:    4 direct (succeeded) [walk 01KZWK6GHN7CK9Y54YTHMTNRKJ, frame target-rooted:github.com/spf13/cobra@v1.8.1]
+  Dependencies:    4 direct (succeeded) [walk 01KR0000000000000000000015, frame target-rooted:github.com/spf13/cobra@v1.8.1]
   License:         Apache-2.0
   Interface:       2 package(s), 194 symbol(s) (Extracted)
   Call Graph:      1362 nodes, 6330 edges (Extracted)
   Examples:        2 (Found)
   Vulnerabilities: Clean
-  Walk basis:      01KZWK6GHN7CK9Y54YTHMTNRKJ (frame target-rooted:github.com/spf13/cobra@v1.8.1)
+  Walk basis:      01KR0000000000000000000015 (frame target-rooted:github.com/spf13/cobra@v1.8.1)
   Run context:     this record was measured in a walk outside the 10 most recent walks this report loaded, so there is no run context to show
   Snapshot:        2026-08-28T14:47:45Z (pipeline v27)
 
@@ -144,7 +144,7 @@ Scope:    code — test-scope dependencies included
 Modules:  22 (0 failed)
 Affected: 0
 Snapshot: 2026-08-21T20:38:00Z
-Walk ID:  01M0RGVEZH7BN09G63JX3B1X88
+Walk ID:  01KR0000000000000000000020
 Frame:    linux/amd64
 
 To get module context: kanonarion context --gomod ./go.mod
@@ -336,7 +336,7 @@ kanonarion license-compat github.com/spf13/cobra@v1.8.1
 ```
 
 ```
-github.com/spf13/cobra@v1.8.1: closure is compatible with Apache-2.0 (data v1.1.0, walk 01KZWK6GHN7CK9Y54YTHMTNRKJ, frame not-platform-scoped)
+github.com/spf13/cobra@v1.8.1: closure is compatible with Apache-2.0 (data v1.1.0, walk 01KR0000000000000000000015, frame not-platform-scoped)
 ```
 
 Without `--target-license`, kanonarion compares the closure against the module's own
@@ -351,7 +351,7 @@ kanonarion vuln-show github.com/spf13/cobra@v1.8.1
 
 ```
 github.com/spf13/cobra@v1.8.1 — Clean
-  Walk:            01KZWK6GHN7CK9Y54YTHMTNRKJ
+  Walk:            01KR0000000000000000000015
   Analysis frame:  target-rooted:github.com/spf13/cobra@v1.8.1
   Toolchain:       go1.26.5
   First validated: 2026-08-27T01:09:38Z  (against this snapshot at pipeline v27, not first awareness)
@@ -378,7 +378,7 @@ kanonarion dependents github.com/spf13/pflag@v1.1.0
 ```
 
 ```
-1 module(s) in walk 01M9A09JPVPEN8X4S6CAXYCASR (frame linux/amd64) depend on github.com/spf13/pflag@v1.1.0 (the walk root does; it is excluded by default — pass --include-root):
+1 module(s) in walk 01KR0000000000000000000031 (frame linux/amd64) depend on github.com/spf13/pflag@v1.1.0 (the walk root does; it is excluded by default — pass --include-root):
   github.com/spf13/cobra@v1.10.2  [direct]
 ```
 
@@ -488,10 +488,10 @@ kanonarion reachability --local .
 ```
 
 ```
-local reachability probe of /home/mb/dev/kanonarion
+local reachability probe of /home/you/src/app
   module:    code.eitanity.com/kanonarion
   snapshot:  local-5f4438c9453f312e903b0c61eb5cbef18633b072bdbe9ef4f1586e0ecf00a384 taken 2026-08-27T01:33:16Z
-  seed:      seed restricted to stored records scanned by walk "01M4DN1KPYJM458G55MJEGK9NV" (code scope, frame target-rooted:code.eitanity.com/kanonarion@local), the newest project walk for this tree's go.mod, in its own frame or in the isolated frame; records of older walks and of another consumer's build were not read
+  seed:      seed restricted to stored records scanned by walk "01KR0000000000000000000024" (code scope, frame target-rooted:code.eitanity.com/kanonarion@local), the newest project walk for this tree's go.mod, in its own frame or in the isolated frame; records of older walks and of another consumer's build were not read
   notice:    no stored vulnerability findings for the 18 module(s) of this build the store holds a record for
 
 coverage: 18 build module(s), 18 queried, 18 covered, 0 with findings
@@ -572,9 +572,9 @@ Then answer questions from these. All of them read the local store.
     kanonarion vuln-show <module>@<version> --json
     kanonarion interface-show <module>@<version> --json
     kanonarion dependents <module>@<version> --json   # what in this build requires it
-    kanonarion callers '<pkg.Symbol>' --json       # --exclude-tests for production only;
+    kanonarion callers '<pkg.Symbol>' --transitive --depth 1 --json  # read .answer;
                                                    # --gomod ./go.mod to stay in this build
-    kanonarion callees '<pkg.Symbol>' --json
+    kanonarion callees '<pkg.Symbol>' --transitive --depth 1 --json
     kanonarion implementers '<pkg/path.Interface>' --json  # also accepts
                                                    # '<pkg/path.(Interface).Method>'
     kanonarion local .                             # ingest the working tree so the three
@@ -613,13 +613,12 @@ Interpretation rules. These are load-bearing.
    generations, and prints "no callgraph records" for a module with none this
    build serves. Neither is a real zero. Otherwise an empty result with exit 0
    over analysed data is a real zero. Report it as one.
-3. Read the answer line on callers, callees and implementers, not just the
-   list. RESOLVED-ABSENT is a measurement and you may report it as "nothing
-   calls this". UNRESOLVED is not an answer: the graph could not decide, and
-   the line names what stopped it. Relay that. Never turn it into a confident
-   negative. Results tagged [test] come from test files. Pass --exclude-tests
-   when the question is about production code, and say that is what you
-   measured.
+3. Read the answer on callers, callees and implementers, not just the list.
+   RESOLVED-ABSENT is a measurement and you may report it as "nothing calls
+   this". UNRESOLVED is not an answer: the graph could not decide, and it
+   names what stopped it. Relay that. Never turn it into a confident negative.
+   Results tagged [test] come from test files. Pass --exclude-tests when the
+   question is about production code, and say what you measured.
 4. license-compat exit code 2 means licence pairs outside the modelled data
    set. Report "needs human review". Never report "compatible".
 5. kanonarion reports facts and labelled inferences, not verdicts. Relay its

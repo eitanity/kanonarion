@@ -301,6 +301,9 @@ func newExtractListCmd(stdout, stderr io.Writer) *cobra.Command {
 		},
 		Short: "List extraction runs",
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := refuseNegativePaging(limit, offset); err != nil {
+				return err
+			}
 			logger := buildLogger(logLevel, stderr)
 			ctr, cleanup, err := NewContainer(storeRoot, "", "", false, activeConfig, logger)
 			if err != nil {

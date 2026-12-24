@@ -611,12 +611,11 @@ type ReachabilityResult struct {
 	//
 	// The bit has two positions and the question has more answers than two. Where
 	// the advisory names no symbol for this module path there was never a symbol
-	// to reach, so neither position describes the finding: measured on a working
-	// store, 24 such findings carry the bit true and 30 carry it false, and a
-	// consumer reading it as the answer counted one of the first group as
-	// reachable and published it. It is stored, sealed and part of the content
-	// hash, so it stays on the wire — but a reader deriving a state from it alone
-	// is reproducing the collapse rather than the answer.
+	// to reach, so neither position describes the finding, and a consumer reading
+	// it as the answer counted one such finding as reachable and published it. It
+	// is stored, sealed and part of the content hash, so it stays on the wire — but
+	// a reader deriving a state from it alone is reproducing the collapse rather
+	// than the answer.
 	IsReachable bool                   `json:"is_reachable"`
 	Confidence  ReachabilityConfidence `json:"confidence"`
 	// Routes are the paths from an entry point to the vulnerable symbol, entry
@@ -625,9 +624,8 @@ type ReachabilityResult struct {
 	//
 	// It replaces an earlier [][]string of bare symbol names. Those could not
 	// name the module version at each hop, which is the one thing that lets a
-	// reader check a route against their own build; the field was populated on
-	// none of the answers in a working store, so nothing was lost by retiring
-	// it.
+	// reader check a route against their own build; the field was not populated,
+	// so nothing was lost by retiring it.
 	Routes []ReachabilityRoute `json:"routes,omitzero"`
 	// DerivedBy states the instrument, the fidelity and the analysis frame.
 	DerivedBy ReachabilityDerivation `json:"derived_by,omitzero"`
@@ -834,8 +832,7 @@ type VulnerabilityRecord struct {
 	// The snapshot is HALF THE KEY, so this is not "when did we first become
 	// aware" and must not be read as it: a new advisory snapshot is a new tuple
 	// and therefore a new anchor, and the stamp legitimately moves forward with
-	// no pipeline change at all. Measured on this project's store, every
-	// coordinate ever scanned against more than one snapshot reset. What it
+	// no pipeline change at all. What it
 	// answers is when this coordinate was first validated against THIS snapshot
 	// at THIS pipeline version — which is what the freshness block on a rendered
 	// record needs, and what its stored name does not say.

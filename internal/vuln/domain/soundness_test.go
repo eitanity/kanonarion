@@ -26,8 +26,8 @@ func negative(analyser domain.ReachabilityAnalyser, fidelity string) domain.Vuln
 	}
 }
 
-// TestNegativeSoundness_TheThreeModesAreDistinguishable is the ticket's central
-// observable: a govulncheck source-mode negative, a govulncheck binary-mode
+// TestNegativeSoundness_TheThreeModesAreDistinguishable is the central
+// acceptance: a govulncheck source-mode negative, a govulncheck binary-mode
 // negative and a built-graph search all report IsReachable false at
 // ConfidenceHigh, and until now nothing separated them.
 func TestNegativeSoundness_TheThreeModesAreDistinguishable(t *testing.T) {

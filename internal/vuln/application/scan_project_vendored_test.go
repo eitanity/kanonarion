@@ -220,8 +220,8 @@ func TestScanWalk_VendoredProject_ReplacedModuleIsFoundUnderItsOriginalPath(t *t
 	root := coordinatetest.MustNew("github.com/example/proj", coordinate.LocalVersion)
 	// The build list holds the replacement coordinate; the tree holds the files
 	// under the original path.
-	replaced := coordinatetest.MustNew("github.com/cortezaproject/gval", "v1.2.4")
-	original := "github.com/PaesslerAG/gval"
+	replaced := coordinatetest.MustNew("example.com/fork/lib", "v1.2.4")
+	original := "example.com/upstream/lib"
 	unlisted := coordinatetest.MustNew("github.com/example/pruned", "v1.0.0")
 
 	scanner := &fakeScanner{}

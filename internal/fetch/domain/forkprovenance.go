@@ -505,10 +505,10 @@ func baseNamesOverlap(a, b string) bool {
 // carries them where a holder belongs.
 //
 // It is applied here as well as at extraction because this tier reads records
-// the store already holds: measured over a working store, 219 of 2,454 licence
-// records name two or more holders, and among them are records whose "second
-// holder" is a bracketed placeholder. Counting one as a holder would report a
-// republication on the strength of an unfilled form field.
+// the store already holds, and among records naming two or more holders are
+// some whose "second holder" is a bracketed placeholder. Counting one as a
+// holder would report a republication on the strength of an unfilled form
+// field.
 var templatePlaceholderRe = regexp.MustCompile(`<[^<>]*>|\[[^\[\]]*\]|\{[^{}]*\}`)
 
 // distinctHolders returns the distinct, non-empty copyright holders across the

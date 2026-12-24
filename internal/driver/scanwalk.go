@@ -12,7 +12,7 @@ import (
 // walkScanner is the slice of ScanWalkUseCase the scan stage needs.
 type walkScanner interface {
 	RefreshSnapshot(ctx context.Context, walkID string) (vulnapp.SnapshotRefresh, error)
-	ReusableRun(ctx context.Context, walkID, projectDir string) (vulndomain.WalkScanRun, bool, error)
+	ReusableRun(ctx context.Context, walkID, projectDir string) (vulnapp.ReusedRun, bool, error)
 	ServeReusableRun(run vulndomain.WalkScanRun, surface string) error
 	Scan(ctx context.Context, params vulnapp.ScanWalkParams) (vulndomain.WalkScanRun, error)
 }
@@ -41,9 +41,10 @@ type ScanHooks struct {
 	// Refreshed is told what a Fresh refresh established, before its failure
 	// is returned.
 	Refreshed func(vulnapp.SnapshotRefresh, error) error
-	// Serve hands back a stored run that already answers. It replaces the
-	// stage's own witnessing, so it must witness the serving itself.
-	Serve func(vulndomain.WalkScanRun) error
+	// Serve hands back a stored run that already answers, with what it rests
+	// on. It replaces the stage's own witnessing, so it must witness the
+	// serving itself.
+	Serve func(vulnapp.ReusedRun) error
 	// Scanning is told that a new run is about to be measured.
 	Scanning func()
 }
@@ -78,12 +79,12 @@ func ScanWalk(ctx context.Context, s walkScanner, req WalkScan, h ScanHooks) (vu
 		}
 		if ok {
 			if h.Serve != nil {
-				return prior, true, h.Serve(prior)
+				return prior.Run, true, h.Serve(prior)
 			}
-			if err := s.ServeReusableRun(prior, req.Surface); err != nil {
+			if err := s.ServeReusableRun(prior.Run, req.Surface); err != nil {
 				return vulndomain.WalkScanRun{}, false, fmt.Errorf("witnessing the served scan run: %w", err)
 			}
-			return prior, true, nil
+			return prior.Run, true, nil
 		}
 	}
 	if h.Scanning != nil {

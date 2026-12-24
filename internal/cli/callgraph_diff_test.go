@@ -131,7 +131,7 @@ func TestCallGraphShowDiff_NothingToCompare(t *testing.T) {
 
 // fourMeasurements stages the shape a working tree reaches: one coordinate
 // ingested four times with the tree moving between each, and the newest
-// generation served. It is the fixture the ticket was measured on, in the
+// generation served. It is the defect's shape, in the
 // small.
 func fourMeasurements(t *testing.T) (*testfakes.FakeQueryCallGraph, coordinate.ModuleCoordinate, []cgdomain.CallGraphRecord) {
 	t.Helper()

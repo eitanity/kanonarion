@@ -46,7 +46,7 @@ func (s *Scanner) Scan(ctx context.Context, req ports.ScanRequest) (rec domain.V
 	// The environment above pins the toolchain so no scan child can download one,
 	// which also refuses a toolchain already unpacked on this host. One decision
 	// covers every child of this scan; see runGovulncheck.
-	toolchains := goenv.NewToolchainsFor(s.tinygo)
+	toolchains := s.env.NewToolchainsFor(s.tinygo)
 	defer func() {
 		if cerr := toolchains.Close(); cerr != nil {
 			s.logger.Warn("vuln-scan: failed to remove the staged toolchain directory", "error", cerr)
@@ -224,7 +224,7 @@ func (s *Scanner) failedScanRecord(ctx context.Context, run scanChildResult, too
 		return domain.VulnerabilityRecord{}, serr
 	}
 	s.logger.Debug("vuln-scan: govulncheck exited with error", "error", waitErr, "stderr", stderrStr)
-	return s.failureRecord(classifyScanFailure(waitErr, stderrStr, tool), coord, snapshot), nil
+	return s.failureRecord(classifyScanFailure(s.env, waitErr, stderrStr, tool), coord, snapshot), nil
 }
 
 // failureRecord is the record of a scan that failed as f states.
@@ -735,7 +735,7 @@ type scanFailure struct {
 // their project is at fault. It is an environment failure — the same project on
 // the same host scans once the tool is rebuilt — and the refusal says so along
 // with the command that rebuilds it.
-func classifyScanFailure(waitErr error, stderr string, tool resolvedTool) scanFailure {
+func classifyScanFailure(env *goenv.Env, waitErr error, stderr string, tool resolvedTool) scanFailure {
 	errStr := strings.ToLower(waitErr.Error())
 	if strings.Contains(errStr, "killed") || strings.Contains(errStr, "exit status 137") {
 		return scanFailure{
@@ -751,7 +751,7 @@ func classifyScanFailure(waitErr error, stderr string, tool resolvedTool) scanFa
 		}
 		return scanFailure{
 			status:      domain.StatusScanFailed,
-			errorDetail: scannerTooOldRefusal(tool.bin, built, required),
+			errorDetail: scannerTooOldRefusal(env, tool.bin, built, required),
 			cause:       failurecause.Environment,
 		}
 	}

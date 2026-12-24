@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"code.eitanity.com/kanonarion/internal/callgraph/adapters/analyser/staticcha/tinylower"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -129,10 +130,9 @@ func TestCallGraphSummaryJSON_IsTheRecordDocumentWithoutTheTwoArrays(t *testing.
 	}
 }
 
-// TestCallGraphSummaryJSON_CarriesTheFactsAKnownRunUsed pins the fields the one
-// recorded use of this surface read: benchmark run K2c took the worktree digest
-// and the node and edge counts out of `local . --json` and used the delta as its
-// answer. They are not optional.
+// TestCallGraphSummaryJSON_CarriesTheFactsAKnownRunUsed pins the fields a known
+// use of this surface reads: the worktree digest and the node and edge counts
+// out of `local . --json`, whose delta is its answer. They are not optional.
 func TestCallGraphSummaryJSON_CarriesTheFactsAKnownRunUsed(t *testing.T) {
 	r := makeCGRecord(t)
 	r.WorktreeDigest = "sha256:106255e0"
@@ -304,7 +304,7 @@ func TestCallGraphSummaryText_IsUnchanged(t *testing.T) {
 			want: "example.com/cg@v1.0.0: Partial — 2 nodes, 1 edges [CHA]\n" +
 				"  failure: bad/bad.go:3:25: undefined: undefinedSymbol\n" +
 				"  failed packages (1): example.com/cg/bad\n" +
-				cgdomain.IncompleteGraphRemedy(partial.Coordinate, partial.FailureCause, partial.FailureDetail, "", cgdomain.BuildFrame{}) + "\n",
+				cgdomain.IncompleteGraphRemedy(partial.Coordinate, partial.FailureCause, partial.FailureDetail, "", cgdomain.BuildFrame{}, tinylower.Versions()) + "\n",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

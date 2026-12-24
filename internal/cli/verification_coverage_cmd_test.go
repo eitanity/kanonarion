@@ -114,7 +114,7 @@ func TestRunVerificationCoverage_JSONFieldNames(t *testing.T) {
 	}
 }
 
-// The acceptance the ticket names: a graph where cross-verification covered
+// The acceptance: a graph where cross-verification covered
 // nothing must say so, rather than presenting populated status rows without
 // comment. `collapsed` is derived in the document so every gate agrees on what
 // a collapse is instead of each re-deriving it from the counts.

@@ -3,10 +3,13 @@ package application
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"code.eitanity.com/kanonarion/internal/adapters/recordseal"
 	"code.eitanity.com/kanonarion/internal/vuln/domain"
+	"code.eitanity.com/kanonarion/internal/vuln/ports"
+	walkdomain "code.eitanity.com/kanonarion/internal/walk/domain"
 )
 
 // ReusableRun returns a stored scan run that already answers the question a new
@@ -33,8 +36,9 @@ import (
 //     own, exactly as the walk cache's pipeline check makes a corrected resolver
 //     take effect, rather than every caller having to know to pass a flag.
 //   - The snapshot must name the same advisory database: same source, same
-//     generation, same seal. A new advisory generation is a new question, and the
-//     run that predates it did not answer it.
+//     generation, same seal — or the two stored snapshots' module indexes must
+//     list identical entries for every module in the walk, in which case the
+//     newer generation asks this walk nothing the run did not answer.
 //
 // The advisory database is the whole of what --fresh refreshes, and it is the
 // third condition here. A caller that has just refreshed asks this question
@@ -60,7 +64,7 @@ import (
 // not the serving one. Refusing hands the walk to Scan, whose diverged branch
 // matches advisories by coordinate and records no reachability without running
 // an analysis — the same answer, reached the same way, at no extra cost.
-func (uc *ScanWalkUseCase) ReusableRun(ctx context.Context, walkID, projectDir string) (domain.WalkScanRun, bool, error) {
+func (uc *ScanWalkUseCase) ReusableRun(ctx context.Context, walkID, projectDir string) (ReusedRun, bool, error) {
 	walk, err := uc.walkStore.GetWalk(ctx, walkID)
 	if err != nil {
 		// A walk that cannot be loaded is not a walk this run can name as the
@@ -68,7 +72,7 @@ func (uc *ScanWalkUseCase) ReusableRun(ctx context.Context, walkID, projectDir s
 		// Refusing costs a re-scan; serving would present findings whose inputs
 		// this store can no longer state.
 		uc.logger.Debug("scan reuse: walk unresolvable, will scan", "walk_id", walkID, "error", err)
-		return domain.WalkScanRun{}, false, nil
+		return ReusedRun{}, false, nil
 	}
 
 	// The project directory the run is about, resolved exactly as a scan of this
@@ -94,7 +98,7 @@ func (uc *ScanWalkUseCase) ReusableRun(ctx context.Context, walkID, projectDir s
 		// warning level would read as two faults.
 		uc.logger.Info("vuln-scan: the project directory no longer requires the module versions this walk resolved, so the stored run for it is not served; re-deriving, which will match advisories by coordinate and record no reachability",
 			"walk_id", walkID, "project_dir", dir, "disagreements", strings.Join(disagreements, ", "))
-		return domain.WalkScanRun{}, false, nil
+		return ReusedRun{}, false, nil
 	}
 
 	// The snapshot a scan started now would use: the pinned-or-stored snapshot,
@@ -105,7 +109,7 @@ func (uc *ScanWalkUseCase) ReusableRun(ctx context.Context, walkID, projectDir s
 		// exists. Report no reuse and let Scan surface the same failure with its
 		// own diagnostics rather than failing the command from the cache path.
 		uc.logger.Debug("scan reuse: snapshot unresolved, will scan", "walk_id", walkID, "error", err)
-		return domain.WalkScanRun{}, false, nil
+		return ReusedRun{}, false, nil
 	}
 
 	runs, err := uc.vulnStore.ListWalkScanRuns(ctx, walkID)
@@ -116,10 +120,12 @@ func (uc *ScanWalkUseCase) ReusableRun(ctx context.Context, walkID, projectDir s
 		err = nil
 	}
 	if err != nil {
-		return domain.WalkScanRun{}, false, fmt.Errorf("listing scan runs for walk %q: %w", walkID, err)
+		return ReusedRun{}, false, fmt.Errorf("listing scan runs for walk %q: %w", walkID, err)
 	}
 
-	// Runs arrive most recent first; the first that qualifies is the answer.
+	// Runs arrive most recent first; the first that qualifies is the answer. A
+	// run against the newest snapshot itself is preferred to one carried across.
+	var across []domain.WalkScanRun
 	for _, run := range runs {
 		if run.CoverageStatus != domain.CoverageComplete {
 			continue
@@ -128,11 +134,79 @@ func (uc *ScanWalkUseCase) ReusableRun(ctx context.Context, walkID, projectDir s
 			continue
 		}
 		if !sameAdvisoryDatabase(run.Snapshot, *snapshot) {
+			across = append(across, run)
 			continue
 		}
-		return run, true, nil
+		return ReusedRun{Run: run}, true, nil
 	}
-	return domain.WalkScanRun{}, false, nil
+	if len(across) == 0 {
+		return ReusedRun{}, false, nil
+	}
+	return uc.reusableAcrossSnapshots(ctx, walk, across, *snapshot)
+}
+
+// ReusedRun is a stored run ReusableRun found answering, and what that rests on.
+type ReusedRun struct {
+	Run domain.WalkScanRun
+	// Newest is the newest stored snapshot when the run was judged against an
+	// older one whose advisories are identical for every module in the walk;
+	// zero when the run was judged against the newest itself.
+	Newest domain.DatabaseSnapshot
+	// ModulesCompared is how many module paths that comparison covered.
+	ModulesCompared int
+}
+
+// AcrossSnapshots reports a run served across a newer snapshot.
+func (r ReusedRun) AcrossSnapshots() bool { return !r.Newest.IsZero() }
+
+// reusableAcrossSnapshots serves the first candidate whose snapshot lists the
+// same index entries as newest for every module of the walk, stdlib included.
+// Both indexes are stored reads; an unreadable one, or any differing entry,
+// refuses the candidate, and a walk naming no module is never compared.
+func (uc *ScanWalkUseCase) reusableAcrossSnapshots(ctx context.Context, walk walkdomain.WalkRecord,
+	candidates []domain.WalkScanRun, newest domain.DatabaseSnapshot,
+) (ReusedRun, bool, error) {
+	paths := walkPaths(walk)
+	if len(paths) == 0 || uc.moduleScanner == nil {
+		return ReusedRun{}, false, nil
+	}
+	database := uc.moduleScanner.database
+	newestIndex, err := database.SnapshotAdvisoryIndex(ctx, newest)
+	if err != nil {
+		uc.logger.Debug("scan reuse: the newest snapshot's advisory index is unreadable, will scan",
+			"snapshot", newest.String(), "error", err)
+		return ReusedRun{}, false, nil
+	}
+	read := map[string]ports.AdvisoryIndex{}
+	for _, run := range candidates {
+		key := run.Snapshot.Source() + "@" + run.Snapshot.Version() + "@" + run.Snapshot.ContentHash()
+		index, ok := read[key]
+		if !ok {
+			index, err = database.SnapshotAdvisoryIndex(ctx, run.Snapshot)
+			if err != nil {
+				uc.logger.Debug("scan reuse: a stored run's advisory index is unreadable, not serving it",
+					"run_id", run.ID, "snapshot", run.Snapshot.String(), "error", err)
+				index = nil
+			}
+			read[key] = index
+		}
+		if index == nil || !indexesAgree(index, newestIndex, paths) {
+			continue
+		}
+		return ReusedRun{Run: run, Newest: newest, ModulesCompared: len(paths)}, true, nil
+	}
+	return ReusedRun{}, false, nil
+}
+
+// indexesAgree reports whether two indexes list identical entries for every
+// path. An absent path and an empty list are the same statement.
+func indexesAgree(a, b ports.AdvisoryIndex, paths []string) bool {
+	for _, p := range paths {
+		if !slices.Equal(a[p], b[p]) {
+			return false
+		}
+	}
+	return true
 }
 
 // sameAdvisoryDatabase reports whether two snapshots name the same advisory
