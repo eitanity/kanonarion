@@ -5,13 +5,14 @@ project - and your trust in its output - seriously.
 
 ## Supported Versions
 
-Kanonarion is pre-`v1.0`. Only the current release line, **`v0.16`**, receives
+Kanonarion is pre-`v1.0`. Only the current release line, **`v0.17`**, receives
 security fixes; every earlier or pre-release version is unsupported. Pin a
-`v0.16.x` tag and upgrade promptly.
+`v0.17.x` tag and upgrade promptly.
 
 | Version | Module path | Supported |
 |---------|-------------|-----------|
-| `v0.16.x` | `code.eitanity.com/kanonarion` | ✅ |
+| `v0.17.x` | `code.eitanity.com/kanonarion` | ✅ |
+| `v0.16.x` | `code.eitanity.com/kanonarion` | ❌ |
 | `v0.15.x` and older | `github.com/eitanity/kanonarion` | ❌ |
 
 Release binaries are built with the Go version in `go.mod` (go1.27.5), so the Go
